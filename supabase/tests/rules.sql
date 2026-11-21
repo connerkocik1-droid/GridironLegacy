@@ -1166,6 +1166,118 @@ drop function seed_record(text, int, numeric, text);
 \o
 
 \echo ''
+\echo '--- seeded by power rank ---'
+
+-- Ten franchises, two divisions, and a power order the test deliberately
+-- hands down out of record order: Charlie and Golf, worse records than
+-- Bravo and Foxtrot, sit ahead of them anyway — so whichever of the two gets
+-- the field's last seats, and whatever order the rest come in, proves this is
+-- reading the power order rather than falling back to the table underneath
+-- it. The field defaults to four now, not six, so this is also that default.
+\o /dev/null
+\set Z  '99999999-0000-0000-0000-00000000b020'
+
+insert into leagues (id, name, season, commissioner_slot, settings)
+values (:'Z', 'Power Seeds', 2026, 'AAA',
+        '{"starters": {"QB": 1}, "bench": 4, "rounds": 1, "tradeDeadlineWeek": 0}'::jsonb);
+
+insert into managers (league_id, slot, name, franchise, division)
+values
+  (:'Z', 'AAA', 'A', 'Alpha',   'North'),
+  (:'Z', 'BBB', 'B', 'Bravo',   'North'),
+  (:'Z', 'CCC', 'C', 'Charlie', 'North'),
+  (:'Z', 'DDD', 'D', 'Delta',   'North'),
+  (:'Z', 'III', 'I', 'India',   'North'),
+  (:'Z', 'EEE', 'E', 'Echo',    'South'),
+  (:'Z', 'FFF', 'F', 'Foxtrot', 'South'),
+  (:'Z', 'GGG', 'G', 'Golf',    'South'),
+  (:'Z', 'HHH', 'H', 'Hotel',   'South'),
+  (:'Z', 'JJJ', 'J', 'Juliet',  'South');
+
+create or replace function seed_record(p_slot text, p_wins int, p_pf numeric, p_beat text)
+returns void language plpgsql as $fn$
+declare v_id uuid; v_other uuid; v_w int;
+begin
+  select id into v_id from managers
+   where league_id = '99999999-0000-0000-0000-00000000b020' and slot = p_slot;
+  select id into v_other from managers
+   where league_id = '99999999-0000-0000-0000-00000000b020' and slot = p_beat;
+  for v_w in 1..4 loop
+    insert into matchups (league_id, week, home_manager, home_points, away_points,
+                          winner, is_tie, final)
+    values ('99999999-0000-0000-0000-00000000b020', v_w, v_id, p_pf / 4, 0,
+            case when v_w <= p_wins then v_id else v_other end,
+            false, true);
+  end loop;
+end;
+$fn$;
+
+-- Alpha 4-0/500  Echo 4-0/460  Bravo 3-1/440  Foxtrot 3-1/420
+-- Charlie 2-2/400  Golf 2-2/380  Delta 1-3/300  India 0-4/250
+-- Hotel 0-4/200  Juliet 0-4/180
+select seed_record('AAA', 4, 500, 'JJJ');
+select seed_record('EEE', 4, 460, 'JJJ');
+select seed_record('BBB', 3, 440, 'JJJ');
+select seed_record('FFF', 3, 420, 'JJJ');
+select seed_record('CCC', 2, 400, 'JJJ');
+select seed_record('GGG', 2, 380, 'JJJ');
+select seed_record('DDD', 1, 300, 'JJJ');
+select seed_record('III', 0, 250, 'AAA');
+select seed_record('HHH', 0, 200, 'AAA');
+select seed_record('JJJ', 0, 180, 'AAA');
+drop function seed_record(text, int, numeric, text);
+\o
+
+select expect('the field is four seats now, not six',
+  playoff_field(:'Z'), 4);
+
+select expect('called with no power order, seeding falls back to the table underneath it',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z') s join managers m on m.id = s.manager_id),
+  'AAA EEE BBB FFF CCC GGG DDD III HHH JJJ');
+
+select expect('the division winners still take the top two seats',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z', array(
+            select id from managers where league_id = :'Z'
+             order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot))) s
+     join managers m on m.id = s.manager_id
+    where s.seed <= 2), 'AAA EEE');
+
+select expect('but the other two seats in the field go by power rank, not by record',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z', array(
+            select id from managers where league_id = :'Z'
+             order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot))) s
+     join managers m on m.id = s.manager_id
+    where s.seed <= 4), 'AAA EEE CCC GGG');
+
+select expect('and everyone outside the field is power rank too, with no division rule',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z', array(
+            select id from managers where league_id = :'Z'
+             order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot))) s
+     join managers m on m.id = s.manager_id
+    where s.seed > 4), 'BBB FFF DDD HHH III JJJ');
+
+\o /dev/null
+select start_playoffs(:'Z', array(
+         select id from managers where league_id = :'Z'
+          order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot)));
+\o
+
+select expect('the field itself is written down at four',
+  (select count(*)::int from playoff_seeds where league_id = :'Z'), 4);
+
+select expect('and the other six go into the consolation',
+  (select count(*)::int from consolation_seeds where league_id = :'Z'), 6);
+
+select expect('in the power order the field could not hold',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from consolation_seeds s join managers m on m.id = s.manager_id where s.league_id = :'Z'),
+  'BBB FFF DDD HHH III JJJ');
+
+\echo ''
 \echo '--- rolling into next season ---'
 
 -- Reuses the postseason league, which has a played season and a champion.

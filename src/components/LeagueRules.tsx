@@ -161,7 +161,7 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
   const deadline = Number(settings.tradeDeadlineWeek ?? 0);
   const waiverDays = Number(settings.waiverDays ?? 1);
   const regularWeeks = Number(settings.regularWeeks ?? 16);
-  const playoffTeams = Number(settings.playoffTeams ?? 6);
+  const playoffTeams = Number(settings.playoffTeams ?? 4);
   const playoffByes = bracketShape(playoffTeams).byes;
 
   return (
