@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import ConfirmDialog from "./ConfirmDialog";
 import { Note } from "./RowList";
 import ReportDesk from "./ReportDesk";
+import InjuryDesk, { type InjuryDeskData } from "./InjuryDesk";
 import DraftBoardDesk from "./DraftBoardDesk";
 import DraftSettings from "./DraftSettings";
 import { readPickClock, type ClockTier } from "@/lib/draft-clock";
@@ -54,6 +55,8 @@ interface Admin {
   } | null;
   managers: Manager[];
   board: { picks: number; made: number };
+  /** The injury card: the commissioner's overrides and the rostered players. */
+  injuries?: InjuryDeskData;
   canResize: boolean;
   /** What the advance-week switch would act on. */
   season?: {
@@ -1048,6 +1051,8 @@ export default function Commissioner() {
           </>
         )}
       </div>
+
+      {admin.injuries ? <InjuryDesk data={admin.injuries} onChanged={load} /> : null}
 
       <ReportDesk week={admin.season?.week ?? null} onPublished={() => void load()} />
       <DraftBoardDesk week={admin.season?.week ?? null} onPublished={() => void load()} />

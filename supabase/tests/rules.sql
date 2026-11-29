@@ -4854,6 +4854,50 @@ select expect('and once somebody is dropped the roster takes players again',
   (select (add_player(:'R', 'Res Spare') ->> 'ok')::boolean), true);
 
 \echo ''
+\echo '--- the commissioner can say who is hurt ---'
+
+select expect('nobody can set one for a league they do not run',
+  refuses(format('select set_injury_override(%L, %L, %L)', :'Y', 'Res Fit', 'out')),
+  'Only the commissioner can set a player''s injury status');
+
+\o /dev/null
+select set_injury_override(:'R', 'res fit', 'out', 'Left Sunday with an ankle');
+\o
+
+select expect('the commissioner can, by any spelling of the name',
+  (select player_name || ':' || status from injury_overrides where league_id = :'R'), 'Res Fit:out');
+select expect('and the player may go to the reserve straight away', ir_eligible('Res Fit'), true);
+select expect('so the move is allowed',
+  (select set_injured_reserve('Res Fit', true) ->> 'ok'), 'true');
+
+\o /dev/null
+-- The nightly report still does not mention him.
+select sync_player_health(array['Res Banned'], array['suspended'], array['Suspended']);
+\o
+
+select expect('the nightly sync does not undo it', ir_eligible('Res Fit'), true);
+select expect('nor count him back against the roster',
+  (select count(*)::int from ir_returns((select id from managers where league_id = :'R' and slot = 'AAA'))), 0);
+
+\o /dev/null
+select set_injury_override(:'R', 'Res Banned', 'active');
+\o
+select expect('it can say a player is fit, whatever ESPN says', ir_eligible('Res Banned'), false);
+
+\o /dev/null
+select set_injury_override(:'R', 'Res Banned', null);
+\o
+select expect('and clearing it hands him back to ESPN', ir_eligible('Res Banned'), true);
+
+select expect('a name nobody knows is refused, not stored',
+  (select set_injury_override(:'R', 'Res Nobody At All', 'out') ->> 'error'), 'No player called Res Nobody At All.');
+
+\o /dev/null
+select set_injury_override(:'R', 'Res Fit', null);
+select set_injured_reserve('Res Fit', false);
+\o
+
+\echo ''
 \echo '--- an empty report is a failed fetch, not a clean bill of health ---'
 
 \o /dev/null

@@ -1,4 +1,4 @@
-import { fetchInjuries } from "@/lib/espn";
+import { fetchInjuryReport } from "@/lib/espn";
 import { freshenWeek } from "@/lib/live-refresh";
 import { weekFrom } from "@/lib/week";
 import { player } from "@/lib/roster";
@@ -6,6 +6,7 @@ import { formatStatLine } from "@/lib/scoring";
 import { isConfigured, serverClient } from "@/lib/supabase";
 import { canStash, reportStashable } from "@/lib/health";
 import { syncReport } from "@/lib/injury-sync";
+import { applyOverrides, loadOverrides } from "@/lib/injury-overrides";
 
 export const dynamic = "force-dynamic";
 
@@ -123,12 +124,17 @@ export async function GET(req: Request) {
     .select("name, injury_status")
     .in("name", [...roster, ...stashed]);
 
-  const irEligible = Object.fromEntries(
+  const irEligible: Record<string, boolean> = Object.fromEntries(
     (eligible ?? []).map((r: { name: string; injury_status: string | null }) => [
       r.name,
       canStash(r.injury_status),
     ]),
   );
+  // The commissioner's hand-set designations stand over ESPN's, here as they
+  // do in the database's ir_eligible().
+  for (const o of await loadOverrides(db, me.league_id)) {
+    if (o.player_name in irEligible) irEligible[o.player_name] = canStash(o.status === "active" ? null : o.status);
+  }
 
   // Stashed players the report says are fit again. They count against the
   // eighteen where they sit, so a manager holding one may be over the limit
@@ -223,8 +229,9 @@ export async function POST(req: Request) {
   if (payload.ir) {
     let hurt: boolean;
     try {
-      const report = await fetchInjuries();
-      hurt = reportStashable(report, name);
+      const report = await fetchInjuryReport();
+      const { data: mine } = await db.from("managers").select("league_id").eq("auth_user_id", user.id).maybeSingle();
+      hurt = reportStashable(applyOverrides(report, await loadOverrides(db, mine?.league_id)), name);
 
       // Hand the database the same report this route just read.
       //

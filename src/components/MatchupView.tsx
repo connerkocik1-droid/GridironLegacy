@@ -14,6 +14,8 @@ import { HEALTH_SHORT, type Health } from "@/lib/health";
 import { fanfare } from "@/lib/retro";
 import { biggestJump, fanfareText, type Reading } from "@/lib/retro-cues";
 import DuesNotice from "./DuesNotice";
+import MatchupSwitch from "./MatchupSwitch";
+import SeasonSchedule from "./SeasonSchedule";
 import { AppView, GroupSkeleton, Note, bigItalic, hairline, heroPanel, ink, listPanel, tagStyle, tint } from "./RowList";
 
 interface Side {
@@ -59,9 +61,14 @@ export default function MatchupView() {
         </AppView>
       }
     >
-      <View />
+      <Switch />
     </Suspense>
   );
+}
+
+/** This week's head to head, or the whole season (?view=season). */
+function Switch() {
+  return useSearchParams().get("view") === "season" ? <SeasonSchedule /> : <View />;
 }
 
 function View() {
@@ -172,6 +179,7 @@ function View() {
     return (
       <AppView>
         <DuesNotice />
+        <MatchupSwitch />
         <Note tag={postseason ? (postseason.kind === "champion" ? "CHAMPIONS" : `WEEK ${bye} · PLAYOFFS`) : `WEEK ${bye}`}>
           {postseason ? postseason.message : "A bye this week — no fixture, so no board."}{" "}
           <Link href={postseason ? "/standings?view=playoffs" : "/the-league"} style={{ color: "var(--ap-a300)" }}>
@@ -260,6 +268,13 @@ function View() {
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginTop: 6, fontSize: 10, letterSpacing: ".1em", color: "var(--ap-n400)" }}>
             <span>{probLabel}</span>
+            {/* The whole season, a tap away. In this row rather than a row of
+                its own, because the board has to fit one screen. */}
+            {board.mine ? (
+              <Link href="/lineup?view=season" style={{ marginLeft: "auto", color: "var(--ap-a300)", textDecoration: "none", padding: "12px 4px", margin: "-12px 0 -12px auto" }}>
+                SEASON ›
+              </Link>
+            ) : null}
             {/* A preference rather than the point of the page, so it is small;
                 but on the page, because the reader who wants a stat line wants
                 it seconds after a score he does not believe. It swaps each
