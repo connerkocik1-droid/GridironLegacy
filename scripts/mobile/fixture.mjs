@@ -722,7 +722,15 @@ export function routes(page, over = {}) {
         home: livingSide(MANAGERS[4], 51.8, 108.2, 4, 1),
         away: livingSide(MANAGERS[9], 66.3, 118.9, 3, 2),
         winProbability: 0.37 },
+      // The rest of the reader's season, so the Season view has weeks to come
+      // to show: an opponent and a record each, no score yet.
+      ...Array.from({ length: 11 }, (_, i) => ({
+        week: i + 4, final: false, divisional: i % 3 === 0, live: false, mine: true,
+        home: side(MANAGERS[0], null), away: side(MANAGERS[(i % 11) + 1], null),
+        winProbability: null,
+      })),
     ],
+    regularWeeks: 14, playoffTeams: 6,
   };
 
   page.route("**/api/league", json({
@@ -1400,11 +1408,21 @@ export function routes(page, over = {}) {
         season = { ...season, week: locked + 1, settled: season.settled + 1, scored: 0 };
         return r.fulfill({ json: { ok: true, locked, week: season.week } });
       }
+      if (body.injuryOverride) {
+        const o = body.injuryOverride;
+        if (!String(o.player ?? "").trim()) return r.fulfill({ status: 400, json: { error: "Name the player" } });
+        return r.fulfill({ json: { ok: true, player: String(o.player).trim(), status: o.status ?? null } });
+      }
       return r.fulfill({ json: { ok: true } });
     }
 
     return r.fulfill({ json: {
       isCommissioner: true,
+      injuries: {
+        overrides: [{ player_name: "Puka Nacua", status: "out", note: "Ankle, left Sunday's game",
+          set_at: "2026-11-24T18:00:00Z", espn: null }],
+        rostered: ROSTER.map(([n]) => n),
+      },
       league: { id: "l1", name: "Pylon Fantasy", season: 2026, settings: SETTINGS,
         draft_state: "pending", current_pick: 1, draft_at: null, lottery_order: null },
       managers: MANAGERS.map((m, i) => ({ ...m, claimed: m.name !== "Open",

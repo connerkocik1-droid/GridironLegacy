@@ -96,6 +96,7 @@ export async function GET() {
       isCommissioner: m.is_commissioner,
     })),
     board: { picks: picks?.length ?? 0, made },
+    injuries: await injuryDesk(db, me.league_id),
     // Once a pick is made the league size is fixed, because the board would
     // have to be renumbered under picks that already exist.
     canResize: made === 0,
@@ -132,11 +133,35 @@ export async function PATCH(req: Request) {
     movesTab?: unknown;
     duesNote?: unknown;
     advanceWeek?: unknown;
+    injuryOverride?: unknown;
   };
   try {
     body = await req.json();
   } catch {
     return Response.json({ error: "Body must be JSON" }, { status: 400 });
+  }
+
+  // The commissioner's hand-set injury designation: { player, status, note },
+  // a null status clearing it. Answered on its own, like advanceWeek, because
+  // the caller needs to know which player it landed on.
+  if (body.injuryOverride !== undefined) {
+    if (!me.is_commissioner) {
+      return Response.json({ error: "Only the commissioner can set a player's injury status" }, { status: 403 });
+    }
+    const o = (body.injuryOverride ?? {}) as { player?: unknown; status?: unknown; note?: unknown };
+    const player = typeof o.player === "string" ? o.player.trim() : "";
+    if (!player) return Response.json({ error: "Name the player" }, { status: 400 });
+    const status = typeof o.status === "string" ? o.status : null;
+    const { data, error } = await db.rpc("set_injury_override", {
+      p_league_id: me.league_id,
+      p_player: player,
+      p_status: status,
+      p_note: typeof o.note === "string" ? o.note.slice(0, 200) : "",
+    });
+    if (error) return Response.json({ error: error.message }, { status: error.code === "42501" ? 403 : 409 });
+    const answer = (data ?? {}) as { ok?: boolean; error?: string; player?: string; status?: string | null };
+    if (answer.ok !== true) return Response.json({ error: answer.error ?? "Could not set that." }, { status: 409 });
+    return Response.json({ ok: true, player: answer.player, status: answer.status ?? null });
   }
 
   // The date the countdown counts to. Null clears it, which is how a league
@@ -505,4 +530,24 @@ async function postseasonPhase(
   if (week === lastRegular) return { phase: "last-regular", round: null };
   const round = week - lastRegular;
   return { phase: round >= shape.rounds ? "final" : "playoff", round: roundName(round, shape.rounds) };
+}
+
+/**
+ * What the office's injury card needs: the commissioner's overrides with what
+ * ESPN currently says beside each, and every rostered player to choose from.
+ */
+async function injuryDesk(db: Awaited<ReturnType<typeof serverClient>>, leagueId: string) {
+  const [{ data: overrides }, { data: rostered }] = await Promise.all([
+    db.from("injury_overrides").select("player_name, status, note, set_at").eq("league_id", leagueId).order("set_at", { ascending: false }),
+    db.from("roster_slots").select("player_name").eq("league_id", leagueId),
+  ]);
+  const names = [...new Set((rostered ?? []).map((r) => r.player_name as string))].sort();
+  const { data: espn } = overrides?.length
+    ? await db.from("nfl_players").select("name, injury_status").in("name", overrides.map((o) => o.player_name))
+    : { data: [] as { name: string; injury_status: string | null }[] };
+  const espnOf = new Map((espn ?? []).map((p) => [p.name, p.injury_status as string | null]));
+  return {
+    overrides: (overrides ?? []).map((o) => ({ ...o, espn: espnOf.get(o.player_name) ?? null })),
+    rostered: names,
+  };
 }

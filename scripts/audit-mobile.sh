@@ -52,6 +52,7 @@ PROFILE=""
 FIT=""
 RETRO=""
 PLAYOFFS=""
+SEASON=""
 
 # --console is the other lens on the same app. The audit answers /api/* in the
 # browser from a fixture, which is right for measuring layout and means it
@@ -75,6 +76,7 @@ while [ $# -gt 0 ]; do
     --week) WEEK="1"; shift ;;
     --report) REPORT="1"; shift ;;
     --playoffs) PLAYOFFS="1"; shift ;;
+    --season) SEASON="1"; shift ;;
     --profile) PROFILE="1"; shift ;;
     --fit) FIT="1"; shift ;;
     --retro) RETRO="1"; shift ;;
@@ -159,7 +161,10 @@ if ! curl -fsS -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then
   exit 1
 fi
 
-if [ -n "$PLAYOFFS" ]; then
+if [ -n "$SEASON" ]; then
+  AUDIT_BASE="http://localhost:$PORT" AUDIT_SHOTS="$SHOTS" \
+    node "$ROOT/scripts/mobile/season-check.mjs"
+elif [ -n "$PLAYOFFS" ]; then
   AUDIT_BASE="http://localhost:$PORT" AUDIT_SHOTS="$SHOTS" \
     node "$ROOT/scripts/mobile/playoffs-check.mjs"
 elif [ -n "$MYTEAM" ]; then
