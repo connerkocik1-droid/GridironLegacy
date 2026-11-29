@@ -6,7 +6,8 @@ import { fetchNews } from "@/lib/news";
 import { normalizeName } from "@/lib/player-names";
 import { isConfigured, serverClient } from "@/lib/supabase";
 import { canStash, reportStashable } from "@/lib/health";
-import { fetchInjuries } from "@/lib/espn";
+import { fetchInjuryReport } from "@/lib/espn";
+import { applyOverrides, loadOverrides } from "@/lib/injury-overrides";
 
 export const dynamic = "force-dynamic";
 
@@ -147,10 +148,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
   let report: { name: string; status: string }[] = [];
   let reportOk = true;
   try {
-    report = await fetchInjuries();
+    report = await fetchInjuryReport();
   } catch {
     reportOk = false;
   }
+  // The commissioner's hand-set designations stand over ESPN's.
+  const overrides = await loadOverrides(db, me.league_id);
+  report = applyOverrides(report, overrides);
+  const override = overrides.find((o) => normalizeName(o.player_name) === normalizeName(profile.name));
 
   const { data: fitness } = await db
     .from("nfl_players")
@@ -158,9 +163,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
     .eq("name", profile.name)
     .maybeSingle();
 
-  const irEligible = reportOk
-    ? reportStashable(report, profile.name)
-    : canStash(fitness?.injury_status);
+  const irEligible = override
+    ? canStash(override.status === "active" ? null : override.status)
+    : reportOk
+      ? reportStashable(report, profile.name)
+      : canStash(fitness?.injury_status);
 
   const roster = mine ?? [];
   const onIr = roster.filter((r) => r.lineup_slot === "IR").length;

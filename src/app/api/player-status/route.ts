@@ -1,6 +1,8 @@
-import { fetchInjuries } from "@/lib/espn";
+import { fetchInjuryReport } from "@/lib/espn";
 import { normalizeName } from "@/lib/player-names";
 import { toHealth, type Health } from "@/lib/health";
+import { applyOverrides, loadOverrides } from "@/lib/injury-overrides";
+import { isConfigured, serviceClient } from "@/lib/supabase";
 
 /**
  * Who is fit, for every page that shows a player's name.
@@ -19,6 +21,8 @@ export interface Reported {
   status: Health;
   detail: string;
   note: string;
+  /** Where the designation came from: ESPN's report, a team roster, or the commissioner. */
+  source?: "report" | "roster" | "commissioner";
 }
 
 /**
@@ -34,7 +38,7 @@ export interface Reported {
  *
  * Being on a list is not a diagnosis.
  */
-export function reportFrom(injuries: { name: string; status: string; detail?: string }[]): Record<string, Reported> {
+export function reportFrom(injuries: { name: string; status: string; detail?: string; source?: Reported["source"] }[]): Record<string, Reported> {
   const statuses: Record<string, Reported> = {};
 
   for (const entry of injuries) {
@@ -44,7 +48,7 @@ export function reportFrom(injuries: { name: string; status: string; detail?: st
     const status = toHealth(entry.status);
     if (status === "active") continue;
 
-    statuses[key] = { status, detail: entry.status || "", note: entry.detail || "" };
+    statuses[key] = { status, detail: entry.status || "", note: entry.detail || "", ...(entry.source ? { source: entry.source } : {}) };
   }
 
   return statuses;
@@ -52,7 +56,15 @@ export function reportFrom(injuries: { name: string; status: string; detail?: st
 
 export async function GET() {
   try {
-    const statuses = reportFrom(await fetchInjuries());
+    // The commissioner's hand-set designations stand over ESPN's, so every
+    // badge in the app shows the status the league's rules are applying.
+    let overrides: Awaited<ReturnType<typeof loadOverrides>> = [];
+    try {
+      if (isConfigured()) overrides = await loadOverrides(serviceClient(), process.env.LEAGUE_ID);
+    } catch {
+      // No service key here: ESPN's word stands, as it always has.
+    }
+    const statuses = reportFrom(applyOverrides(await fetchInjuryReport(), overrides));
 
     return Response.json(
       { statuses, fetchedAt: new Date().toISOString() },

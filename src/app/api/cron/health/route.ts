@@ -1,4 +1,4 @@
-import { fetchInjuries } from "@/lib/espn";
+import { fetchInjuryReport } from "@/lib/espn";
 import { syncReport } from "@/lib/injury-sync";
 import { serviceClient } from "@/lib/supabase";
 
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   // a name that scores correctly is a name that can be stashed correctly.
   let entries: { name: string; status: string; detail?: string }[];
   try {
-    entries = await fetchInjuries();
+    entries = await fetchInjuryReport();
   } catch (err) {
     console.error("[cron/health] could not read the injury report", err);
     return Response.json({ error: "The injury report is not reachable" }, { status: 502 });

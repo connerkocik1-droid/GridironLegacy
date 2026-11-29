@@ -7,6 +7,9 @@
  * the field names below.
  */
 
+import { toHealth, type Health } from "./health";
+import { normalizeName } from "./player-names";
+
 // Overridable so the parser can be exercised against a recorded response.
 // Unset everywhere except a test harness, which is where it belongs.
 const SITE =
@@ -615,6 +618,136 @@ export async function fetchInjuries(): Promise<InjuryReport[]> {
   }
 
   return out;
+}
+
+/* ------------------------------------------------- injuries, second source -
+ *
+ * The league report above is ESPN's injuries page, and it lags. It is rebuilt
+ * from the teams' official practice reports, so a player hurt on a Sunday can
+ * be missing from it until his club files on Wednesday — and a club with a
+ * late or short week can be missing from it altogether. Each team's roster
+ * carries its own injuries and roster status, updated with the depth chart
+ * rather than with the report, so it often knows first.
+ *
+ * Neither is trusted alone: the merged report takes, for every player, the
+ * more serious of what the two say. A player either source calls fit, and the
+ * other does not mention, stays fit.
+ */
+
+/** Every NFL club's abbreviation, as ESPN's roster URLs take them. */
+const ESPN_TEAMS = [
+  "ARI", "ATL", "BAL", "BUF", "CAR", "CHI", "CIN", "CLE", "DAL", "DEN", "DET", "GB", "HOU", "IND", "JAX", "KC",
+  "LV", "LAC", "LAR", "MIA", "MIN", "NE", "NO", "NYG", "NYJ", "PHI", "PIT", "SF", "SEA", "TB", "TEN", "WSH",
+];
+
+const SEVERITY: Record<Health, number> = { active: 0, questionable: 1, out: 2, ir: 3, suspended: 4 };
+const worse = (a: string, b: string) => (SEVERITY[toHealth(b)] > SEVERITY[toHealth(a)] ? b : a);
+
+/** A word from a field ESPN writes as a string on some responses and an object on others. */
+const wordOf = (raw: unknown): string => {
+  if (typeof raw === "string") return raw;
+  const r = asRecord(raw);
+  for (const k of ["description", "name", "type", "abbreviation"]) {
+    if (typeof r[k] === "string" && r[k]) return r[k] as string;
+  }
+  return "";
+};
+
+/**
+ * One club's injuries, from its roster: each athlete's own injury entries and
+ * his roster status ("Injured Reserve", "Suspended", "Out"…). An athlete whose
+ * words all read as fit is left out, the same as the league report leaves him.
+ */
+export function injuriesFromRoster(body: unknown, team: string): InjuryReport[] {
+  const out: InjuryReport[] = [];
+  const read = (raw: unknown) => {
+    const athlete = asRecord(raw);
+    const name = typeof athlete.displayName === "string" ? athlete.displayName : typeof athlete.fullName === "string" ? athlete.fullName : "";
+    if (!name) return;
+    const words: string[] = [];
+    for (const rawInjury of asArray(athlete.injuries)) {
+      const injury = asRecord(rawInjury);
+      words.push(wordOf(injury.status), wordOf(injury.type), wordOf(asRecord(injury.details).fantasyStatus));
+    }
+    const status = asRecord(athlete.status);
+    const rosterWord = wordOf(status.name) || wordOf(status.type);
+    if (rosterWord && toHealth(rosterWord) !== "active") words.push(rosterWord);
+    const status_ = words.filter(Boolean).reduce((a, b) => worse(a, b), "");
+    if (!status_ || toHealth(status_) === "active") return;
+    const first = asRecord(asArray(athlete.injuries)[0]);
+    const detail =
+      (typeof first.shortComment === "string" ? first.shortComment : "") ||
+      (typeof asRecord(first.details).type === "string" ? (asRecord(first.details).type as string) : "");
+    out.push({ name, team, status: status_, detail });
+  };
+  for (const rawGroup of asArray(asRecord(body).athletes)) {
+    const group = asRecord(rawGroup);
+    const items = asArray(group.items);
+    if (items.length) items.forEach(read);
+    else read(rawGroup);
+  }
+  return out;
+}
+
+/** Every club's roster injuries. A club that cannot be fetched is skipped, never fatal. */
+export async function fetchRosterInjuries(): Promise<InjuryReport[]> {
+  const sheets = await Promise.all(
+    ESPN_TEAMS.map(async (team) => {
+      try {
+        return injuriesFromRoster(await getJson(`${SITE}/teams/${team.toLowerCase()}/roster`), team);
+      } catch (err) {
+        console.warn(`[espn] roster injuries for ${team} failed`, err);
+        return [];
+      }
+    }),
+  );
+  return sheets.flat();
+}
+
+/**
+ * Both sources as one report, keyed by player: the more serious designation
+ * wins, and the league report's note is kept where it has one, being the
+ * fuller of the two. The source each entry came from is kept for the screens
+ * that say where a designation came from.
+ */
+export function mergeInjuryReports(report: readonly InjuryReport[], rosters: readonly InjuryReport[]): (InjuryReport & { source: "report" | "roster" })[] {
+  const merged = new Map<string, InjuryReport & { source: "report" | "roster" }>();
+  for (const entry of report) {
+    const key = normalizeName(entry.name);
+    if (key) merged.set(key, { ...entry, source: "report" });
+  }
+  for (const entry of rosters) {
+    const key = normalizeName(entry.name);
+    if (!key) continue;
+    const have = merged.get(key);
+    if (!have) merged.set(key, { ...entry, source: "roster" });
+    else if (worse(have.status, entry.status) !== have.status)
+      merged.set(key, { ...have, status: entry.status, detail: have.detail || entry.detail, source: "roster" });
+  }
+  return [...merged.values()];
+}
+
+let mergedCache: { at: number; entries: (InjuryReport & { source: "report" | "roster" })[] } | null = null;
+const MERGED_TTL_MS = 10 * 60 * 1000;
+
+/**
+ * The injury report every caller should read: the league report and the 32
+ * rosters, merged. Throws if the league report itself cannot be read — an
+ * outage must never look like a healthy league, which is the rule the nightly
+ * sync is built on. The rosters only ever add to it. Held for ten minutes per
+ * server, because a profile opened in a hurry should not cost 33 requests.
+ */
+export async function fetchInjuryReport(): Promise<(InjuryReport & { source: "report" | "roster" })[]> {
+  if (mergedCache && Date.now() - mergedCache.at < MERGED_TTL_MS) return mergedCache.entries;
+  const [report, rosters] = await Promise.all([fetchInjuries(), fetchRosterInjuries()]);
+  const entries = mergeInjuryReports(report, rosters);
+  mergedCache = { at: Date.now(), entries };
+  return entries;
+}
+
+/** Empties the merged report's cache. Exported for tests. */
+export function forgetInjuryReport(): void {
+  mergedCache = null;
 }
 
 /* ------------------------------------------------------------------ rosters -

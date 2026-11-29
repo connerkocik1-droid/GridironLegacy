@@ -10,6 +10,8 @@ import { canStash, toHealth, worthShowing, HEALTH_LABEL, HEALTH_SHORT } from "..
 import { healthOf } from "../use-player-health";
 import { normalizeName } from "../player-names";
 import { POOL } from "../../data/league-data";
+import { injuriesFromRoster, mergeInjuryReports } from "../espn";
+import { applyOverrides } from "../injury-overrides";
 import { reportFrom } from "../../app/api/player-status/route";
 
 let failed = 0;
@@ -166,6 +168,62 @@ console.log("\n--- who the reserve will take ---");
   eq("nor one the report has never mentioned", canStash(null), false);
   eq("nor an empty string", canStash(""), false);
   eq("nor a status nobody recognises", canStash("dayto-day"), false);
+}
+
+console.log("\n--- the second source: team rosters ---");
+{
+  // Grouped by unit, the way ESPN's roster endpoint returns it.
+  const roster = {
+    athletes: [
+      {
+        position: "offense",
+        items: [
+          { displayName: "Puka Nacua", injuries: [{ status: "Out", date: "2026-11-27", details: { type: "Ankle" } }], status: { name: "Active", type: "active" } },
+          { displayName: "Matthew Stafford", injuries: [], status: { name: "Active", type: "active" } },
+          { displayName: "Kyren Williams", injuries: [{ status: "Day-To-Day" }], status: { name: "Active" } },
+          { displayName: "Tutu Atwell", injuries: [], status: { name: "Injured Reserve", type: "injured-reserve" } },
+        ],
+      },
+    ],
+  };
+  const read = injuriesFromRoster(roster, "LAR");
+  eq("an athlete's own injury entry is read", read.find((r) => r.name === "Puka Nacua")?.status, "Out");
+  eq("with its detail", read.find((r) => r.name === "Puka Nacua")?.detail, "Ankle");
+  eq("so is his roster status", toHealth(read.find((r) => r.name === "Tutu Atwell")?.status), "ir");
+  eq("and the fit are left out, day-to-day included", read.map((r) => r.name).join(", "), "Puka Nacua, Tutu Atwell");
+  eq("a flat list reads the same", injuriesFromRoster({ athletes: roster.athletes[0].items }, "LAR").length, 2);
+
+  const report = [
+    { name: "Puka Nacua", team: "Los Angeles Rams", status: "Questionable", detail: "Nacua (ankle) did not practice Wednesday." },
+    { name: "Steve Avila", team: "Los Angeles Rams", status: "Out", detail: "out" },
+  ];
+  const merged = mergeInjuryReports(report, read);
+  const puka = merged.find((m) => m.name === "Puka Nacua");
+  eq("the more serious of the two wins", `${puka?.status} from the ${puka?.source}`, "Out from the roster");
+  eq("keeping the league report's fuller note", puka?.detail, "Nacua (ankle) did not practice Wednesday.");
+  eq("a player only the roster knows is added", merged.some((m) => m.name === "Tutu Atwell" && m.source === "roster"), true);
+  eq("and one only the report knows is kept", merged.find((m) => m.name === "Steve Avila")?.source, "report");
+  eq("a roster never softens the report", mergeInjuryReports([{ name: "A B", team: "X", status: "Injured Reserve", detail: "" }], [{ name: "A B", team: "X", status: "Questionable", detail: "" }])[0].status, "Injured Reserve");
+}
+
+console.log("\n--- the commissioner's word ---");
+{
+  const espn = [
+    { name: "Steve Avila", team: "LAR", status: "Out", detail: "out" },
+    { name: "Davante Adams", team: "LAR", status: "Injured Reserve", detail: "hamstring" },
+  ];
+  const at = "2026-11-29T00:00:00Z";
+  const laid = applyOverrides(espn, [
+    { player_name: "Puka Nacua", status: "out", note: "Ankle, left Sunday", set_at: at },
+    { player_name: "Davante Adams", status: "active", note: "", set_at: at },
+  ]);
+  const puka = laid.find((e) => e.name === "Puka Nacua");
+  eq("a player ESPN has not listed is added", toHealth(puka?.status), "out");
+  eq("with the commissioner's note", puka?.detail, "Ankle, left Sunday");
+  eq("so he can go to the reserve", canStash(toHealth(puka?.status)), true);
+  eq("a 'healthy' override takes a player off the report", laid.some((e) => e.name === "Davante Adams"), false);
+  eq("and everybody else is ESPN's", laid.find((e) => e.name === "Steve Avila")?.status, "Out");
+  eq("no overrides changes nothing", applyOverrides(espn, []).length, 2);
 }
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");

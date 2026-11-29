@@ -42,7 +42,7 @@ export async function GET() {
       .order("slot"),
     db
       .from("matchups")
-      .select("week, final, divisional, home_manager, away_manager, home_points, away_points")
+      .select("week, final, divisional, playoff, bracket, for_place, home_manager, away_manager, home_points, away_points")
       .eq("league_id", me.league_id)
       .order("week"),
   ]);
@@ -198,6 +198,11 @@ export async function GET() {
       week: f.week,
       final: f.final,
       divisional: f.divisional,
+      // Which postseason bracket, and the place a placement or consolation
+      // game decides, so a manager's season can say what each game was for.
+      playoff: Boolean(f.playoff),
+      bracket: (f.bracket as string | null) ?? "title",
+      forPlace: (f.for_place as number | null) ?? null,
       live: !f.final && f.week === liveWeek,
       mine: f.home_manager === me.id || f.away_manager === me.id,
       home: side(f.home_manager, f.week, f.home_points, f.final),
@@ -213,6 +218,10 @@ export async function GET() {
     league: league ? { name: league.name, season: league.season } : null,
     weeks,
     liveWeek,
+    // The regular season's length, so the season view can say what comes
+    // after it before the bracket is drawn.
+    regularWeeks: Math.max(0, ...schedule.filter((f) => !f.playoff).map((f) => f.week)),
+    playoffTeams: Number((league?.settings as { playoffTeams?: number } | null)?.playoffTeams ?? 6),
     games,
   });
 }
