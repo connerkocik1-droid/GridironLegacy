@@ -11,7 +11,7 @@
 #   ./scripts/audit-mobile.sh --moves     # does the General Manager tab advise and counter?
 #   ./scripts/audit-mobile.sh --recap     # does the week recap play, once?
 #   ./scripts/audit-mobile.sh --week      # does the commissioner end the week?
-#   ./scripts/audit-mobile.sh --report    # does the Pylon Report read and publish?
+#   ./scripts/audit-mobile.sh --report    # does the Pylon Report page read, and is it out of the app?
 #   ./scripts/audit-mobile.sh --profile   # does a profile offer the right moves?
 #   ./scripts/audit-mobile.sh --fit       # how many screens tall is each page?
 #   ./scripts/audit-mobile.sh --retro     # does 16-bit mode apply and hold?
