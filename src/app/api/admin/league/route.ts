@@ -1,5 +1,6 @@
 import { MAX_SECONDS, MIN_SECONDS } from "@/lib/draft-clock";
 import { bracketShape, roundName } from "@/lib/playoff-picture";
+import { playoffPowerOrder } from "@/lib/playoff-power-order";
 import { isConfigured, serverClient } from "@/lib/supabase";
 import { checkVideoSrc } from "@/lib/video-src";
 
@@ -463,7 +464,11 @@ export async function PATCH(req: Request) {
       return Response.json({ error: "Only the commissioner can advance the week" }, { status: 403 });
     }
 
-    const { data, error } = await db.rpc("advance_week", { p_league_id: me.league_id });
+    const powerOrder = await playoffPowerOrder(db, me.league_id);
+    const { data, error } = await db.rpc("advance_week", {
+      p_league_id: me.league_id,
+      p_power_order: powerOrder,
+    });
     if (error) {
       return Response.json(
         {

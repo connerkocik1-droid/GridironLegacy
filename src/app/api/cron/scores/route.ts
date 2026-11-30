@@ -1,5 +1,6 @@
 import { maybeRefreshScores, refreshScores, weekState, type RefreshResult } from "@/lib/live";
 import { frequentJobsOff, isFrequentRun } from "@/lib/frequent-jobs";
+import { playoffPowerOrder } from "@/lib/playoff-power-order";
 import { serviceClient } from "@/lib/supabase";
 import { currentWeek } from "@/lib/week";
 
@@ -73,9 +74,13 @@ export async function GET(req: Request) {
   // the same breath. advance_playoffs decides for itself whether anything is
   // owed — it seeds the bracket when the last regular week goes final, draws
   // the next round when the previous one is complete, and crowns a champion
-  // when one team is left. On any other night it does nothing.
+  // when one team is left. On any other night it does nothing with the power
+  // order it is handed; computing it every night is cheap enough not to
+  // bother asking whether tonight is the one that needs it.
+  const powerOrder = await playoffPowerOrder(db, leagueId);
   const { data: postseason, error: playoffError } = await db.rpc("advance_playoffs", {
     p_league_id: leagueId,
+    p_power_order: powerOrder,
   });
   if (playoffError) console.error("[cron/scores] playoffs failed", playoffError);
 

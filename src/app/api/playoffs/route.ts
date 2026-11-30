@@ -1,5 +1,6 @@
 import { isConfigured, serverClient } from "@/lib/supabase";
 import { bracketShape, firstRound, playoffPicture, type PictureTeam } from "@/lib/playoff-picture";
+import { playoffPowerOrder } from "@/lib/playoff-power-order";
 
 export const dynamic = "force-dynamic";
 
@@ -83,10 +84,12 @@ export async function GET() {
 
   if (!seeds || seeds.length === 0) {
     // Before the bracket: the playoff picture, if the season ended today. The
-    // order is the database's own seeding(), so the seeds shown here are the
-    // ones start_playoffs will write down when the last regular week closes.
+    // order is the database's own seeding(), fed the same power rank
+    // start_playoffs will be, so the seeds shown here are the ones it will
+    // actually write down when the last regular week closes.
+    const powerOrder = await playoffPowerOrder(db, me.league_id);
     const [{ data: order }, { data: table }, { data: field }, { data: regular }] = await Promise.all([
-      db.rpc("seeding", { p_league_id: me.league_id }),
+      db.rpc("seeding", { p_league_id: me.league_id, p_power_order: powerOrder }),
       db.rpc("standings", { p_league_id: me.league_id }),
       db.rpc("playoff_field", { p_league_id: me.league_id }),
       db
