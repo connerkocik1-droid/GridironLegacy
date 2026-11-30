@@ -11,6 +11,9 @@ import ServiceWorker from "@/components/ServiceWorker";
 import RetroLayer from "@/components/RetroLayer";
 import PlayerSheet from "@/components/PlayerSheet";
 import TabBar from "@/components/TabBar";
+import ViceBackdrop from "@/components/ViceBackdrop";
+import ViceLayer from "@/components/ViceLayer";
+import { VICE_PREPAINT } from "@/lib/vice-window";
 import "./nocturne.css";
 // The palette, before anything that names it.
 import "./theme.css";
@@ -159,7 +162,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             // modern — and set here so a reload does not flash glass first.
             // See retro.ts. Its fonts are self-hosted @font-face rules, which
             // the browser fetches only once something is drawn in them.
-            'try{if(sessionStorage.getItem("pylon:retro")==="1")d.dataset.retro="1";}catch(e){}})()'}
+            'try{if(sessionStorage.getItem("pylon:retro")==="1")d.dataset.retro="1";}catch(e){}' +
+            // Vice City Fantasy, on for everybody until its window closes,
+            // under sixteen-bit. See vice.ts.
+            VICE_PREPAINT +
+            "})()"}
         </Script>
 
         {/* What iOS shows while a home-screen launch is starting.
@@ -189,6 +196,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             have not keep their own opaque background on top of it,
             unchanged. */}
         <AmbientGlow />
+        {/* Vice City Fantasy's sky, sun, grid and palms, in the glows' place.
+            Markup with no script, shown only by the stylesheet while the root
+            carries data-vice, so it is there on the first frame and inert
+            once the window has closed. */}
+        <ViceBackdrop />
         {/* Next, so it is still painted before anything else and there is no
             frame of empty page between the OS splash and this. */}
         <LaunchScreen />
@@ -212,6 +224,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             rather than inside a page, so the scanlines and the cues belong to
             the screen and do not remount with every tab. */}
         <RetroLayer />
+        {/* The Vice skin's tab tear and its two banners. */}
+        <ViceLayer />
         {/* The player card a name opens on any screen. One for the app, above
             the router, so it slides over whatever page is there. */}
         <PlayerSheet />

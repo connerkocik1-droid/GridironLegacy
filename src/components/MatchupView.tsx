@@ -12,7 +12,9 @@ import { healthOf, useHealthReport } from "@/lib/use-player-health";
 import { setStatLines, useStatLines } from "@/lib/use-stat-lines";
 import { HEALTH_SHORT, type Health } from "@/lib/health";
 import { fanfare } from "@/lib/retro";
-import { biggestJump, fanfareText, type Reading } from "@/lib/retro-cues";
+import { biggestJump, fanfareText } from "@/lib/retro-cues";
+import { viceBanner } from "@/lib/vice";
+import { vicePlay, vicePlayText, type ViceReading as Reading } from "@/lib/vice-cues";
 import DuesNotice from "./DuesNotice";
 import MatchupSwitch from "./MatchupSwitch";
 import SeasonSchedule from "./SeasonSchedule";
@@ -108,12 +110,18 @@ function View() {
 
     if (next.mine) {
       const readings: Reading[] = next.rows.flatMap((row) =>
-        row.home ? [{ name: row.home.name, points: row.home.points, live: row.home.live }] : [],
+        row.home
+          ? [{ name: row.home.name, points: row.home.points, live: row.home.live, statLine: row.home.statLine ?? "" }]
+          : [],
       );
       const prior = lastMine.current?.key === key ? lastMine.current.readings : null;
       lastMine.current = { key, readings };
       const jump = next.live ? biggestJump(prior, readings) : null;
       if (jump) fanfare(fanfareText(jump));
+      // The Vice skin's TOUCHDOWN or Big Play, read off the stat line so a
+      // touchdown pass is a touchdown. Both cues are no-ops when their skin is off.
+      const play = next.live ? vicePlay(prior, readings) : null;
+      if (play) viceBanner(play.kind, vicePlayText(play));
     }
   }, []);
 

@@ -22,6 +22,7 @@ import {
 } from "@/lib/recap-broadcast";
 import { recordOf } from "@/lib/recap";
 import { useLogos } from "@/lib/use-logos";
+import { useVice } from "@/lib/vice";
 import TeamCrest from "./TeamCrest";
 
 /**
@@ -87,6 +88,9 @@ export default function RecapBroadcast({ data, onDismiss }: { data: RecapData; o
   const f = useMemo(() => recapFacts(data), [data]);
   const pic = useMemo(() => (f ? playoffPicture(data, f) : null), [data, f]);
   const logos = useLogos();
+  // The Vice skin recolours the recap through the root's tokens like every
+  // other screen; only the stinger is drawn differently.
+  const vice = useVice();
 
   const [t, setT] = useState(0);
   const [shared, setShared] = useState<string | null>(null);
@@ -542,10 +546,30 @@ export default function RecapBroadcast({ data, onDismiss }: { data: RecapData; o
         {/* The stinger: a skewed branded slab across the cut. */}
         {sting >= 0 ? (
           <div key={`sting-${sting}`} data-sting style={{ position: "absolute", inset: 0, zIndex: 30, pointerEvents: "none", overflow: "hidden" }}>
-            <div style={{ position: "absolute", top: "-25%", bottom: "-25%", left: "-50%", width: "200%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(90deg, var(--ap-section) 0%, color-mix(in oklch, var(--ap-accent) 42%, var(--ap-section)) 50%, var(--ap-section-glow) 100%)", boxShadow: "inset 6px 0 0 var(--ap-a200), inset 14px 0 30px color-mix(in oklch, var(--ap-accent) 50%, transparent)", animation: "r2-sting .7s cubic-bezier(.75,0,.25,1) both" }}>
+            <div
+              style={{
+                position: "absolute", top: "-25%", bottom: "-25%", left: "-50%", width: "200%", display: "flex", alignItems: "center", justifyContent: "center", animation: "r2-sting .7s cubic-bezier(.75,0,.25,1) both",
+                ...(vice
+                  ? {
+                      // The Vice stinger: a sunset slab with a cyan leading edge and scanlines.
+                      background: "repeating-linear-gradient(180deg, transparent 0 3px, rgba(10,0,20,.16) 3px 4px), linear-gradient(90deg, #ff9a3c 0%, #ff3ea5 42%, #6a2c91 100%)",
+                      boxShadow: "inset 6px 0 0 #2de2e6, inset 16px 0 34px rgba(45,226,230,.55)",
+                    }
+                  : {
+                      background: "linear-gradient(90deg, var(--ap-section) 0%, color-mix(in oklch, var(--ap-accent) 42%, var(--ap-section)) 50%, var(--ap-section-glow) 100%)",
+                      boxShadow: "inset 6px 0 0 var(--ap-a200), inset 14px 0 30px color-mix(in oklch, var(--ap-accent) 50%, transparent)",
+                    }),
+              }}
+            >
               <div style={{ transform: "skewX(14deg)", display: "flex", alignItems: "center", gap: 12 }}>
                 <Pylon w={22} h={44} />
-                <span style={{ fontSize: 24, fontWeight: 600, fontStyle: "italic", letterSpacing: ".22em" }}>PYLON</span>
+                {vice ? (
+                  <span data-vscript="1" style={{ fontFamily: "'Mr Dafoe', cursive", fontSize: 46, lineHeight: 1, padding: "0 6px 6px", color: "#fff6fb", textShadow: "0 0 8px rgba(255,255,255,.7), 0 0 22px rgba(45,226,230,.8)" }}>
+                    Vice City
+                  </span>
+                ) : (
+                  <span style={{ fontSize: 24, fontWeight: 600, fontStyle: "italic", letterSpacing: ".22em" }}>PYLON</span>
+                )}
               </div>
             </div>
           </div>
