@@ -161,7 +161,7 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
   const deadline = Number(settings.tradeDeadlineWeek ?? 0);
   const waiverDays = Number(settings.waiverDays ?? 1);
   const regularWeeks = Number(settings.regularWeeks ?? 16);
-  const playoffTeams = Number(settings.playoffTeams ?? 4);
+  const playoffTeams = Number(settings.playoffTeams ?? 6);
   const playoffByes = bracketShape(playoffTeams).byes;
 
   return (
@@ -310,15 +310,20 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
       <div id="rule-playoffs" style={card}>
         <div style={eyebrow}>THE PLAYOFFS</div>
         <p style={body}>
-          The top {playoffTeams} make the playoffs: the division winners take the top
-          seeds, then the best records left. {playoffByes > 0 ? `The top ${plural(playoffByes, "seed")} sit out the first round. ` : ""}
-          Each round reseeds, so the best team left always plays the worst, and a
-          level game goes to the better seed.
+          The top {playoffTeams} make the playoffs. The division winners take the top
+          two seeds, ordered by record; the rest of the field goes by power rank.
+          {playoffByes > 0 ? ` The top ${plural(playoffByes, "seed")} sit out the first round.` : ""}{" "}
+          Each round is one week and reseeds, so the best team left always plays the
+          lowest, and a level game goes to the better seed. A tie on record breaks on
+          head-to-head, then points for.
         </p>
         <p style={body}>
-          Everybody else plays on. The teams knocked out play for their place, and
-          the teams that missed the playoffs play a losers-advance consolation
-          bracket: lose twice and you finish last.
+          Everybody else plays on. The teams that missed the playoffs start a
+          consolation bracket, seeded by power rank; in its second week the
+          wild-card losers drop in against its first-round winners, and its winner
+          finishes 5th. The semi-final losers take 3rd and 4th by seed. The two
+          consolation first-round losers play the toilet bowl over the last two
+          weeks, on the total: lose it and you finish last.
         </p>
         <p style={{ ...body, margin: 0 }}>
           The rookie draft is the final finish reversed — last place picks first and

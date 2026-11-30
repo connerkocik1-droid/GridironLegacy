@@ -34,6 +34,8 @@ export interface BracketGameIn {
 
 export interface BracketLine {
   team: BracketTeam | null;
+  /** What an empty line says instead of TBD: "Loser 4 v 5". */
+  placeholder?: string;
   points?: number;
   won?: boolean;
   lost?: boolean;
@@ -43,6 +45,10 @@ export interface BracketBox {
   key: string;
   /** A first-round bye: one team, no game. */
   bye?: boolean;
+  /** What a one-team box says beside its team instead of BYE. */
+  tag?: string;
+  /** The toilet bowl's box, drawn in the pylon's orange. */
+  tone?: "toilet";
   /** The game, once it is drawn. */
   gameId?: string;
   week?: number;
@@ -54,6 +60,8 @@ export interface BracketColumn {
   round: number;
   title: string;
   week: number | null;
+  /** Instead of "WEEK n", for a round played over more than one. */
+  weekLabel?: string;
   boxes: BracketBox[];
 }
 
@@ -146,4 +154,140 @@ export function bracketLayout(args: {
   const finalBox = columns[columns.length - 1].boxes[0];
   const champion = (args.championId ? byId.get(args.championId) : null) ?? (finalBox ? advancer(finalBox) : null) ?? null;
   return { columns, champion };
+}
+
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+
+/** The title bracket's first-round games, by seed, in the order the bracket draws them: 4 v 5, then 3 v 6. */
+export function wildCardPairs(field: number): [number, number][] {
+  const shape = bracketShape(field);
+  const order = bracketOrder(2 ** shape.rounds);
+  const pairs: [number, number][] = [];
+  for (let i = 0; i < order.length; i += 2) {
+    const [hi, lo] = [order[i], order[i + 1]].sort((a, b) => a - b);
+    if (lo <= field) pairs.push([hi, lo]);
+  }
+  return pairs;
+}
+
+/**
+ * The consolation, drawn the way the handoff does it: round one is the four
+ * teams outside the field, 7 v 10 and 8 v 9, with a slot above each game for
+ * the wild-card loser who drops in against its winner in week two; the semis,
+ * reseeded; then the game for 5th.
+ *
+ * Only for that shape — a six-team field and four outside it, two wild-card
+ * games. Anything else returns null and the panel lists the games instead.
+ */
+export function consolationLayout(args: {
+  /** Every team with a postseason seed, the field and the consolation both. */
+  teams: BracketTeam[];
+  field: number;
+  /** The consolation's games, all three rounds of it. */
+  games: BracketGameIn[];
+  /** Each wild-card game's loser once it is known, in wildCardPairs order. */
+  wildCardLosers: (BracketTeam | null)[];
+  roundWeeks: (number | null)[];
+}): BracketLayout | null {
+  const outside = args.teams.filter((t) => t.seed > args.field).sort((a, b) => a.seed - b.seed);
+  const wc = wildCardPairs(args.field);
+  if (outside.length !== 4 || wc.length !== 2) return null;
+
+  const byId = new Map(args.teams.map((t) => [t.id, t]));
+  const games = (round: number) => args.games.filter((g) => g.round === round);
+  const lineOf = (g: BracketGameIn, side: "home" | "away"): BracketLine => {
+    const id = g[side].id;
+    const won = g.final && g.winner === id;
+    return { team: byId.get(id) ?? null, points: g[side].points, won, lost: g.final && g.winner != null && !won };
+  };
+  const boxOf = (g: BracketGameIn, key: string): BracketBox => {
+    const [a, b] = [lineOf(g, "home"), lineOf(g, "away")].sort((x, y) => (x.team?.seed ?? 99) - (y.team?.seed ?? 99));
+    return { key, gameId: g.id, week: g.week, final: g.final, lines: [a, b] };
+  };
+
+  // Round one: drop-in slot, 7 v 10, drop-in slot, 8 v 9.
+  const [s7, s8, s9, s10] = outside;
+  const firstGame = (a: BracketTeam, b: BracketTeam, key: string): BracketBox => {
+    const drawn = games(1).find((g) => [g.home.id, g.away.id].includes(a.id) && [g.home.id, g.away.id].includes(b.id));
+    return drawn ? boxOf(drawn, key) : { key, lines: [{ team: a }, { team: b }] };
+  };
+  const dropIn = (i: number): BracketBox => {
+    const team = args.wildCardLosers[i] ?? null;
+    return {
+      key: `c1:in${i}`,
+      bye: true,
+      tag: team ? "WC" : undefined,
+      lines: [{ team, placeholder: `Loser ${wc[i][0]} v ${wc[i][1]}` }],
+    };
+  };
+  const first = [dropIn(0), firstGame(s7, s10, "c1:0"), dropIn(1), firstGame(s8, s9, "c1:1")];
+
+  // The semis reseed, so a drawn game sits level with its higher team's slot.
+  const drawnSemis = games(2);
+  const posOf = (id: string) => {
+    const at = first.findIndex((b) => b.lines.some((l) => l.team?.id === id));
+    return at < 0 ? 99 : at;
+  };
+  const semis: BracketBox[] = drawnSemis.length
+    ? [...drawnSemis]
+        .sort((a, b) => Math.min(posOf(a.home.id), posOf(a.away.id)) - Math.min(posOf(b.home.id), posOf(b.away.id)))
+        .map((g, i) => boxOf(g, `c2:${i}`))
+    : [0, 1].map((i) => ({
+        key: `c2:${i}`,
+        lines: [
+          { team: first[2 * i].lines[0].team, placeholder: "Wild card loser" },
+          { team: null, placeholder: "R1 winner" },
+        ],
+      }));
+  while (semis.length < 2) semis.push({ key: `c2:${semis.length}`, lines: [{ team: null }, { team: null }] });
+
+  const finalGame = games(3)[0];
+  const place = 2 ** (bracketShape(args.field).rounds - 1) + 1;
+  const last: BracketBox = finalGame ? boxOf(finalGame, "c3:0") : { key: "c3:0", lines: [{ team: null }, { team: null }] };
+
+  return {
+    columns: [
+      { round: 1, title: "Round 1", week: args.roundWeeks[0] ?? null, boxes: first },
+      { round: 2, title: "Semis", week: args.roundWeeks[1] ?? null, boxes: semis },
+      { round: 3, title: `${ordinal(place)} place`, week: args.roundWeeks[2] ?? null, boxes: [last] },
+    ],
+    champion: null,
+  };
+}
+
+/**
+ * The toilet bowl: one box, the two losers of the consolation's first round,
+ * scored on the total of both its weeks. The loser finishes last.
+ */
+export function toiletLayout(args: {
+  teams: BracketTeam[];
+  /** The two-week game once it is drawn, with each side's total so far. */
+  game: { id: string; week: number; final: boolean; winner: string | null; home: { id: string; points: number }; away: { id: string; points: number } } | null;
+  /** What the two empty lines say before it is: "Loser 7 v 10", "Loser 8 v 9". */
+  placeholders: [string, string];
+  weeks: [number | null, number | null];
+}): BracketLayout {
+  const byId = new Map(args.teams.map((t) => [t.id, t]));
+  const g = args.game;
+  const lines: BracketLine[] = g
+    ? (["home", "away"] as const)
+        .map((side) => {
+          const won = g.final && g.winner === g[side].id;
+          return { team: byId.get(g[side].id) ?? null, points: g[side].points, won, lost: g.final && g.winner != null && !won };
+        })
+        .sort((x, y) => (x.team?.seed ?? 99) - (y.team?.seed ?? 99))
+    : args.placeholders.map((placeholder) => ({ team: null, placeholder }));
+  const [w1, w2] = args.weeks;
+  return {
+    columns: [
+      {
+        round: 1,
+        title: "Toilet bowl",
+        week: null,
+        weekLabel: w1 && w2 ? `WEEKS ${w1}–${w2}` : undefined,
+        boxes: [{ key: "tb", tone: "toilet", gameId: g?.id, week: g?.week, final: g?.final, lines }],
+      },
+    ],
+    champion: null,
+  };
 }

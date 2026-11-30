@@ -814,21 +814,26 @@ export function routes(page, over = {}) {
           home: seat("m3", 2, 39.0), away: seat("m5", 3, 30.1) },
       ] },
     ],
-    placement: [
-      { id: "p1", week: 16, round: 2, forPlace: 5, final: false, winner: null,
-        home: seat("m7", 4, 41.0), away: seat("m10", 6, 36.5) },
-    ],
+    // The handoff's postseason: no placement games. The wild-card losers (4
+    // and 6) have dropped into the consolation semi-finals against week one's
+    // winners, best seed left v lowest, and week one's losers are a week into
+    // the two-week toilet bowl.
+    placement: [],
     consolationSeeds: [["m1", 7], ["m9", 8], ["m11", 9], ["m2", 10]].map(([id, seed]) => ({ ...seat(id, seed), seed })),
     consolation: [
       { id: "c1", week: 15, round: 1, forPlace: null, final: true, winner: "m1",
         home: seat("m1", 7, 102.3), away: seat("m2", 10, 88.0) },
       { id: "c2", week: 15, round: 1, forPlace: null, final: true, winner: "m11",
         home: seat("m9", 8, 91.1), away: seat("m11", 9, 97.4) },
-      { id: "c3", week: 16, round: 2, forPlace: 7, final: false, winner: null,
-        home: seat("m1", 7, 40.2), away: seat("m11", 9, 33.9) },
-      { id: "c4", week: 16, round: 2, forPlace: 9, final: false, winner: null,
-        home: seat("m9", 8, 28.4), away: seat("m2", 10, 31.0) },
+      { id: "c3", week: 16, round: 2, forPlace: null, final: false, winner: null,
+        home: seat("m7", 4, 40.2), away: seat("m11", 9, 33.9) },
+      { id: "c4", week: 16, round: 2, forPlace: null, final: false, winner: null,
+        home: seat("m10", 6, 28.4), away: seat("m1", 7, 31.0) },
     ],
+    toilet: {
+      id: "tb", weeks: [16], week: 16, final: false, winner: null, forPlace: null,
+      home: seat("m9", 8, 36.6), away: seat("m2", 10, 41.2),
+    },
     finish: [],
   }));
 

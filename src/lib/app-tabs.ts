@@ -33,6 +33,7 @@ export const APP_TABS: AppTab[] = [
     subtabs: [
       { label: "Roster", href: "/my-team" },
       { label: "Matchup", href: "/lineup", owns: ["/lineup", "/matchup", "/matchups"] },
+      { label: "Schedule", href: "/schedule" },
       { label: "Around the League", href: "/the-league", owns: ["/the-league", "/league", "/team", "/chat", "/news", "/player-news", "/rules"] },
       { label: "Standings", href: "/standings" },
       { label: "GameCast", href: "/games", owns: ["/games", "/game"] },
@@ -56,7 +57,6 @@ export const APP_TABS: AppTab[] = [
     href: "/league-power",
     subtabs: [
       { label: "League Power", href: "/league-power" },
-      { label: "Pylon Report", href: "/pylon-report" },
       { label: "Players", href: "/rankings", owns: ["/rankings", "/players", "/player"] },
     ],
   },
