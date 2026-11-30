@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { APP_TABS, appTabFor, type AppTab } from "@/lib/app-tabs";
 import { useMe } from "@/lib/use-me";
 import { blip } from "@/lib/retro";
+import { viceTear } from "@/lib/vice";
 
 /**
  * The three doors, where a thumb can reach them.
@@ -85,8 +86,16 @@ function TabLink({ tab, active }: { tab: AppTab; active: boolean }) {
   return (
     <Link
       href={tab.href}
-      // "♪ BLIP" in sixteen-bit mode; a no-op otherwise. Visual only.
-      onClick={active ? undefined : blip}
+      // "♪ BLIP" in sixteen-bit mode and the VHS tear in the Vice skin; a
+      // no-op otherwise. Visual only.
+      onClick={
+        active
+          ? undefined
+          : () => {
+              blip();
+              viceTear();
+            }
+      }
       aria-current={active ? "page" : undefined}
       className="gl-press"
       style={{

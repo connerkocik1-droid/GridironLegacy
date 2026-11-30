@@ -383,6 +383,100 @@
   --font-body: "Pixelify Sans", var(--font-inter), "Inter", ui-monospace, monospace;
 }
 
+/* ------------------------------------------------------- Vice City Fantasy ---
+   The limited-time 80s Miami skin: purple ground, hot pink accent, cyan edges
+   and sunset orange. On for the whole league through 10am CT December 15 and
+   then off by itself — see vice.ts, which sets data-vice on the root only
+   inside that window. After it closes nothing here is reachable.
+
+   Like 16-bit, a skin over whichever theme is on, and it repaints every token
+   light mode touches so a manager on light gets the full skin rather than a
+   pink accent on white. Under 16-bit: vice.ts never sets the attribute while
+   that is on. Muted text (--text-dim, --ap-n500) is #9a86bd, which keeps
+   4.5:1 on the ground. */
+
+:root[data-vice="1"] {
+  color-scheme: dark;
+
+  --bg: #1a0b2e;
+  --bg-rgb: 26 11 46;
+  --surface-rgb: 42 16 72;
+  --sunken-rgb: 30 10 52;
+  --raised-rgb: 58 24 92;
+  --glow-rgb: 61 20 96;
+  --board-solid: #241038;
+  --well: #12061f;
+
+  --accent-rgb: 255 62 165;
+  --accent-bright-rgb: 255 121 192;
+  --accent-text: #ffa8d6;
+  --accent-link: #ff79c0;
+  --accent-solid: #ff3ea5;
+  --accent-deep: #9c1f66;
+  --accent-mid: #ff55b0;
+  --accent-soft: #ff79c0;
+
+  --text: #fbefff;
+  --text-2: #ddd0f2;
+  --text-3: #c9b8e4;
+  --text-muted: #b09dd0;
+  --text-quiet: #a893c8;
+  --text-dim: #9a86bd;
+  --text-faint: #9a86bd;
+  --text-off: #4b3a6b;
+
+  --good: #4ff0b0;
+  --good-rgb: 79 240 176;
+  --warn: #ff9a3c;
+  --warn-rgb: 255 154 60;
+  --bad: #ff5c7a;
+  --bad-text: #ff8fa6;
+  --bad-rgb: 255 92 122;
+  --bad-soft: #ff9ab0;
+  --suspended: #c58cff;
+
+  --pos-qb: #e5a3a3;
+  --pos-qb-rgb: 224 131 131;
+  --pos-rb: #8fd3b0;
+  --pos-rb-rgb: 127 209 168;
+  --pos-wr: #a8b8e8;
+  --pos-wr-rgb: 145 164 217;
+  --pos-te: #e0bb84;
+  --pos-te-rgb: 224 181 115;
+  --pos-k: #b0a8cc;
+  --pos-k-rgb: 160 150 190;
+  --pos-dst: #a8a8bb;
+  --pos-dst-rgb: 140 140 155;
+
+  --scrim-rgb: 12 4 22;
+  --reveal-rgb: 61 20 96;
+  --danger-ground-rgb: 70 16 44;
+
+  --ap-accent: #ff3ea5;
+  --ap-a100: #ffe0f0;
+  --ap-a200: #ffa8d6;
+  --ap-a300: #ff79c0;
+  --ap-a400: #ff55b0;
+  --ap-a500: #ff3ea5;
+  --ap-a600: #d42a86;
+  --ap-a700: #9c1f66;
+  --ap-a800: #5e1442;
+  --ap-n200: #ddd0f2;
+  --ap-n300: #c9b8e4;
+  --ap-n400: #b09dd0;
+  --ap-n500: #9a86bd;
+  --ap-n600: #6f5a92;
+  --ap-n700: #4b3a6b;
+  --ap-n800: #33264d;
+  --ap-surface: #2a1048;
+  --ap-section: #2a1048;
+  --ap-section-glow: #3d1460;
+  --ap-warn-text: #ffbf80;
+  --ap-bad-text: #ff8fa6;
+  --ap-good-text: #4ff0b0;
+  --ap-claim-text: #ff9a3c;
+}
+
 /* ------------------------------------------------------------ on the dark ---
    The two places that stay dark in a light app: the film, and the pick reveal.
    Both are full-screen and both are lit rather than laid out, so the text on

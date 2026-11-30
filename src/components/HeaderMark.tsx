@@ -67,6 +67,12 @@ export default function HeaderMark() {
       <span style={{ fontWeight: 600 }}>Pylon</span>
       <span style={{ fontWeight: 400, color: "var(--ap-a300)" }}>Fantasy</span>
     </span>
+    {/* The Vice skin's chrome script, in the wordmark's place while it runs.
+        Both are always in the markup and the stylesheet shows one, so the
+        header is right on the first frame. */}
+    <span className="vc-wordmark" data-vscript="1">
+      Vice City
+    </span>
     {/* Sixteen-bit mode's badge, inline beside the wordmark so it can never
         land on anything else in the header. */}
     {retro ? (

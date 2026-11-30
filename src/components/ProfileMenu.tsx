@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { setTheme, useTheme, type Choice } from "@/lib/use-theme";
 import { setRetro, useRetro } from "@/lib/retro";
+import { viceDaysLeft, viceWindow } from "@/lib/vice-window";
 import { useMe } from "@/lib/use-me";
 import TeamCrest from "./TeamCrest";
 import TeamSettings from "./TeamSettings";
@@ -214,6 +215,7 @@ export default function ProfileMenu() {
               </div>
 
               <RetroSwitch first />
+              <ViceRow />
 
               <ExpandRow
                 id="notices"
@@ -298,6 +300,35 @@ function ExpandRow({
         </MenuLabel>
       </button>
       {open ? <div style={{ ...menuBody, animation: "ap-rise .2s ease both" }}>{children}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * Vice City Fantasy, while it runs: not a switch, because it is on for the
+ * whole league, but a row saying what it is and when it ends — so the look
+ * changing back on December 15 is no more a surprise than it arriving was.
+ * Gone from the menu, with the skin, once the window has closed. See vice.ts.
+ */
+function ViceRow() {
+  // When the menu was opened, which is all the days-left count needs.
+  const [now] = useState(() => Date.now());
+  if (!viceWindow(now)) return null;
+  const days = viceDaysLeft(now);
+  return (
+    <div style={menuRowStyle(false)}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 16px" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 13, fontWeight: 500, color: "var(--ap-a200)" }}>Vice City Fantasy</div>
+          <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2, lineHeight: 1.4 }}>
+            A limited-time look for the whole league, through 10am CT Tuesday Dec 15. It switches back on its
+            own. 16-bit mode still overrides it while that&rsquo;s on.
+          </div>
+        </div>
+        <span style={{ flex: "0 0 auto", fontSize: 10, letterSpacing: ".08em", color: "var(--ap-a300)" }}>
+          {days} {days === 1 ? "day" : "days"} left
+        </span>
+      </div>
     </div>
   );
 }

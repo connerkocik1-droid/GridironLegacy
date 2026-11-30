@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { syncVice } from "./vice";
 
 /**
  * Sixteen-bit mode: a second skin over whichever theme is on.
@@ -30,6 +31,8 @@ function emit() {
 function paint() {
   if (on) document.documentElement.dataset.retro = "1";
   else delete document.documentElement.dataset.retro;
+  // Sixteen-bit wins over the Vice skin, and Vice returns when it goes.
+  syncVice();
 }
 
 export function setRetro(next: boolean) {
