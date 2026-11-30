@@ -1100,12 +1100,10 @@ select expect('the final is the two left standing',
 select expect('for first place',
   (select for_place from matchups where league_id = :'Y' and playoff_round = 3 and bracket = 'title'), 1);
 
-select expect('and the semi-final losers play for third alongside it',
-  (select h.slot || 'v' || a.slot || ':' || m.for_place || '@' || m.week
-     from matchups m
-     join managers h on h.id = m.home_manager
-     join managers a on a.id = m.away_manager
-    where m.league_id = :'Y' and m.bracket = 'place' and m.playoff_round = 3), 'AAAvBBB:3@7');
+-- There is no game for third: the semi-final losers take 3rd and 4th by seed.
+select expect('and the semi-final losers do not play again',
+  (select count(*)::int from matchups
+    where league_id = :'Y' and bracket = 'place' and playoff_round = 3), 0);
 
 select expect('and it is the last week the bracket needs',
   (select distinct week from matchups where league_id = :'Y' and playoff_round = 3), 7);
@@ -1228,8 +1226,8 @@ select seed_record('JJJ', 0, 180, 'AAA');
 drop function seed_record(text, int, numeric, text);
 \o
 
-select expect('the field is four seats now, not six',
-  playoff_field(:'Z'), 4);
+select expect('the field is six seats unless the league says otherwise',
+  playoff_field(:'Z'), 6);
 
 select expect('called with no power order, seeding falls back to the table underneath it',
   (select string_agg(m.slot, ' ' order by s.seed)
@@ -1260,22 +1258,71 @@ select expect('and everyone outside the field is power rank too, with no divisio
      join managers m on m.id = s.manager_id
     where s.seed > 4), 'BBB FFF DDD HHH III JJJ');
 
+select expect('so a field of six is the division winners and the four best by power',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z', array(
+            select id from managers where league_id = :'Z'
+             order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot))) s
+     join managers m on m.id = s.manager_id
+    where s.seed <= 6), 'AAA EEE CCC GGG BBB FFF');
+
+-- The 1 seed between the two division winners is the better record, not the
+-- better power rank: Echo is handed down ahead of Alpha here, and Alpha, with
+-- the same 4-0 and more points, is still first.
+select expect('the division winners are ordered by record, not by power',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'Z', array(
+            select id from managers where league_id = :'Z'
+             order by array_position(array['EEE','AAA','CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ'], slot))) s
+     join managers m on m.id = s.manager_id
+    where s.seed <= 2), 'AAA EEE');
+
 \o /dev/null
 select start_playoffs(:'Z', array(
          select id from managers where league_id = :'Z'
           order by array_position(array['CCC','GGG','BBB','FFF','DDD','HHH','III','JJJ','AAA','EEE'], slot)));
 \o
 
-select expect('the field itself is written down at four',
-  (select count(*)::int from playoff_seeds where league_id = :'Z'), 4);
+select expect('the field itself is written down at six',
+  (select count(*)::int from playoff_seeds where league_id = :'Z'), 6);
 
-select expect('and the other six go into the consolation',
-  (select count(*)::int from consolation_seeds where league_id = :'Z'), 6);
+select expect('and the other four go into the consolation',
+  (select count(*)::int from consolation_seeds where league_id = :'Z'), 4);
 
 select expect('in the power order the field could not hold',
   (select string_agg(m.slot, ' ' order by s.seed)
      from consolation_seeds s join managers m on m.id = s.manager_id where s.league_id = :'Z'),
-  'BBB FFF DDD HHH III JJJ');
+  'DDD HHH III JJJ');
+
+\echo ''
+\echo '--- a tie on record breaks on head-to-head ---'
+
+-- Four franchises, two divisions. Alpha and Bravo both go 1-1 in the North;
+-- Bravo scored more, but Alpha beat Bravo, so Alpha wins the division.
+\o /dev/null
+\set H '99999999-0000-0000-0000-00000000b021'
+insert into leagues (id, name, season, commissioner_slot, settings)
+values (:'H', 'Head to Head', 2026, 'AAA', '{"starters": {"QB": 1}, "bench": 4, "rounds": 1}'::jsonb);
+insert into managers (league_id, slot, name, franchise, division)
+values (:'H', 'AAA', 'A', 'Alpha', 'North'), (:'H', 'BBB', 'B', 'Bravo', 'North'),
+       (:'H', 'CCC', 'C', 'Charlie', 'South'), (:'H', 'DDD', 'D', 'Delta', 'South');
+insert into matchups (league_id, week, home_manager, away_manager, home_points, away_points, winner, is_tie, final)
+select :'H', w, h.id, a.id, hp, ap, case when hp > ap then h.id else a.id end, false, true
+  from (values (1, 'AAA', 'BBB', 90, 80),
+               (2, 'AAA', 'CCC', 70, 100),
+               (2, 'BBB', 'DDD', 150, 60),
+               (1, 'CCC', 'DDD', 110, 100)) g(w, hs, aws, hp, ap)
+  join managers h on h.league_id = :'H' and h.slot = g.hs
+  join managers a on a.league_id = :'H' and a.slot = g.aws;
+\o
+
+select expect('two teams level on record: the one that won the meeting wins the division',
+  (select string_agg(m.slot, ' ' order by s.seed)
+     from seeding(:'H') s join managers m on m.id = s.manager_id where s.is_division_winner), 'CCC AAA');
+
+select expect('though the other scored more',
+  (select (select points_for from standings(:'H') where slot = 'BBB')
+        > (select points_for from standings(:'H') where slot = 'AAA')), true);
 
 \echo ''
 \echo '--- rolling into next season ---'
@@ -1998,39 +2045,67 @@ select advance_playoffs(:'P');
 select expect('week 16: everybody plays',
   (select count(*)::int from matchups where league_id = :'P' and week = 16), 5);
 
-select expect('two semi-finals, and games for fifth, seventh and ninth',
-  (select string_agg(coalesce(for_place::text, 'semi'), ' ' order by for_place nulls first)
-     from matchups where league_id = :'P' and week = 16), 'semi semi 5 7 9');
+select expect('two semi-finals, two consolation semi-finals and the toilet bowl',
+  (select string_agg(bracket, ' ' order by bracket)
+     from matchups where league_id = :'P' and week = 16), 'consolation consolation title title toilet');
 
-select expect('the losers of the consolation play each other — for ninth, and last',
+-- The wild-card losers (5 and 6) drop in against week one's winners (8, and
+-- the 10 who knocked out the 7), best seed left against the lowest.
+select expect('the wild-card losers drop into the consolation, reseeded',
+  (select string_agg(pair, ' ' order by pair) from (
+     select string_agg(s.seed::text, 'v' order by s.seed) as pair
+       from matchups m
+       join lateral (values (m.home_manager), (m.away_manager)) v(id) on true
+       join managers mg on mg.id = v.id join p_seed s on s.slot = mg.slot
+      where m.league_id = :'P' and m.bracket = 'consolation' and m.playoff_round = 2
+      group by m.id) g), '5v10 6v8');
+
+select expect('and the toilet bowl is week one''s two losers',
   (select string_agg(s.seed::text, 'v' order by s.seed)
      from matchups m
      join lateral (values (m.home_manager), (m.away_manager)) v(id) on true
      join managers mg on mg.id = v.id join p_seed s on s.slot = mg.slot
-    where m.league_id = :'P' and m.for_place = 9), '7v9');
+    where m.league_id = :'P' and m.bracket = 'toilet'), '7v9');
+
+select expect('which decides nothing yet: it is a two-week total',
+  (select for_place is null from matchups where league_id = :'P' and bracket = 'toilet'), true);
 
 \o /dev/null
 select settle_postseason(16);
 select advance_playoffs(:'P');
 \o
 
-select expect('week 17: the championship and the game for third',
+select expect('week 17: the championship, the game for fifth and the toilet bowl''s second week',
   (select string_agg(for_place::text, ' ' order by for_place)
-     from matchups where league_id = :'P' and week = 17), '1 3');
+     from matchups where league_id = :'P' and week = 17), '1 5 9');
+
+select expect('the toilet bowl is the same two teams again',
+  (select count(distinct least(home_manager::text, away_manager::text) || greatest(home_manager::text, away_manager::text))::int
+     from matchups where league_id = :'P' and bracket = 'toilet'), 1);
 
 select expect('nobody else plays in it',
   (select count(*)::int from matchups where league_id = :'P' and week > 17), 0);
 
 \o /dev/null
 select settle_postseason(17);
+-- The nine wins the toilet bowl's second week, by five — but the seven won
+-- the first by ten, so the seven wins it on the total and the nine is last.
+update matchups m
+   set home_points = case when hs.seed = 9 then 105 else 100 end,
+       away_points = case when hs.seed = 9 then 100 else 105 end,
+       winner = case when hs.seed = 9 then m.home_manager else m.away_manager end
+  from managers h, p_seed hs
+ where m.league_id = :'P' and m.bracket = 'toilet' and m.playoff_round = 3
+   and h.id = m.home_manager and hs.slot = h.slot;
 create temp table p_end as select advance_playoffs(:'P') as r;
 \o
 
 select expect('the last game names the champion', (select r ->> 'state' from p_end), 'champion');
 
--- Better seeds won everything but the seven-ten game, so the top six finish
--- in seed order; the ten won the seventh-place game's way in, the seven beat
--- the nine for ninth, and the nine — who lost twice — finishes last.
+-- Better seeds won everything but the seven-ten game. The semi-final losers
+-- are 3rd and 4th by seed, the wild-card losers won their way to the game for
+-- fifth, the consolation semi-final losers (8 and the 10) are 7th and 8th by
+-- seed, and the toilet bowl went to the seven on its two-week total.
 select expect('every franchise finishes in a place',
   (select string_agg(s.seed::text, ' ' order by f.place)
      from season_finish f join managers m on m.id = f.manager_id join p_seed s on s.slot = m.slot

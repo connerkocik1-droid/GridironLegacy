@@ -22,7 +22,7 @@ const HEAD = 30;
  * Three rounds fit a phone exactly; anything wider, or a narrower phone,
  * scrolls sideways inside its own panel rather than pushing the page.
  */
-export default function BracketGraphic({ layout, note }: { layout: BracketLayout; note?: string }) {
+export default function BracketGraphic({ layout, note, label }: { layout: BracketLayout; note?: string; label?: string }) {
   const logos = useLogos();
   const cols = layout.columns.length;
   const first = layout.columns[0]?.boxes.length ?? 1;
@@ -88,7 +88,18 @@ export default function BracketGraphic({ layout, note }: { layout: BracketLayout
             )}
           </>
         ) : (
-          <span style={{ fontSize: 11, color: "var(--ap-n500)", letterSpacing: ".08em" }}>TBD</span>
+          <span
+            style={{
+              fontSize: l.placeholder ? 10 : 11,
+              color: "var(--ap-n500)",
+              letterSpacing: l.placeholder ? ".02em" : ".08em",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {l.placeholder ?? "TBD"}
+          </span>
         )}
       </div>
     );
@@ -96,6 +107,9 @@ export default function BracketGraphic({ layout, note }: { layout: BracketLayout
 
   return (
     <div style={{ ...listPanel, padding: "12px 12px 14px", marginBottom: 12 }}>
+      {label ? (
+        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n400)", marginBottom: 10 }}>{label}</div>
+      ) : null}
       {layout.champion ? (
         <div
           aria-label={`Champion: ${layout.champion.franchise}`}
@@ -164,7 +178,11 @@ export default function BracketGraphic({ layout, note }: { layout: BracketLayout
                 }}
               >
                 <div>{col.title.toUpperCase()}</div>
-                {col.week ? <div style={{ color: "var(--ap-n500)" }}>WEEK {col.week}</div> : null}
+                {col.weekLabel ? (
+                  <div style={{ color: "var(--ap-n500)" }}>{col.weekLabel}</div>
+                ) : col.week ? (
+                  <div style={{ color: "var(--ap-n500)" }}>WEEK {col.week}</div>
+                ) : null}
               </div>
               {col.boxes.map((box, i) => {
                 const h = box.bye ? LINE_H : LINE_H * 2 + 1;
@@ -175,19 +193,28 @@ export default function BracketGraphic({ layout, note }: { layout: BracketLayout
                   width: BOX_W,
                   borderRadius: 4,
                   overflow: "hidden",
-                  background: "rgb(var(--surface-rgb))",
-                  border: `1px solid ${box.gameId && !box.final ? tint(45) : ink(14)}`,
+                  // The toilet bowl in the pylon's orange, over the panel.
+                  background:
+                    box.tone === "toilet"
+                      ? "linear-gradient(rgba(245,138,68,.07),rgba(245,138,68,.07)),rgb(var(--surface-rgb))"
+                      : "rgb(var(--surface-rgb))",
+                  border: `1px solid ${box.tone === "toilet" ? "rgba(245,138,68,.45)" : box.gameId && !box.final ? tint(45) : ink(14)}`,
                   boxShadow: `0 2px 8px rgb(var(--shadow-rgb) / .25)`,
                   color: "inherit",
                   textDecoration: "none",
                   display: "block",
                 };
+                // A one-team box says why it is one team: a bye, or (in the
+                // consolation) the wild-card loser who drops in.
+                const tag = box.tag ?? (box.lines[0]?.team ? "BYE" : null);
                 const inner = box.bye ? (
                   <>
                     {line(box.lines[0], 0, box)}
-                    <div style={{ position: "absolute", right: 6, top: 0, height: LINE_H, display: "flex", alignItems: "center", fontSize: 10, letterSpacing: ".1em", color: "var(--ap-n500)" }}>
-                      BYE
-                    </div>
+                    {tag ? (
+                      <div style={{ position: "absolute", right: 6, top: 0, height: LINE_H, display: "flex", alignItems: "center", fontSize: 10, letterSpacing: ".1em", color: "var(--ap-n500)" }}>
+                        {tag}
+                      </div>
+                    ) : null}
                   </>
                 ) : (
                   box.lines.map((l, j) => line(l, j, box))

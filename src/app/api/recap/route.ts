@@ -134,12 +134,12 @@ export async function GET() {
           }
         : null,
       // The playoff picture's two numbers, the way the database works them out:
-      // playoff_field (the setting, default four, never more than the league)
+      // playoff_field (the setting, default six, never more than the league)
       // and regular_season_weeks (the last non-playoff week on the schedule).
       playoffTeams: Math.max(
         2,
         Math.min(
-          Number((league?.settings as { playoffTeams?: number } | null)?.playoffTeams ?? 4),
+          Number((league?.settings as { playoffTeams?: number } | null)?.playoffTeams ?? 6),
           (managers ?? []).length || 2,
         ),
       ),

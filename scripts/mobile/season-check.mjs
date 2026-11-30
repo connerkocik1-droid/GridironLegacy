@@ -1,9 +1,9 @@
 /**
  * Can a manager see his whole season, and can the commissioner say who is hurt?
  *
- * The Matchup tab used to show this week and nothing else. Its Season view is
- * every week of the year: results and scores behind, the live game, the
- * opponents ahead, and the postseason after — each a tap from its head to head.
+ * The League's Schedule sub-tab is every week of the year: results, margins
+ * and averages behind, the live game and its win probability, the opponents
+ * ahead with their records and the edge between you, and the playoffs after.
  *
  * And the office's Injuries card: a designation set by hand when ESPN is
  * behind, listed with what ESPN says now, and cleared in one press.
@@ -37,26 +37,32 @@ const shot = async (page, name) => {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 };
 
-console.log("--- the whole season ---");
+console.log("--- the schedule ---");
 for (const width of [402, 320]) {
-  const { ctx, page } = await open(width, "/lineup", /This week|Season/);
-  ok(`the Matchup tab offers the season (${width}px)`, (await page.locator('a[href="/lineup?view=season"]').count()) === 1);
-  await page.locator('a[href="/lineup?view=season"]').click();
-  await page.waitForFunction(() => /REGULAR SEASON/.test(document.body.innerText), undefined, { timeout: 15000 }).catch(() => {});
-  ok("and the address says so, so it can be linked", page.url().includes("view=season"));
+  const { ctx, page } = await open(width, "/schedule", /PLAYED/);
+  ok(`The League has a Schedule sub-tab (${width}px)`, (await page.locator('a[role="tab"][href="/schedule"]').count()) === 1);
   const t = await page.locator("body").innerText();
-  ok("every week of the regular season is listed", (await page.locator("a[href^='/lineup?week=']").count()) === 14);
-  ok("a played week carries the result and score", /W 120\.4–98\.0/.test(t));
-  ok("the week in progress is live", /LIVE/.test(t) && /44\.1–30\.0/.test(t));
-  ok("weeks to come name the opponent", /Upcoming/.test(t) && /vs Bay Area Brawlers/.test(t));
-  ok("the record so far is summed up", /2-0 with 252\.0 points for/.test(t));
-  ok("and the postseason is explained before it is drawn", /POSTSEASON/.test(t) && /rookie draft order/.test(t));
+  ok("a played week carries the score and the margin", /120\.4–98\.0/.test(t) && /WON BY 22\.4/.test(t));
+  ok("and the opponent's record now", /now 2-1/.test(t));
+  ok("the week in progress is live, with the win probability", /LIVE/.test(t) && /44\.1–30\.0/.test(t) && /WIN PROB 44%/.test(t));
+  ok("weeks ahead carry the record and points per game", /RECORD/.test(t) && /PPG/.test(t));
+  ok("a team already played is a rematch", /REMATCH/.test(t));
+  ok("division games say so", /DIV/.test(t));
+  ok("what is left is summed up", /11 games left/.test(t) && /combined/.test(t));
   ok(`nothing runs off the side (${await overflow(page)}px)`, (await overflow(page)) <= 0);
-  if (width === 402) await shot(page, "season");
-  ok("and This week goes back to the board", (await page.getByRole("button", { name: "This week", exact: true }).count()) === 1);
-  await page.locator("a[href='/lineup?week=5']").click();
-  await page.waitForURL(/week=5/, { timeout: 10000 }).catch(() => {});
-  ok("a week opens its head to head", /\/lineup\?week=5/.test(page.url()));
+  if (width === 402) await shot(page, "schedule");
+
+  await page.getByText("WON BY 22.4").click();
+  await page.waitForFunction(() => /vs your average/.test(document.body.innerText), undefined, { timeout: 5000 }).catch(() => {});
+  const open1 = await page.locator("body").innerText();
+  ok("tapping a played week shows each side against its average", /vs your average/.test(open1) && /vs their average/.test(open1));
+  if (width === 402) await shot(page, "schedule-played-open");
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open(402, "/lineup?view=season", /PLAYED|Matchup/);
+  await page.waitForURL(/\/schedule/, { timeout: 10000 }).catch(() => {});
+  ok("an old Season link lands on the Schedule", /\/schedule$/.test(new URL(page.url()).pathname));
   await ctx.close();
 }
 

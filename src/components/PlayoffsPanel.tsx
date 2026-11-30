@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { roundName } from "@/lib/playoff-picture";
-import { bracketLayout, type BracketTeam } from "@/lib/bracket-layout";
+import { bracketLayout, consolationLayout, toiletLayout, wildCardPairs, type BracketTeam } from "@/lib/bracket-layout";
 import BracketGraphic from "./BracketGraphic";
 import { Note, RowGroup, type RowSpec, type RowTag } from "./RowList";
 
@@ -65,6 +65,17 @@ export interface Playoffs {
   placement?: BracketGame[];
   consolation?: BracketGame[];
   consolationSeeds?: (PlayoffSide & { seed: number })[];
+  /** The toilet bowl, one game over two weeks, each side on its total. */
+  toilet?: {
+    id: string;
+    weeks: number[];
+    week: number;
+    final: boolean;
+    winner: string | null;
+    forPlace: number | null;
+    home: PlayoffSide;
+    away: PlayoffSide;
+  } | null;
   /** The final order, once the last game is done. */
   finish?: (PlayoffSide & { place: number })[];
 }
@@ -160,7 +171,17 @@ function Picture({ picture, crest }: { picture: NonNullable<Playoffs["picture"]>
           games: [],
           roundWeeks: Array.from({ length: picture.rounds }, (_, i) => picture.regularWeeks + 1 + i),
         })}
+        label={`PLAYOFFS · TOP ${picture.field}`}
         note="If the season ended today · each round reseeds"
+      />
+      <ConsolationGraphics
+        teams={picture.rows.map(bracketTeam)}
+        field={picture.field}
+        firstWeek={picture.regularWeeks + 1}
+        games={[]}
+        wildCardLosers={[]}
+        toilet={null}
+        note="If the season ended today · wild-card losers drop in at the semis"
       />
       <RowGroup label="IN THE FIELD" note={`TOP ${picture.field}`} rows={inField.map(row)} />
       {outside.length ? <RowGroup label="ON THE OUTSIDE" rows={outside.map(row)} /> : null}
@@ -204,7 +225,10 @@ function Picture({ picture, crest }: { picture: NonNullable<Playoffs["picture"]>
               tight: true,
               logo: crest(s.id, s.franchise),
               title: s.franchise,
-              sub: j === 0 && i === 0 ? "Losers play on — the last one left finishes last and picks first" : undefined,
+              sub:
+                j === 0 && i === 0
+                  ? "Winners meet the wild-card losers in the semis; losers play the toilet bowl, and its loser finishes last"
+                  : undefined,
             })),
           )}
         />
@@ -229,8 +253,21 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
   const inConsolation = (playoffs.consolationSeeds ?? []).find((s) => s.mine);
   const placeLabel = (g: BracketGame) =>
     g.forPlace == null
-      ? `First round · winners play for ${ordinal(seeds.length + 1)}, losers for last`
+      ? (g.round ?? 1) === 1
+        ? "First round · winners reach the semis, losers the toilet bowl"
+        : "Semi-final · wild-card loser v first-round winner"
       : `For ${ordinal(g.forPlace)}${g.forPlace + 1 === total ? " · the loser finishes last" : ""}`;
+  // The title bracket's first-round losers, in the order its games are drawn.
+  const titleRound1 = drawn.get(1) ?? [];
+  const wildCardLosers = wildCardPairs(seeds.length).map(([hi, lo]) => {
+    const seedId = (n: number) => seeds.find((x) => x.seed === n)?.id;
+    const g = titleRound1.find((x) => [x.home.id, x.away.id].includes(seedId(hi) ?? "") && [x.home.id, x.away.id].includes(seedId(lo) ?? ""));
+    if (!g?.final || !g.winner) return null;
+    const loser = g.winner === g.home.id ? g.away : g.home;
+    const s = seeds.find((x) => x.id === loser.id);
+    return s ? bracketTeam(s) : null;
+  });
+  const allTeams = [...seeds, ...(playoffs.consolationSeeds ?? [])].map(bracketTeam);
 
   const gameRows = (g: BracketGame, label?: string): RowSpec[] =>
     [g.home, g.away].map((s, j) => {
@@ -264,8 +301,9 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
         </Note>
       ) : inConsolation ? (
         <Note tag="YOUR POSTSEASON">
-          You missed the playoffs, so you&apos;re in the consolation bracket: win and you play for{" "}
-          {ordinal(seeds.length + 1)}; lose twice and you finish last — which earns the first pick in the rookie draft.
+          You missed the playoffs, so you&apos;re in the consolation bracket: win and you meet a wild-card loser in
+          the semis, with 5th place at the end of it; lose and you&apos;re in the toilet bowl, where the loser
+          finishes last — which earns the first pick in the rookie draft.
         </Note>
       ) : mine ? (
         <Note tag="YOUR PLAYOFFS">
@@ -312,6 +350,7 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
           roundWeeks: playoffs.roundWeeks,
           championId: champion?.manager_id ?? null,
         })}
+        label={`PLAYOFFS · TOP ${seeds.length}`}
         note="Tap a game for the head to head · each round reseeds, best seed left v lowest"
       />
 
@@ -319,7 +358,25 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
         <RowGroup label="PLACEMENT GAMES" rows={playoffs.placement.flatMap((g) => gameRows(g, placeLabel(g)))} />
       ) : null}
 
-      {playoffs.consolation?.length ? (
+      {consolationLayout({ teams: allTeams, field: seeds.length, games: [], wildCardLosers: [], roundWeeks: [] }) ? (
+        <ConsolationGraphics
+          teams={allTeams}
+          field={seeds.length}
+          firstWeek={playoffs.roundWeeks?.[0] ?? null}
+          games={(playoffs.consolation ?? []).map((g) => ({
+            id: g.id,
+            week: g.week,
+            round: g.round ?? 1,
+            final: g.final,
+            winner: g.winner,
+            home: { id: g.home.id, points: g.home.points },
+            away: { id: g.away.id, points: g.away.points },
+          }))}
+          wildCardLosers={wildCardLosers}
+          toilet={playoffs.toilet ?? null}
+          note="Tap a game for the head to head · the toilet bowl is a two-week total"
+        />
+      ) : playoffs.consolation?.length ? (
         <RowGroup label="CONSOLATION" note="LOSERS ADVANCE" rows={playoffs.consolation.flatMap((g) => gameRows(g, placeLabel(g)))} />
       ) : null}
 
@@ -345,6 +402,58 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
                   : "Still alive",
           href: `/team/${s.id}`,
         }))}
+      />
+    </>
+  );
+}
+
+/**
+ * The consolation and the toilet bowl, as graphics beside the title bracket —
+ * the handoff's shape, a six-team field and four outside it. Before the
+ * bracket is drawn the slots say who will fill them; after, they fill in.
+ */
+function ConsolationGraphics({
+  teams,
+  field,
+  firstWeek,
+  games,
+  wildCardLosers,
+  toilet,
+  note,
+}: {
+  teams: BracketTeam[];
+  field: number;
+  firstWeek: number | null;
+  games: Parameters<typeof consolationLayout>[0]["games"];
+  wildCardLosers: (BracketTeam | null)[];
+  toilet: Playoffs["toilet"];
+  note: string;
+}) {
+  const weeks = firstWeek ? [firstWeek, firstWeek + 1, firstWeek + 2] : [null, null, null];
+  const layout = consolationLayout({ teams, field, games, wildCardLosers, roundWeeks: weeks });
+  if (!layout) return null;
+  const outside = teams.filter((t) => t.seed > field).sort((a, b) => a.seed - b.seed).map((t) => t.seed);
+  return (
+    <>
+      <BracketGraphic layout={layout} label="CONSOLATION" />
+      <BracketGraphic
+        layout={toiletLayout({
+          teams,
+          game: toilet
+            ? {
+                id: toilet.id,
+                week: toilet.weeks[0],
+                final: toilet.final,
+                winner: toilet.winner,
+                home: { id: toilet.home.id, points: toilet.home.points ?? 0 },
+                away: { id: toilet.away.id, points: toilet.away.points ?? 0 },
+              }
+            : null,
+          placeholders: [`Loser ${outside[0]} v ${outside[3]}`, `Loser ${outside[1]} v ${outside[2]}`],
+          weeks: [weeks[1], weeks[2]],
+        })}
+        label="TOILET BOWL · LOSER FINISHES LAST"
+        note={note}
       />
     </>
   );

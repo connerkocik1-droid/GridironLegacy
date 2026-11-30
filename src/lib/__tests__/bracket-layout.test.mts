@@ -1,4 +1,4 @@
-import { bracketLayout, bracketOrder, type BracketGameIn, type BracketTeam } from "../bracket-layout";
+import { bracketLayout, bracketOrder, consolationLayout, toiletLayout, wildCardPairs, type BracketGameIn, type BracketTeam } from "../bracket-layout";
 
 let failed = 0;
 const eq = (label: string, got: unknown, want: unknown) => {
@@ -61,6 +61,48 @@ console.log("\n--- the whole thing ---");
 
 console.log("\n--- four teams, no byes ---");
 eq("1 v 4 and 2 v 3", show(bracketLayout({ teams: TEAMS.slice(0, 4), games: [] })), ["1v4 2v3", "?v?"]);
+
+console.log("\n--- the consolation ---");
+{
+  const TEN: BracketTeam[] = Array.from({ length: 10 }, (_, i) => ({ id: `t${i + 1}`, seed: i + 1, abbr: `T${i + 1}`, franchise: `Team ${i + 1}` }));
+  const label = (l: { team: BracketTeam | null; placeholder?: string }) => l.team?.seed ?? l.placeholder ?? "?";
+  const cols = (layout: NonNullable<ReturnType<typeof consolationLayout>>) =>
+    layout.columns.map((c) => c.boxes.map((b) => b.lines.map(label).join(" v ")).join(" | "));
+
+  eq("a six-team field has two wild-card games, 4 v 5 then 3 v 6", wildCardPairs(6), [[4, 5], [3, 6]]);
+
+  const before = consolationLayout({ teams: TEN, field: 6, games: [], wildCardLosers: [], roundWeeks: [15, 16, 17] })!;
+  eq("round one: a drop-in slot above each game, 7 v 10 and 8 v 9", cols(before)[0], "Loser 4 v 5 | 7 v 10 | Loser 3 v 6 | 8 v 9");
+  eq("the semis wait on a wild-card loser and a winner", cols(before)[1], "Wild card loser v R1 winner | Wild card loser v R1 winner");
+  eq("and the last game is for 5th", before.columns[2].title, "5th place");
+  eq("one week a round", before.columns.map((c) => c.week), [15, 16, 17]);
+
+  const g = (id: string, round: number, h: number, a: number, winner: number | null): BracketGameIn => ({
+    id, week: 14 + round, round, final: winner != null, winner: winner ? `t${winner}` : null,
+    home: { id: `t${h}`, points: 100 }, away: { id: `t${a}`, points: 90 },
+  });
+  const after = consolationLayout({
+    teams: TEN, field: 6,
+    games: [g("c1", 1, 7, 10, 10), g("c2", 1, 8, 9, 8), g("s1", 2, 5, 10, null), g("s2", 2, 6, 8, null)],
+    wildCardLosers: [TEN[4], TEN[5]],
+    roundWeeks: [15, 16, 17],
+  })!;
+  eq("the wild-card losers fill their slots", cols(after)[0], "5 | 7 v 10 | 6 | 8 v 9");
+  eq("tagged as wild cards", after.columns[0].boxes[0].tag, "WC");
+  eq("the drawn semis, reseeded", cols(after)[1], "5 v 10 | 6 v 8");
+
+  eq("another shape is left to the list", consolationLayout({ teams: TEN.slice(0, 8), field: 6, games: [], wildCardLosers: [], roundWeeks: [] }), null);
+
+  const tb = toiletLayout({ teams: TEN, game: null, placeholders: ["Loser 7 v 10", "Loser 8 v 9"], weeks: [16, 17] });
+  eq("the toilet bowl before it is drawn", tb.columns[0].boxes[0].lines.map(label), ["Loser 7 v 10", "Loser 8 v 9"]);
+  eq("over two weeks", tb.columns[0].weekLabel, "WEEKS 16–17");
+  const played = toiletLayout({
+    teams: TEN,
+    game: { id: "tb", week: 16, final: true, winner: "t7", home: { id: "t9", points: 195 }, away: { id: "t7", points: 200 } },
+    placeholders: ["", ""], weeks: [16, 17],
+  });
+  eq("after it, on the totals, the better seed on top", played.columns[0].boxes[0].lines.map((l) => [l.team?.seed, l.points, !!l.won]), [[7, 200, true], [9, 195, false]]);
+}
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

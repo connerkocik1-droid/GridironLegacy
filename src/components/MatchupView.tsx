@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { MatchupRow, SideEntry } from "@/lib/matchup";
 import { recordText } from "@/lib/record";
@@ -16,8 +16,6 @@ import { biggestJump, fanfareText } from "@/lib/retro-cues";
 import { viceBanner } from "@/lib/vice";
 import { vicePlay, vicePlayText, type ViceReading as Reading } from "@/lib/vice-cues";
 import DuesNotice from "./DuesNotice";
-import MatchupSwitch from "./MatchupSwitch";
-import SeasonSchedule from "./SeasonSchedule";
 import { AppView, GroupSkeleton, Note, bigItalic, hairline, heroPanel, ink, listPanel, tagStyle, tint } from "./RowList";
 
 interface Side {
@@ -68,9 +66,14 @@ export default function MatchupView() {
   );
 }
 
-/** This week's head to head, or the whole season (?view=season). */
+/** This week's head to head. The season has its own sub-tab now; an old ?view=season link goes there. */
 function Switch() {
-  return useSearchParams().get("view") === "season" ? <SeasonSchedule /> : <View />;
+  const season = useSearchParams().get("view") === "season";
+  const router = useRouter();
+  useEffect(() => {
+    if (season) router.replace("/schedule");
+  }, [season, router]);
+  return season ? null : <View />;
 }
 
 function View() {
@@ -187,7 +190,6 @@ function View() {
     return (
       <AppView>
         <DuesNotice />
-        <MatchupSwitch />
         <Note tag={postseason ? (postseason.kind === "champion" ? "CHAMPIONS" : `WEEK ${bye} · PLAYOFFS`) : `WEEK ${bye}`}>
           {postseason ? postseason.message : "A bye this week — no fixture, so no board."}{" "}
           <Link href={postseason ? "/standings?view=playoffs" : "/the-league"} style={{ color: "var(--ap-a300)" }}>
@@ -279,7 +281,7 @@ function View() {
             {/* The whole season, a tap away. In this row rather than a row of
                 its own, because the board has to fit one screen. */}
             {board.mine ? (
-              <Link href="/lineup?view=season" style={{ marginLeft: "auto", color: "var(--ap-a300)", textDecoration: "none", padding: "12px 4px", margin: "-12px 0 -12px auto" }}>
+              <Link href="/schedule" style={{ marginLeft: "auto", color: "var(--ap-a300)", textDecoration: "none", padding: "12px 4px", margin: "-12px 0 -12px auto" }}>
                 SEASON ›
               </Link>
             ) : null}

@@ -201,6 +201,31 @@ export async function GET() {
     away: { ...side(g.away_manager), points: Number(g.away_points) },
   });
   const firstWeek = Math.min(...(games ?? []).map((g) => g.week));
+
+  // The toilet bowl: one game played over two weeks and decided on the total,
+  // so it is sent as one, each side carrying its points across both. A level
+  // total goes to the better seed, the rule every other postseason game uses.
+  const toiletWeeks = (allGames ?? []).filter((g) => g.bracket === "toilet").sort((a, b) => a.week - b.week);
+  const toilet = toiletWeeks.length
+    ? (() => {
+        const a = toiletWeeks[0].home_manager as string;
+        const b = toiletWeeks[0].away_manager as string;
+        const total = (id: string) =>
+          toiletWeeks.reduce((sum, g) => sum + Number(g.home_manager === id ? g.home_points : g.away_points), 0);
+        const [ta, tb] = [total(a), total(b)];
+        const final = toiletWeeks.length === 2 && toiletWeeks.every((g) => g.final);
+        return {
+          id: toiletWeeks[0].id,
+          weeks: toiletWeeks.map((g) => g.week),
+          week: toiletWeeks[toiletWeeks.length - 1].week,
+          final,
+          forPlace: toiletWeeks.find((g) => g.for_place != null)?.for_place ?? null,
+          winner: final ? (ta > tb ? a : tb > ta ? b : (seedOf.get(a) ?? 99) <= (seedOf.get(b) ?? 99) ? a : b) : null,
+          home: { ...side(a), points: ta },
+          away: { ...side(b), points: tb },
+        };
+      })()
+    : null;
   const champion = (champions ?? []).find((c) => c.season === season);
 
   return Response.json({
@@ -231,6 +256,7 @@ export async function GET() {
     })),
     placement: (allGames ?? []).filter((g) => g.bracket === "place").map(sideGame),
     consolation: (allGames ?? []).filter((g) => g.bracket === "consolation").map(sideGame),
+    toilet,
     consolationSeeds: (consolationSeeds ?? []).map((s) => ({ seed: s.seed, ...side(s.manager_id) })),
     // The final order, once the last game is done: last place picks first.
     finish: (finish ?? []).map((f) => ({ place: f.place, ...side(f.manager_id), franchise: f.franchise })),

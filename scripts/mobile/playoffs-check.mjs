@@ -5,7 +5,7 @@
  * picture: who is in if it ended today, the marks beside the teams whose fate
  * is certain, and the first round and consolation it would make. In the
  * postseason, the bracket: every round named from the end, the byes, the
- * rounds still to be drawn, and the placement and consolation games beside
+ * rounds still to be drawn, and the consolation and toilet bowl beside
  * it — because every team plays on, and the finish decides the draft.
  */
 import { mkdir } from "node:fs/promises";
@@ -53,7 +53,7 @@ for (const width of [402, 320]) {
   ok("the wild cards say who they would play", /v 6 Harbour Hounds/.test(t));
   ok("the first round it would make", /WILD CARD · WEEK 15/.test(t));
   ok("drawn as a bracket too", (await page.locator("[data-bracket-box]").count()) === 7 && /If the season ended today · each round reseeds/.test(t));
-  ok("and the consolation it would make", /CONSOLATION · WEEK 15/.test(t) && /picks first/.test(t));
+  ok("and the consolation it would make", /CONSOLATION · WEEK 15/.test(t) && /toilet bowl/.test(t));
   ok(`nothing runs off the side (${await overflow(page)}px)`, (await overflow(page)) <= 0);
   if (width === 402) await shot(page, "picture");
   await ctx.close();
@@ -68,15 +68,20 @@ for (const width of [402, 320]) {
   // Drawn as a bracket: four first-round boxes (two byes, two games), two
   // semi-finals, one final, and the lines between them.
   const boxes = await page.locator("[data-bracket-box]").evaluateAll((els) => els.map((e) => e.getAttribute("data-bracket-box")));
-  ok(`a box for every game in every round (${boxes.length})`, boxes.length === 7);
-  ok("joined by lines", (await page.locator("[data-bracket] svg path").count()) === 3);
+  const title = boxes.filter((b) => /^r\d/.test(b));
+  ok(`a box for every game in every round (${title.length})`, title.length === 7);
+  ok("joined by lines", (await page.locator("[data-bracket]").first().locator("svg path").count()) === 3);
   ok("the byes are boxes of one", (t.match(/\bBYE\b/g) ?? []).length === 2);
   ok("a final not drawn yet is TBD", /TBD/.test(t));
-  ok("a played game opens its head to head", (await page.locator('[data-bracket-box][href*="/matchup?week=15"]').count()) === 2);
-  const fits = await page.locator("[data-bracket]").evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  ok("a played game opens its head to head", (await page.locator('[data-bracket-box^="r1"][href*="/matchup?week=15"]').count()) === 2);
+  const fits = await page.locator("[data-bracket]").first().evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
   ok(`${width === 402 ? "the bracket fits the phone" : "the bracket scrolls inside its own panel"}`, width === 402 ? fits : true);
-  ok("the knocked-out play for their place", /PLACEMENT GAMES/.test(t) && /For 5th/.test(t));
-  ok("and the consolation, losers advancing", /CONSOLATION/.test(t) && /For 7th/.test(t) && /For 9th · the loser finishes last/.test(t));
+  ok("no placement games: the wild-card losers go to the consolation", !/PLACEMENT GAMES/.test(t));
+  const cons = boxes.filter((b) => /^c\d/.test(b));
+  ok(`the consolation is drawn as a bracket of its own (${cons.length})`, /CONSOLATION/.test(t) && cons.length === 7);
+  ok("round one, the semis and the game for 5th", /ROUND 1\s+WEEK 15/.test(t) && /SEMIS\s+WEEK 16/.test(t) && /5TH PLACE\s+WEEK 17/.test(t));
+  ok("the wild-card losers drop in, tagged", (t.match(/\bWC\b/g) ?? []).length === 2);
+  ok("the toilet bowl beside it, over two weeks", /TOILET BOWL · LOSER FINISHES LAST/.test(t) && /WEEKS 16–17/.test(t) && boxes.includes("tb"));
   ok(`nothing runs off the side (${await overflow(page)}px)`, (await overflow(page)) <= 0);
   if (width === 402) await shot(page, "bracket");
   await page.getByRole("button", { name: "Standings", exact: true }).click();

@@ -127,7 +127,7 @@ export interface Picture {
  */
 export function playoffPicture(data: RecapData, f: RecapFacts): Picture {
   const teams = data.teams.length;
-  const field = Math.max(2, Math.min(data.playoffTeams ?? 4, teams));
+  const field = Math.max(2, Math.min(data.playoffTeams ?? 6, teams));
   const regular = data.regularWeeks ?? f.week;
   const before = f.week > 1 ? seedsThrough(data, f.week - 1) : seedsThrough(data, 0);
   const after = seedsThrough(data, f.week);
