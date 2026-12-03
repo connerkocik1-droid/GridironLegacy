@@ -370,7 +370,7 @@ Each phase is one or more draft PRs. Do not start a phase until the one before i
 | 6 | Trade builder, finder, block, deadline, draft-day trades, AI-to-AI trades | Section 8 acceptance. |
 | 7 | Coaches, schemes and fit, staff market, personality and morale, holdouts, owner, finances and job security | Sections 9, 10 and 12 acceptance; an owner fires a failing GM within three losing seasons in 80% of trials. |
 | 8 | Watch mode, news feed, awards, history, records, Hall of Fame | Every award has a winner each season; news covers every transaction. |
-| 9 | Custom leagues (edit players, realism toggles, fictional names), cloud saves, league evolution, promote to fourth app tab, performance and polish | Phone audits pass; a 20-season save stays under the size budget. |
+| 9 | Custom leagues (edit players, realism toggles), cloud saves, league evolution, promote to fourth app tab, performance and polish | Phone audits pass; a 20-season save stays under the size budget. |
 
 ---
 
