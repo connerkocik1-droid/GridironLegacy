@@ -20,7 +20,7 @@ This document is the spec. Build in the phase order in section 14, keep every ru
 | Saves | IndexedDB on the device first; optional cloud copy in a private Supabase storage bucket. Several saves per person. |
 | Start points | Any week from 2013 week 1 to the current NFL week. Historical starts come from prebuilt season bundles; "this week" comes from a nightly snapshot. |
 | Ratings | Derived from real production with stat proxies per position, ranked within position, shrunk toward a draft-capital prior. Our own model, never copied from any game. |
-| Historical prospects | Hindsight-free by default: rated from college production, recruiting and combine, not from how their NFL careers turned out. A "history mode" toggle lets real careers shape potential. |
+| Historical prospects | Hindsight-free by default: rated from college production, level of competition and combine, not from how their NFL careers turned out. A "history mode" toggle lets real careers shape potential. |
 | Difficulty | Rookie, Pro, All-Pro, Legend. Difficulty makes rival GMs smarter and players harder to sign. It never tilts the game sim. |
 | Career | You can be fired, and you can take another team's job offer. |
 | Names | Real player names, team names and logos. The game stays personal, so there is no fictional-names layer (section 4.3). |
@@ -34,7 +34,7 @@ GridironLegacy is the Pylon Fantasy league app, not a football simulator. What m
 - **Stack:** Next.js 16 App Router (read `node_modules/next/dist/docs/` before writing Next code, per `AGENTS.md`), React 19, TypeScript strict, Supabase (Postgres, auth, storage), Vercel with crons in `vercel.json`.
 - **Navigation:** `src/lib/app-tabs.ts` defines three doors (The League, General Manager, Rankings). Minigames lives under General Manager at `/minigames` and mounts games by `?game=` in `src/components/MiniGames.tsx` (Pick-'Em, 20-0 Mode, Mock Draft).
 - **Design system:** Nocturne (`src/app/nocturne.css`, `readme.md`): dark ground, one blurple accent, outlined primary buttons, Phosphor icons, compact spacing. Front Office uses it unchanged.
-- **NFL data plumbing:** `scripts/roster-sync.mjs` already reads nflverse rosters; `src/data/nfl-rosters-2026.json` comes from nflverse; `src/lib/espn.ts` and the cron routes pull live scores and injuries. Front Office's live snapshot reuses these sources but writes only to its own bucket.
+- **NFL data plumbing:** `scripts/roster-sync.mjs` already reads nflverse rosters; `src/data/nfl-rosters-2026.json` comes from nflverse; `src/lib/espn.ts` and the cron routes pull live scores and injuries for Pylon Fantasy. Front Office has its own readers for the same public sources (`scripts/front-office/`, `src/lib/front-office/college-espn.ts`) and shares no code, tables or cron jobs with Pylon Fantasy, so nothing in Front Office can change fantasy data.
 - **Tests:** plain `tsx` scripts in `src/lib/__tests__/`, chained in `npm test`, each printing PASS/FAIL and exiting non-zero on failure. Front Office follows the same style.
 - **CI:** `.github/workflows` "Checks" runs lint, typecheck, `npm test` and `next build` (job `app`), plus migration tests (job `database`). The `app` job has failed on `main` since PR #70 at `npm run build`, because `next/font/google` cannot fetch Inter in CI. Fix that first in its own PR (self-host Inter with `next/font/local`) so Front Office PRs get a clean signal.
 
@@ -51,7 +51,7 @@ Branch `claude/front-office-engine` (draft PR) adds `src/lib/front-office/` and 
 | `contracts.ts` | Real cap mechanics: cap history 2013 to 2026, minimums, proration (max five years, void years count), cap hits, cash, releases pre and post June 1, trades, restructures, void-year acceleration, pay cuts, extensions, options, LTBE/NLTBE incentives, rookie scale, fifth-year option, franchise and transition tags, top-51, rollover, cap sheets. |
 | `trade.ts` | Player and pick value (four-season projection, contract surplus, fit), GM profiles (skill, greed, pick love, cap sense), difficulty, trade evaluation with cap checks, "what would it take", team strength. |
 | `negotiation.ts` | Asking price, how a player feels an offer (guarantees, bonus, years, team, role, fit), counters, walking away, turning an agreed offer into a structured contract. |
-| `scouting.ts` | College prospects rated from production, level of competition and recruiting; scout reads as ranges that narrow with scouting points, biased by scout skill and region. |
+| `scouting.ts` | College prospects rated from production and level of competition (a recruiting grade is used when one is supplied); scout reads as ranges that narrow with scouting points, biased by scout skill and region. |
 
 Every later phase extends these modules rather than replacing them. Dollar tables in `contracts.ts` (position markets, minimum table, 2026 cap) are approximations to be replaced by imported figures in Phase 1.
 
@@ -102,37 +102,38 @@ supabase/migrations/00xx_front_office.sql   schema front_office, never touches p
 | Injuries | nflverse `injuries` | 2009 to now | Injury rates and durations by position. |
 | Draft picks, combine | nflverse `draft_picks`, `combine` | 2000 to now | Draft capital prior, measurables. |
 | Schedules, results, coaches, weather, roof | nflverse `schedules` | 1999 to now | Real schedules for historical seasons, head coaches per game. |
-| Contracts | nflverse `contracts` (OverTheCap) | 2013 to now, varies | Total, APY, guaranteed, years. Year-by-year structure is not complete, so it is synthesized (4.2). |
+| Contracts | nflverse `historical_contracts` (OverTheCap) | 2013 to now | Year-by-year base salary, bonuses, guarantees and cap number, so the start season's cap hits are exact. |
 | Salary cap by year | Public league figures | 2013 to now | Already in `contracts.ts` as `CAP_HISTORY`. |
 | Coordinators | Curated JSON from team staff pages (Wikipedia, CC BY-SA, attributed) | 2013 to now | About 1,400 rows: HC, OC, DC, ST per team per season. Position coaches are generated. |
-| College stats, rosters, recruiting, team talent | CollegeFootballData.com API | Stats 2004+, recruiting 2000+ | Needs a free API key in `CFBD_API_KEY`. |
+| College stats and rosters | ESPN's public college JSON: teams and rosters from `site.api.espn.com`, season stats by player from `site.web.api.espn.com` | Stats about 2004+, rosters for recent seasons | No key. Read by `college-espn.ts`, fetched by `college.mts`. |
+| Past draft classes | nflverse `draft_picks`, `combine` | 2000 to now | Who went where, school, combine numbers. |
 | Awards, Pro Bowls, All-Pro | Curated JSON (public record) | 2013 to now | Seed history and the fifth-year option tiers. |
 
-**ESPN's role:** live and current-week data only. The app already calls ESPN's JSON endpoints (`site.api.espn.com` and `sports.core.api.espn.com`, in `src/lib/espn.ts` and `src/lib/news.ts`), and Front Office reuses them for this week's scores, injuries, depth charts, transactions and news, and as a fallback when an nflverse release is late.
+**ESPN's role:** college data, plus live and current-week NFL data (scores, injuries, depth charts, transactions, news) and a fallback when an nflverse release is late. Front Office reads ESPN's JSON with its own code, separate from Pylon Fantasy's `src/lib/espn.ts` and `src/lib/news.ts`, and writes only to its own storage.
 
-**Why not ESPN for everything:** ESPN has no salary or cap data, no play-by-play history with EPA or air yards, thin advanced stats, and no clean bulk history back to 2013, so building 13 seasons from it would mean thousands of calls. Its endpoints are undocumented and change without notice, so every ESPN reader is wrapped in a small adapter with a fixture test that fails loudly when the shape changes. Read the JSON endpoints, never scrape HTML pages.
+**Why not ESPN for everything:** ESPN has no salary or cap data, no play-by-play history with EPA or air yards, thin advanced stats, and no clean bulk history back to 2013, so building 13 seasons from it would mean thousands of calls. **Fragility:** ESPN's endpoints are undocumented and change without notice. Every ESPN reader is a small parser with a fixture test, returns what it can instead of crashing, and caches every raw response under `.cache/front-office/college/raw/`, so a change costs the next refresh, not the data already pulled. Requests go one at a time, about one a second, with three tries. Read the JSON endpoints, never scrape HTML pages. No API keys are needed anywhere in the pipeline.
 
-**Pick per data type:** nflverse for anything historical (rosters, stats, play-by-play, contracts, draft, combine, schedules), because it is free, versioned, downloadable in bulk and stable. CollegeFootballData for college stats and recruiting, because ESPN's college data has no recruiting history and patchy stats. ESPN only for what changes this week.
+**Pick per data type:** nflverse for anything historical (rosters, stats, play-by-play, contracts, draft, combine, schedules), because it is free, versioned, downloadable in bulk and stable. ESPN's college JSON for college stats and rosters, because it needs no key. ESPN for what changes this week. Recruiting stars are left out (no keyless source); the scouting prior falls back to production and level.
 
 ### 4.2 Pipeline
 
 `scripts/front-office/` builds static **season bundles**, one per start week:
 
-1. `fetch.mjs` downloads the nflverse releases and CFBD tables into `.cache/front-office/` (gitignored).
-2. `rate.mjs` builds ratings for each season with `ratings.ts`: three-season weighted production (0.6/0.3/0.1), position proxies (section 5), shrink to draft prior, attribute derivation, archetype tagging.
-3. `contracts.mjs` turns each contract's total, APY, guarantee and years into a year-by-year structure with the same rules as `negotiation.toContract` (bonus share by tier, escalating base, guarantees front-loaded), marked `approximate: true`.
-4. `bundle.mjs` writes `season-YYYY-wWW.json.gz`: teams, rosters, depth charts, contracts, dead money carried in, cap figures, coaches, schedule with results to date, standings, stat lines to date, prospects (current college classes), free agents.
+1. `fetch.mjs` downloads the nflverse releases into `.cache/front-office/` (gitignored). No key.
+2. `college.mts` pulls ESPN college teams, rosters and stats by player into `.cache/front-office/college/`, and writes past draft classes from nflverse (`--drafted`). No key.
+3. `build.mts` rates every season with `attributes.ts`: per-position attributes ranked within the season, a production-plus-playing-time overall, three-season weighting (0.6/0.3/0.1), a draft or starting-job prior where the record is thin, and archetypes. It turns each player's recorded contract years into a year-by-year contract whose start-season cap hit matches the record.
+4. `build.mts` writes `season-YYYY-wWW.json.gz`: teams, rosters, depth charts, contracts, dead money carried in, cap figures, coaches, schedule with results to date, standings, stat lines to date, prospects (current college classes), free agents.
 5. Bundles upload to the public storage bucket `front-office-seasons` with a `manifest.json` listing start points.
 
 **This week:** a nightly Vercel cron `/api/cron/front-office-snapshot` rebuilds the current-week bundle from nflverse's in-season updates plus ESPN's live endpoints (scores, injuries, depth charts, transactions) and uploads it. It writes only to `front-office-seasons`. Gate it behind `FRONT_OFFICE_SNAPSHOT=on` so it never runs until Conner turns it on.
 
-**Bundle checks** (`front-office-bundles.test.mts` on a fixture bundle): every team has 46 to 90 players in season and 53 to 90 in the offseason; every rostered player has a rating, contract and birthday; cap used plus space equals the adjusted cap; top-five-rated players at each position are within the top 15% of that position's production that season.
+**Bundle checks** (`bundle.ts`, run by the build and by `front-office-data.test.mts` on a fixture bundle): 32 teams; unique players; ratings in range; 46 to 53 actives in season (55 from 2020, for practice-squad elevations) and 53 to 90 in the offseason; at least one quarterback per team; cap used plus space equals the adjusted cap; every recorded cap hit matches; the right number of games. The build's `report.md` lists the top three at every position and a star check per season.
 
 ### 4.3 Personal use
 
 - Front Office is a personal game. Real player names, team names and logos (the ESPN logos the app already shows) are used throughout.
-- Credit nflverse, CollegeFootballData and ESPN on an About screen, and never redistribute the raw tables.
-- CFBD's free tier has rate limits, so cache everything under `.cache/front-office/`.
+- Credit nflverse and ESPN on an About screen, and never redistribute the raw tables.
+- Keep ESPN requests slow and cached under `.cache/front-office/`.
 
 ---
 
@@ -270,7 +271,7 @@ Front Office has its own shell under `/front-office`, with its own bottom tab ba
 | Home | `/front-office` | The "needs you" inbox (decisions due this week), cap bar, injuries, next game, news, owner mood. |
 | Roster | `/front-office/roster` | Roster table with filters, depth chart (drag to reorder, lock), practice squad, injuries. |
 | Moves | `/front-office/moves` | Free agency, trade builder, trade block, negotiation room, Cap Lab. |
-| Draft | `/front-office/draft` | College watchlist with each prospect's real college career, school and recruiting history (CFBD), scouting, big board, combine and pro days, war room on draft day. |
+| Draft | `/front-office/draft` | College watchlist with each prospect's real college career, school and stats (ESPN), scouting, big board, combine and pro days, war room on draft day. |
 | League | `/front-office/league` | Schedule, game center and watch mode, standings, stats, news, history, records, awards. |
 | Staff | `/front-office/staff` | Coaches, scouts, owner and finances. |
 
@@ -362,7 +363,7 @@ Each phase is one or more draft PRs. Do not start a phase until the one before i
 | Phase | Scope | Acceptance |
 | --- | --- | --- |
 | 0 (done) | Engine core in `src/lib/front-office/` | 76 checks pass in `front-office.test.mts`. |
-| 1 | CI font fix; data pipeline (4.2); attributes and archetypes (5); era table; bundles for 2013 to 2025 plus the current week | Bundle checks pass; every rostered player rated; a known-star sanity list (top QBs, EDGEs, WRs by season) lands in the top 15% of their position. |
+| 1 | Data pipeline (4.2); attributes and archetypes (5); era table; bundles for 2013 to the current season plus the current week; college scraper | Bundle checks pass; every rostered player rated; a known-star sanity list (top QBs, EDGEs, WRs by season) lands in the top 15% of their position. |
 | 2 | Game sim (13.1) and calibration harness (13.2) | Every calibration metric inside tolerance for 2015, 2019 and 2023; a season sims in under 5 s on a phone-class CPU. |
 | 3 | Season loop: calendar, schedules (real, then generated by the NFL formula), standings and tiebreakers, playoffs by era, depth charts, injuries, development, retirements; worker and saves; Home, Roster, League tabs; sim controls; Minigames tile | Ten seasons sim without errors; standings and playoffs match real 2023 when real results are replayed; save and load round-trips exactly. |
 | 4 | Cap and contracts UI, negotiation room, free agency with bidding, tags, tenders, cuts, Cap Lab, comp picks | Section 6 and 7 acceptance. |
@@ -382,7 +383,7 @@ Each phase is one or more draft PRs. Do not start a phase until the one before i
 4. Keep the engine pure and seeded; add tests in `src/lib/__tests__/front-office*.test.mts` in the existing PASS/FAIL style and chain them into `npm test`.
 5. Read the Next.js 16 docs in `node_modules/next/dist/docs/` before writing routes, as `AGENTS.md` asks.
 6. Use Nocturne tokens and classes; no hard-coded colors or fonts.
-7. Cache all downloaded data under `.cache/front-office/` (gitignored); never commit raw nflverse or CFBD tables.
+7. Cache all downloaded data under `.cache/front-office/` (gitignored); never commit raw nflverse or ESPN data.
 8. Do not copy any commercial game's ratings, names of rating systems, screens or art.
 9. Gate the snapshot cron behind `FRONT_OFFICE_SNAPSHOT=on`.
 
@@ -433,5 +434,5 @@ Legal tampering, new league year and free agency, franchise tag window and deadl
 
 ## 19. Before you start
 
-- Conner signs up for a free CollegeFootballData.com API key and adds it as `CFBD_API_KEY` (local `.env.local` and Vercel). The pipeline cannot pull college data without it.
+- No API keys are needed. Run `npx tsx scripts/front-office/college.mts` once from a machine that can reach ESPN (Claude's cloud sandbox cannot); that first live run is the check that ESPN's field names still match the parsers.
 - Self-host the Inter font with `next/font/local`. The build failure on `main` after PR #70 looks like a one-off font download, since PR #71's build passed, but self-hosting removes the risk.
