@@ -23,7 +23,7 @@ This document is the spec. Build in the phase order in section 14, keep every ru
 | Historical prospects | Hindsight-free by default: rated from college production, recruiting and combine, not from how their NFL careers turned out. A "history mode" toggle lets real careers shape potential. |
 | Difficulty | Rookie, Pro, All-Pro, Legend. Difficulty makes rival GMs smarter and players harder to sign. It never tilts the game sim. |
 | Career | You can be fired, and you can take another team's job offer. |
-| Names | Real names on by default for personal and friends-only use, kept in a separate data layer so a fictional-names toggle can ship if the game ever goes public (see section 4.3). |
+| Names | Real player names, team names and logos. The game stays personal, so there is no fictional-names layer (section 4.3). |
 
 ---
 
@@ -108,6 +108,12 @@ supabase/migrations/00xx_front_office.sql   schema front_office, never touches p
 | College stats, rosters, recruiting, team talent | CollegeFootballData.com API | Stats 2004+, recruiting 2000+ | Needs a free API key in `CFBD_API_KEY`. |
 | Awards, Pro Bowls, All-Pro | Curated JSON (public record) | 2013 to now | Seed history and the fifth-year option tiers. |
 
+**ESPN's role:** live and current-week data only. The app already calls ESPN's JSON endpoints (`site.api.espn.com` and `sports.core.api.espn.com`, in `src/lib/espn.ts` and `src/lib/news.ts`), and Front Office reuses them for this week's scores, injuries, depth charts, transactions and news, and as a fallback when an nflverse release is late.
+
+**Why not ESPN for everything:** ESPN has no salary or cap data, no play-by-play history with EPA or air yards, thin advanced stats, and no clean bulk history back to 2013, so building 13 seasons from it would mean thousands of calls. Its endpoints are undocumented and change without notice, so every ESPN reader is wrapped in a small adapter with a fixture test that fails loudly when the shape changes. Read the JSON endpoints, never scrape HTML pages.
+
+**Pick per data type:** nflverse for anything historical (rosters, stats, play-by-play, contracts, draft, combine, schedules), because it is free, versioned, downloadable in bulk and stable. CollegeFootballData for college stats and recruiting, because ESPN's college data has no recruiting history and patchy stats. ESPN only for what changes this week.
+
 ### 4.2 Pipeline
 
 `scripts/front-office/` builds static **season bundles**, one per start week:
@@ -118,16 +124,15 @@ supabase/migrations/00xx_front_office.sql   schema front_office, never touches p
 4. `bundle.mjs` writes `season-YYYY-wWW.json.gz`: teams, rosters, depth charts, contracts, dead money carried in, cap figures, coaches, schedule with results to date, standings, stat lines to date, prospects (current college classes), free agents.
 5. Bundles upload to the public storage bucket `front-office-seasons` with a `manifest.json` listing start points.
 
-**This week:** a nightly Vercel cron `/api/cron/front-office-snapshot` rebuilds the current-week bundle from the same feeds and uploads it. It writes only to `front-office-seasons`. Gate it behind `FRONT_OFFICE_SNAPSHOT=on` so it never runs until Conner turns it on.
+**This week:** a nightly Vercel cron `/api/cron/front-office-snapshot` rebuilds the current-week bundle from nflverse's in-season updates plus ESPN's live endpoints (scores, injuries, depth charts, transactions) and uploads it. It writes only to `front-office-seasons`. Gate it behind `FRONT_OFFICE_SNAPSHOT=on` so it never runs until Conner turns it on.
 
 **Bundle checks** (`front-office-bundles.test.mts` on a fixture bundle): every team has 46 to 90 players in season and 53 to 90 in the offseason; every rostered player has a rating, contract and birthday; cap used plus space equals the adjusted cap; top-five-rated players at each position are within the top 15% of that position's production that season.
 
-### 4.3 Licensing and real names
+### 4.3 Personal use
 
-- nflverse code is MIT and its data releases are CC-BY 4.0, but parts come from upstream sources with their own terms (Pro Football Reference for draft, combine and advanced stats; OverTheCap for contracts). Fine for a personal or friends-only game with attribution on an About screen. Do not resell or redistribute the raw tables.
-- CFBD requires a key and attribution; free tier limits apply, so cache everything.
-- Player names and likenesses in a game: personal use is low risk. A public or paid release would need an NFLPA group license for NFL players, NFL marks for team names and logos, and name-image-likeness rights for college players. Keep names in a separate `identities` table in the bundle and ship a "fictional names" toggle that swaps them, so the game could be released without real identities.
-- Team logos: the app already shows ESPN logos for the fantasy league. Front Office uses neutral team color marks by default (`club-mark.ts` style), with real logos only behind the same personal-use setting.
+- Front Office is a personal game. Real player names, team names and logos (the ESPN logos the app already shows) are used throughout.
+- Credit nflverse, CollegeFootballData and ESPN on an About screen, and never redistribute the raw tables.
+- CFBD's free tier has rate limits, so cache everything under `.cache/front-office/`.
 
 ---
 
@@ -429,5 +434,4 @@ Legal tampering, new league year and free agency, franchise tag window and deadl
 ## 19. Before you start
 
 - Conner signs up for a free CollegeFootballData.com API key and adds it as `CFBD_API_KEY` (local `.env.local` and Vercel). The pipeline cannot pull college data without it.
-- Fix the CI font failure first so every Front Office PR gets a real check result.
-- Front Office stays a personal and friends-only game unless Conner decides to release it publicly, which would need the licensing in 4.3.
+- Self-host the Inter font with `next/font/local`. The build failure on `main` after PR #70 looks like a one-off font download, since PR #71's build passed, but self-hosting removes the risk.
