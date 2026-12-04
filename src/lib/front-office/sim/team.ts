@@ -88,26 +88,39 @@ function wavg(pairs: Array<[number, number]>): number {
   return w ? s / w : REPLACEMENT;
 }
 
-/** The best n at a position by overall. */
-function top(players: SimPlayer[], pos: Pos, n: number): SimPlayer[] {
-  return players.filter((p) => p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, n);
+/**
+ * A club's depth chart: for each position, player ids in the order they
+ * play. Players not listed fall in behind, best overall first.
+ */
+export type DepthOrder = Partial<Record<Pos, string[]>>;
+
+/** The first n at a position: depth chart order, then overall. */
+function top(players: SimPlayer[], pos: Pos, n: number, depth?: DepthOrder): SimPlayer[] {
+  const order = depth?.[pos] ?? [];
+  const rank = (p: SimPlayer) => {
+    const i = order.indexOf(p.id);
+    return i < 0 ? Infinity : i;
+  };
+  return players.filter((p) => p.pos === pos)
+    .sort((a, b) => rank(a) - rank(b) || b.ovr - a.ovr)
+    .slice(0, n);
 }
 
 /** Starters and unit ratings from the players who dress. */
-export function buildLineup(abbr: string, active: SimPlayer[]): Lineup {
-  const [qb] = top(active, "QB", 1);
-  const rbs = top(active, "RB", 3);
-  const wrs = top(active, "WR", 5);
-  const tes = top(active, "TE", 2);
-  const ots = top(active, "OT", 2);
-  const iol = top(active, "IOL", 3);
-  const edges = top(active, "EDGE", 3);
-  const dts = top(active, "DT", 3);
-  const lbs = top(active, "LB", 3);
-  const cbs = top(active, "CB", 4);
-  const ss = top(active, "S", 2);
-  const [k] = top(active, "K", 1);
-  const [pu] = top(active, "P", 1);
+export function buildLineup(abbr: string, active: SimPlayer[], depth?: DepthOrder): Lineup {
+  const [qb] = top(active, "QB", 1, depth);
+  const rbs = top(active, "RB", 3, depth);
+  const wrs = top(active, "WR", 5, depth);
+  const tes = top(active, "TE", 2, depth);
+  const ots = top(active, "OT", 2, depth);
+  const iol = top(active, "IOL", 3, depth);
+  const edges = top(active, "EDGE", 3, depth);
+  const dts = top(active, "DT", 3, depth);
+  const lbs = top(active, "LB", 3, depth);
+  const cbs = top(active, "CB", 4, depth);
+  const ss = top(active, "S", 2, depth);
+  const [k] = top(active, "K", 1, depth);
+  const [pu] = top(active, "P", 1, depth);
 
   const slots: Array<[SimPlayer | undefined, number]> = [
     [wrs[0], 0.23], [wrs[1], 0.18], [tes[0], 0.17], [wrs[2], 0.12], [rbs[0], 0.12],
