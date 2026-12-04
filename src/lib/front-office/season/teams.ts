@@ -76,3 +76,28 @@ export function allTeams(season: number): string[] {
 
 export const sameDivision = (a: string, b: string) => divKey(divisionOf(a)) === divKey(divisionOf(b));
 export const sameConference = (a: string, b: string) => divisionOf(a).conf === divisionOf(b).conf;
+
+/** Club names under the code they used, with Washington's three names by season. */
+const NAMES: Record<string, string> = {
+  ARI: "Arizona Cardinals", ATL: "Atlanta Falcons", BAL: "Baltimore Ravens", BUF: "Buffalo Bills",
+  CAR: "Carolina Panthers", CHI: "Chicago Bears", CIN: "Cincinnati Bengals", CLE: "Cleveland Browns",
+  DAL: "Dallas Cowboys", DEN: "Denver Broncos", DET: "Detroit Lions", GB: "Green Bay Packers",
+  HOU: "Houston Texans", IND: "Indianapolis Colts", JAX: "Jacksonville Jaguars", KC: "Kansas City Chiefs",
+  LA: "Los Angeles Rams", LAC: "Los Angeles Chargers", LV: "Las Vegas Raiders", MIA: "Miami Dolphins",
+  MIN: "Minnesota Vikings", NE: "New England Patriots", NO: "New Orleans Saints", NYG: "New York Giants",
+  NYJ: "New York Jets", OAK: "Oakland Raiders", PHI: "Philadelphia Eagles", PIT: "Pittsburgh Steelers",
+  SD: "San Diego Chargers", SEA: "Seattle Seahawks", SF: "San Francisco 49ers", STL: "St. Louis Rams",
+  TB: "Tampa Bay Buccaneers", TEN: "Tennessee Titans",
+};
+
+export function teamName(abbr: string, season: number): string {
+  if (abbr === "WAS") return season >= 2022 ? "Washington Commanders" : season >= 2020 ? "Washington Football Team" : "Washington Redskins";
+  return NAMES[codeIn(abbr, season)] ?? abbr;
+}
+
+/** The nickname alone: "Chiefs". */
+export function nickname(abbr: string, season: number): string {
+  const full = teamName(abbr, season);
+  if (full === "Washington Football Team") return "Washington";
+  return full.split(" ").slice(-1)[0];
+}

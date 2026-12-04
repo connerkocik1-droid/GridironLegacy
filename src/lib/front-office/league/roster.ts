@@ -3,7 +3,7 @@
  * cutting a player, injured reserve. Phase 4 puts the same moves in the
  * player's hands with negotiation; until then the staff makes them.
  */
-import { capHit, capSheet, marketValue, minSalary, release, type Contract } from "../contracts";
+import { capHit, capSheet, marketValue, minSalary, release, type CapSheet, type Contract } from "../contracts";
 import { clamp, fromState, gauss } from "../rng";
 import { seasonAge } from "../ratings";
 import { inventName } from "./names";
@@ -56,13 +56,18 @@ export function rosterOf(state: LeagueState, abbr: string, status: LeaguePlayer[
   return pool.filter((p) => p.team === abbr && p.status === status);
 }
 
-export function capSpace(state: LeagueState, abbr: string, season = state.season, index?: TeamIndex): number {
+/** A club's books for a season. */
+export function capSheetOf(state: LeagueState, abbr: string, season = state.season, index?: TeamIndex): CapSheet {
   const pool = index?.get(abbr) ?? Object.values(state.players);
   const contracts = pool
     .filter((p) => p.team === abbr && p.contract && p.status !== "RET")
     .map((p) => p.contract!);
   const dead = state.teams[abbr].dead.map((d) => ({ label: d.player, season: d.season, amount: d.amount }));
-  return capSheet(contracts, dead, season).space;
+  return capSheet(contracts, dead, season);
+}
+
+export function capSpace(state: LeagueState, abbr: string, season = state.season, index?: TeamIndex): number {
+  return capSheetOf(state, abbr, season, index).space;
 }
 
 /** How much a club wants to keep a player: rating, with age and cost counted against him. */
@@ -146,4 +151,19 @@ export function streetFreeAgent(state: LeagueState, pos: Pos): LeaguePlayer {
   };
   state.players[id] = p;
   return p;
+}
+
+/**
+ * Set a position's depth order by hand. Ids not on the club's active roster
+ * at that position are dropped; an empty order goes back to by-overall.
+ */
+export function setDepth(state: LeagueState, abbr: string, pos: Pos, order: string[]): void {
+  const team = state.teams[abbr];
+  if (!team) throw new Error(`unknown club ${abbr}`);
+  const valid = order.filter((id, i) => {
+    const p = state.players[id];
+    return p && p.team === abbr && p.pos === pos && p.status === "ACT" && order.indexOf(id) === i;
+  });
+  if (valid.length) team.depth[pos] = valid;
+  else delete team.depth[pos];
 }
