@@ -4,6 +4,13 @@
  *   node scripts/front-office/fetch.mjs        first, to fill .cache/front-office
  *   npx tsx scripts/front-office/build.mts     every season from 2013, week 1, plus this week
  *   npx tsx scripts/front-office/build.mts --season 2019
+ *   npx tsx scripts/front-office/build.mts --hindsight --season 2019
+ *
+ * --hindsight rates week-1 rosters with the season's own games included
+ * (seasons S, S-1, S-2 instead of S-1 to S-3) and writes to bundles/hindsight/.
+ * Those bundles never ship: calibration uses them to check that the sim
+ * turns how good teams really were into wins, apart from what a preseason
+ * rating can know.
  *
  * Steps for each start point:
  *  1. Rate every player who appeared in each earlier season (attributes.ts):
@@ -465,6 +472,8 @@ export const STAR_CHECKS: { season: number; name: string; pos: Pos }[] = [
 
 async function main() {
   const only = arg("--season") ? Number(arg("--season")) : null;
+  const hindsight = process.argv.includes("--hindsight");
+  const outDir = hindsight ? path.join(OUT, "hindsight") : OUT;
   const now = new Date();
   const current = now.getUTCMonth() >= 8 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
   const ctx: Ctx = { ...loadPeople(), adv: loadAdvanced() };
@@ -495,13 +504,13 @@ async function main() {
   const starts: { season: number; week: number }[] = [];
   for (let s = 2013; s <= current; s++) if (!only || s === only) starts.push({ season: s, week: 1 });
   // This week: the latest week the current season's rosters cover.
-  if (!only || only === current) {
+  if (!hindsight && (!only || only === current)) {
     const weekly = readCsv(path.join(CACHE, `weekly_rosters/roster_weekly_${current}.csv`));
     const latest = Math.max(0, ...weekly.filter((r) => r.game_type === "REG").map((r) => Number(r.week)));
     if (latest > 1) starts.push({ season: current, week: latest });
   }
 
-  fs.mkdirSync(OUT, { recursive: true });
+  fs.mkdirSync(outDir, { recursive: true });
   const report: string[] = ["# Front Office bundle report", "", `Built ${now.toISOString()}`, ""];
   const manifest: { season: number; week: number; file: string; players: number; issues: number }[] = [];
   let failed = 0;
@@ -514,7 +523,7 @@ async function main() {
     const kickoff = games.filter((r) => Number(r.season) === season && Number(r.week) === week && r.game_type === "REG")
       .map((r) => r.gameday).sort()[0] ?? null;
     const starters = startersAt(season, week, kickoff);
-    const history = week > 1
+    const history = week > 1 || hindsight
       ? [ratingsFor(season), ratingsFor(season - 1), ratingsFor(season - 2)]
       : [ratingsFor(season - 1), ratingsFor(season - 2), ratingsFor(season - 3)];
 
@@ -549,7 +558,7 @@ async function main() {
       build(r.gsis_id, pos, team(r.team), status, num(r.years_exp));
     }
     // Free agents: anyone rated last season who is on no roster now.
-    const last = history[week > 1 ? 1 : 0];
+    const last = history[week > 1 || hindsight ? 1 : 0];
     for (const [g, s] of last) {
       if (seen.has(g) || s.observed == null) continue;
       const person = ctx.people.get(g);
@@ -592,7 +601,7 @@ async function main() {
     const errors = issues.filter((i) => i.level === "error");
     if (errors.length) failed++;
     const file = `season-${season}-w${String(week).padStart(2, "0")}.json.gz`;
-    fs.writeFileSync(path.join(OUT, file), zlib.gzipSync(JSON.stringify(bundle)));
+    fs.writeFileSync(path.join(outDir, file), zlib.gzipSync(JSON.stringify(bundle)));
     manifest.push({ season, week, file, players: players.length, issues: issues.length });
 
     // Report: counts, issues, the top of each position, the star checks.
@@ -600,7 +609,7 @@ async function main() {
     report.push(`## ${season} week ${week}`, "",
       `${players.length} players (${active.length} active, ${players.filter((p) => p.status === "FA").length} free agents), ` +
       `${players.filter((p) => p.contract && p.capHitActual != null).length} with recorded contracts, ` +
-      `${fs.statSync(path.join(OUT, file)).size >> 10} KB gzipped.`, "");
+      `${fs.statSync(path.join(outDir, file)).size >> 10} KB gzipped.`, "");
     for (const i of issues.slice(0, 15)) report.push(`- ${i.level}: ${i.message}`);
     if (issues.length > 15) report.push(`- and ${issues.length - 15} more`);
     report.push("", "| Pos | Top three |", "| --- | --- |");
@@ -621,6 +630,7 @@ async function main() {
     void capHit;
   }
 
+  if (hindsight) { console.log(`\nWrote ${manifest.length} hindsight bundles to ${path.relative(ROOT, outDir)}`); return; }
   fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify({ version: BUNDLE_VERSION, builtAt: now.toISOString(), starts: manifest }, null, 2));
   fs.writeFileSync(path.join(OUT, "report.md"), report.join("\n"));
   console.log(`\nWrote ${manifest.length} bundles to ${path.relative(ROOT, OUT)}; report in report.md`);
