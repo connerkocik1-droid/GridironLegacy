@@ -89,6 +89,9 @@ export function newLeague(bundle: SeasonBundle, o: NewLeagueOptions): LeagueStat
     careers: {},
     events: [],
     nextId: 1,
+    offseason: null,
+    compPicks: [],
+    pickMoves: [],
   };
   const index = indexByTeam(state);
   state.norms = leagueNorms(Object.keys(teams).map((t) => lineupFor(state, t, index)));

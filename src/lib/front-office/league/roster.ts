@@ -10,6 +10,11 @@ import { inventName } from "./names";
 import type { Pos } from "../types";
 import { EVENT_LIMIT, type LeagueEvent, type LeaguePlayer, type LeagueState } from "./state";
 
+/** Starters at each position: the lineup the sim fields and the market shops for. */
+export const STARTERS: Record<Pos, number> = {
+  QB: 1, RB: 1, WR: 3, TE: 1, OT: 2, IOL: 3, EDGE: 2, DT: 2, LB: 3, CB: 3, S: 2, K: 1, P: 1,
+};
+
 /** Players a club keeps at each position at least. */
 export const POSITION_MINIMUMS: Record<Pos, number> = {
   QB: 2, RB: 3, WR: 5, TE: 3, OT: 4, IOL: 5, EDGE: 4, DT: 4, LB: 4, CB: 5, S: 4, K: 1, P: 1,
@@ -62,8 +67,12 @@ export function capSheetOf(state: LeagueState, abbr: string, season = state.seas
   const contracts = pool
     .filter((p) => p.team === abbr && p.contract && p.status !== "RET")
     .map((p) => p.contract!);
-  const dead = state.teams[abbr].dead.map((d) => ({ label: d.player, season: d.season, amount: d.amount }));
-  return capSheet(contracts, dead, season);
+  const team = state.teams[abbr];
+  const dead = team.dead.map((d) => ({ label: d.player, season: d.season, amount: d.amount }));
+  // Until the season starts only the top 51 count; a league year still to come counts that way too.
+  const offseason = season > state.season || (season === state.season && state.phase === "offseason" && state.offseason != null);
+  const rollover = team.rollover?.season === season ? team.rollover.amount : 0;
+  return capSheet(contracts, dead, season, { offseason, rollover });
 }
 
 export function capSpace(state: LeagueState, abbr: string, season = state.season, index?: TeamIndex): number {
@@ -78,14 +87,34 @@ export function keepValue(p: LeaguePlayer, season: number): number {
   return p.ovr - agePenalty - cost * 0.15 + (p.pot - p.ovr) * 0.3;
 }
 
-/** Cut a player: dead money to his club, and he becomes a free agent. */
-export function releasePlayer(state: LeagueState, id: string, reason = "released") {
+/**
+ * Is it past June 1 in the league year? From camp and through the season a
+ * cut splits its dead money over this year and next.
+ */
+export function pastJune1(state: LeagueState): boolean {
+  if (state.phase !== "offseason") return true;
+  return state.offseason?.stage === "camp";
+}
+
+/**
+ * Cut a player: dead money to his club, and he becomes a free agent. A
+ * `designated` cut before June 1 keeps his whole hit on the books until June,
+ * then charges this year only its own share and pushes the rest to next year.
+ */
+export function releasePlayer(state: LeagueState, id: string, reason = "released", designated = false) {
   const p = state.players[id];
   if (!p || !p.team) return;
   const team = state.teams[p.team];
   if (p.contract) {
-    const r = release(p.contract, state.season);
-    if (r.deadNow > 0) team.dead.push({ season: state.season, amount: r.deadNow, player: id });
+    const after = pastJune1(state);
+    const r = release(p.contract, state.season, after || designated);
+    if (!after && designated) {
+      const full = capHit(p.contract, state.season);
+      team.dead.push({ season: state.season, amount: full, player: id, afterJune1: r.deadNow });
+    } else if (r.deadNow > 0) {
+      team.dead.push({ season: state.season, amount: r.deadNow, player: id });
+    }
+    if (r.deadNext > 0) team.dead.push({ season: state.season + 1, amount: r.deadNext, player: id });
   }
   addEvent(state, { kind: "release", team: p.team, player: id, text: `${p.team} ${reason} ${p.pos} ${p.name}.` });
   p.team = null;

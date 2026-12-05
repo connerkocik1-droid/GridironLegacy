@@ -55,7 +55,15 @@ export interface Bonus {
   amount: number;
   /** The league years it is charged to, in equal shares. At most five. */
   seasons: number[];
+  /**
+   * When the cash was paid, if not the first of `seasons`: an extension that
+   * re-spreads an old bonus keeps the year it was really paid.
+   */
+  paidIn?: number;
 }
+
+/** The league year a bonus was paid in. */
+export const bonusPaidIn = (b: Bonus) => b.paidIn ?? b.seasons[0];
 
 export interface Contract {
   signed: number;
@@ -136,7 +144,7 @@ export function capHit(c: Contract, season: number): number {
 export function cashIn(c: Contract, season: number): number {
   const y = yearOf(c, season);
   const bonusCash = c.bonuses
-    .filter((b) => b.seasons[0] === season)
+    .filter((b) => bonusPaidIn(b) === season)
     .reduce((s, b) => s + b.amount, 0);
   if (!y || y.void) return bonusCash;
   return y.base + (y.rosterBonus ?? 0) + (y.workoutBonus ?? 0) + bonusCash;
@@ -268,7 +276,7 @@ export function extend(c: Contract, season: number, e: Extension): Contract {
     const left = b.amount - (b.amount / b.seasons.length) * charged;
     // Already-charged shares stay where they were; what is left re-spreads.
     const remain = kept.filter((s) => s >= season);
-    return { ...b, amount: left, seasons: remain.length ? remain : [season] };
+    return { ...b, amount: left, seasons: remain.length ? remain : [season], paidIn: bonusPaidIn(b) };
   });
   next.tag = undefined;
   next.bonuses.push({ label: `Extension ${season}`, amount: e.signingBonus, seasons: prorationSeasons(next, season) });

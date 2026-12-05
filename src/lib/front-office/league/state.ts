@@ -14,8 +14,9 @@ import type { ScheduledGame } from "../season/schedule";
 import type { PlayoffSeeds, Round } from "../season/playoffs";
 import type { PlayerLine, TeamStats } from "../sim/game";
 import type { DepthOrder, Units } from "../sim/team";
+import type { Offer, Personality } from "../negotiation";
 
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 export type Difficulty = "rookie" | "pro" | "all-pro" | "legend";
 export type Phase = "regular" | "playoffs" | "offseason";
@@ -34,9 +35,20 @@ export interface LeaguePlayer extends Omit<BundlePlayer, "born" | "status"> {
   /** RET: retired, kept for history. */
   status: BundlePlayer["status"] | "RET";
   injury: Injury | null;
+  /** League years he was franchise or transition tagged, oldest first. */
+  tagged?: number[];
 }
 
-export interface DeadMoney { season: number; amount: number; player: string }
+export interface DeadMoney {
+  season: number;
+  amount: number;
+  player: string;
+  /**
+   * A post-June 1 release before June: his whole cap hit stays on the books
+   * until the June date, then drops to this.
+   */
+  afterJune1?: number;
+}
 
 export interface LeagueTeam {
   abbr: string;
@@ -46,6 +58,73 @@ export interface LeagueTeam {
   dead: DeadMoney[];
   /** Players brought back from injured reserve this season. */
   irReturns: number;
+  /** Room left unspent last league year, added to this year's cap. */
+  rollover?: { season: number; amount: number };
+  /** Post-June 1 designations used this league year. */
+  june1Cuts?: { season: number; count: number };
+}
+
+/** Where a draft pick went: a pick swap (offer-sheet compensation, later trades). */
+export interface PickMove { season: number; round: number; from: string; to: string; why: string }
+
+/** A compensatory pick: added at the end of a round for free agents lost. */
+export interface CompPick { season: number; round: number; team: string; apy: number; player: string }
+
+/** One club's offer to a free agent. */
+export interface Bid { team: string; offer: Offer; round: number }
+
+export interface MarketEntry {
+  /** His club last season, when his deal ran out there (counts toward comp picks). */
+  from: string | null;
+  /** Unrestricted (his deal ran out); cut players are free agents too but count for no picks. */
+  ufa: boolean;
+  personality: Personality;
+  /** What he wants now. Falls as the market goes on without him. */
+  apy: number;
+  years: number;
+  guaranteedShare: number;
+  bids: Bid[];
+  /** Restricted free agent: his club can match any offer sheet. */
+  rfa?: { team: string; level: TenderLevel };
+  /** Times the user's club has offered him, for how patient he is. */
+  userRounds?: number;
+  /** He stopped taking the user's calls until this round. */
+  walkedUntil?: number;
+}
+
+export type TenderLevel = "erfa" | "rofr" | "second" | "first" | "transition";
+
+export interface Signing {
+  round: number;
+  player: string;
+  team: string;
+  from: string | null;
+  apy: number;
+  years: number;
+  ufa: boolean;
+}
+
+export type OffseasonStage = "re-sign" | "free-agency" | "camp";
+
+/** The new league year, from re-signing through camp. Null between the Super Bowl and the new league year. */
+export interface OffseasonState {
+  stage: OffseasonStage;
+  /** Draft order for this year's draft, from last season's finish. */
+  draftOrder: string[];
+  /** Division finish last season, for the schedule formula. */
+  places: Record<string, number>;
+  /** Free agency round, from 0. */
+  round: number;
+  /** The user's players whose deals ran out and who have not been re-signed or let go. */
+  expiring: string[];
+  market: Record<string, MarketEntry>;
+  signings: Signing[];
+  /** Has the draft been held? */
+  drafted: boolean;
+  /** Tags used this year, by club. */
+  tags: Record<string, string>;
+  /** Last season's cap hit for each player whose deal ran out: the floor for a tag. */
+  priorHits: Record<string, number>;
 }
 
 export interface GameScore {
@@ -70,7 +149,8 @@ export interface SeasonSummary {
 
 export type EventKind =
   | "injury" | "ir" | "return" | "signing" | "release" | "retirement" | "draft"
-  | "re-signing" | "champion" | "relocation" | "playoffs";
+  | "re-signing" | "champion" | "relocation" | "playoffs" | "tag" | "tender" | "restructure"
+  | "extension" | "comp-pick" | "offer-sheet";
 
 export interface LeagueEvent {
   season: number;
@@ -115,6 +195,19 @@ export interface LeagueState {
   /** Newest last; trimmed to the most recent EVENT_LIMIT. */
   events: LeagueEvent[];
   nextId: number;
+  /** The new league year in progress; null otherwise. */
+  offseason: OffseasonState | null;
+  compPicks: CompPick[];
+  pickMoves: PickMove[];
+  /** The user's talks with players this league year: offers made, and who stopped listening. */
+  talks?: Record<string, Talk>;
+}
+
+export interface Talk {
+  season: number;
+  rounds: number;
+  /** He walked: no more talks until the market moves on (or this season ends). */
+  walked?: { stage: OffseasonStage | "season"; round: number };
 }
 
 export const EVENT_LIMIT = 1500;

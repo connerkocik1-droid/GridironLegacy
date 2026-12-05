@@ -11,13 +11,11 @@ import { eraFor } from "../eras";
 import { codeIn, divisionOf, divKey, nickname, teamName } from "../season/teams";
 import { POSITIONS, type Pos } from "../types";
 import { ageOf, allTeamsOf, standingsOf } from "./league";
-import { capSheetOf, indexByTeam } from "./roster";
+import { STARTERS, capSheetOf, indexByTeam } from "./roster";
 import type { Difficulty, LeagueGame, LeaguePlayer, LeagueState, Phase } from "./state";
 
 /** How many start at each position, for the depth chart's starter line. */
-export const STARTERS: Record<Pos, number> = {
-  QB: 1, RB: 1, WR: 3, TE: 1, OT: 2, IOL: 3, EDGE: 2, DT: 2, LB: 3, CB: 3, S: 2, K: 1, P: 1,
-};
+export { STARTERS };
 
 export interface SaveMeta {
   team: string;
