@@ -40,6 +40,13 @@ const CHANGES: Partial<Record<Command["cmd"], string>> = {
   sim: "Simulating",
   offseason: "Running the offseason",
   setDepth: "Saving the depth chart",
+  step: "Moving the offseason on",
+  staffResign: "The staff is settling your expiring deals",
+  offer: "Making the offer",
+  cut: "Releasing",
+  restructure: "Restructuring",
+  tag: "Applying the tag",
+  tender: "Sending the tender",
   delete: "",
 };
 
@@ -100,7 +107,7 @@ export const clearError = () => set({ error: null });
  * Read a view from the worker, and read it again whenever the league
  * changes. Returns null until the first answer.
  */
-export function useView<K extends "home" | "roster" | "league">(cmd: K, args?: Args<K>): { data: Results[K] | null; error: string | null } {
+export function useView<K extends "home" | "roster" | "league" | "cap" | "freeAgency" | "talk">(cmd: K, args?: Args<K>): { data: Results[K] | null; error: string | null } {
   const { version, meta } = useFrontOffice();
   const argKey = JSON.stringify(args ?? {});
   const [state, setState] = useState<{ data: Results[K] | null; error: string | null }>({ data: null, error: null });

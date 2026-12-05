@@ -199,7 +199,9 @@ function checkLeague(s: LeagueState, label: string) {
   ok(`ten seasons in ${ms} ms (under 20 s)`, ms < 20000);
   eq("the save follows the Raiders to Las Vegas", [league.userTeam, !!league.teams.OAK], ["LV", false]);
   ok(`injuries happen (${injuries}) and some go to injured reserve (${ir})`, injuries > 1500 && ir > 50);
-  eq("a full draft class comes in every year", Object.values(league.players).filter((p) => p.draftYear === league.season).length, 224);
+  const comps = league.compPicks.filter((c) => c.season === league.season).length;
+  eq("a full draft class comes in every year, comp picks included", Object.values(league.players).filter((p) => p.draftYear === league.season).length, 224 + comps);
+  ok(`comp picks are awarded (${comps} this year, at most 32)`, comps > 0 && comps <= 32);
   const careers = Object.values(league.careers);
   ok("careers are kept", careers.length > 1500 && careers.some((c) => c.length >= 8));
   const save = toSave(league, "test");

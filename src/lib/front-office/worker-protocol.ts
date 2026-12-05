@@ -3,12 +3,18 @@
  * league. Every request carries an id; the worker answers once with the same
  * id, either a result or an error message.
  */
-import type { Difficulty } from "./league/state";
+import type { LabMove, LabResult } from "./league/caplab";
+import type { CutPreview, TalkResult } from "./league/moves";
+import type { CapView, FreeAgencyView, OfferPreview, TalkView } from "./league/office-views";
+import type { Difficulty, TenderLevel } from "./league/state";
+import type { Offer } from "./negotiation";
 import type { HomeView, LeagueView, RosterView, SaveMeta } from "./league/views";
 import type { SlotMeta } from "./save/store";
 import type { Pos } from "./types";
 
 export type SimTarget = "week" | "playoffs" | "season";
+
+export type OffseasonStep = "league-year" | "free-agency" | "next-round" | "draft" | "week-1";
 
 export type BundleSource = { base: string; file: string } | { bytes: Uint8Array };
 
@@ -23,6 +29,20 @@ export type Command =
   | { cmd: "import"; bytes: Uint8Array }
   | { cmd: "sim"; to: SimTarget }
   | { cmd: "offseason" }
+  /** One step of the offseason: the new league year, free agency, the next market round, the draft and camp, week 1. */
+  | { cmd: "step"; to: OffseasonStep }
+  /** The staff settles the user's expiring deals. */
+  | { cmd: "staffResign" }
+  | { cmd: "cap" }
+  | { cmd: "freeAgency"; pos?: Pos }
+  | { cmd: "talk"; id: string }
+  | { cmd: "preview"; id: string; offer: Offer }
+  | { cmd: "offer"; id: string; offer: Offer }
+  | { cmd: "cut"; id: string; designate?: boolean }
+  | { cmd: "restructure"; id: string; voidYears?: number }
+  | { cmd: "tag"; id: string; kind: "franchise" | "transition" }
+  | { cmd: "tender"; id: string; level: TenderLevel }
+  | { cmd: "capLab"; moves: LabMove[] }
   | { cmd: "setDepth"; pos: Pos; order: string[] }
   | { cmd: "home" }
   | { cmd: "roster"; team?: string }
@@ -39,6 +59,18 @@ export interface Results {
   import: SlotMeta;
   sim: SaveMeta;
   offseason: SaveMeta;
+  step: SaveMeta;
+  staffResign: null;
+  cap: CapView;
+  freeAgency: FreeAgencyView;
+  talk: TalkView;
+  preview: OfferPreview;
+  offer: TalkResult;
+  cut: CutPreview;
+  restructure: null;
+  tag: number;
+  tender: number;
+  capLab: LabResult;
   setDepth: null;
   home: HomeView;
   roster: RosterView;
