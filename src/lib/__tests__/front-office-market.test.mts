@@ -26,6 +26,7 @@ import {
   advanceMarket, advanceOffseason, beginLeagueYear, draftSlots, finishFreeAgency, openFreeAgency, startSeason,
 } from "../front-office/league/offseason";
 import { capSheetOf, capSpace } from "../front-office/league/roster";
+import { capView, freeAgencyView, offerPreview, talkView } from "../front-office/league/office-views";
 import { fromSave, toSave } from "../front-office/save/serialize";
 import type { LeagueState } from "../front-office/league/state";
 
@@ -262,6 +263,35 @@ ok("a full schedule", league.schedule.length === 272);
   }
   const rookie = Object.values(league.players).find((x) => x.team === "DET" && x.contract?.rookie && x.exp < 3);
   if (rookie) throws("a young rookie deal cannot be extended yet", () => talkKind(league, rookie.id));
+}
+
+// The screens' views read at every step without throwing, and say sensible things.
+{
+  const s = seasonDone(11);
+  eq("before the league year the market is closed", freeAgencyView(s).stage, "closed");
+  ok("and the cap screen says moves are not open", !capView(s).open);
+  beginLeagueYear(s);
+  const cap = capView(s);
+  ok("cap screen: five seasons of books", cap.years.length === 5 && cap.years[0].season === s.season);
+  ok("cap screen: contracts sorted by cap hit", cap.rows.every((r, i) => i === 0 || cap.rows[i - 1].capHit >= r.capHit));
+  ok("cap screen: before June a cut can be designated", cap.rows.some((r) => r.june1) && !cap.pastJune1);
+  const fa = freeAgencyView(s);
+  eq("re-sign stage on the free agency screen", fa.stage, "re-sign");
+  ok("expiring deals have an ask", fa.expiring.length > 0 && fa.expiring.every((e) => e.ask > 0));
+  ok("UFAs carry tag prices until the tag is used", fa.expiring.filter((e) => e.kind === "ufa").every((e) => !!e.tag));
+  const first = fa.expiring.find((e) => e.kind === "ufa");
+  if (first) {
+    const t = talkView(s, first.id);
+    eq("talk view is a re-sign", t.kind, "re-sign");
+    const pv = offerPreview(s, first.id, t.opening);
+    ok("offer preview covers every year of the deal", pv.years.length >= t.opening.years && pv.total > 0);
+  }
+  openFreeAgency(s);
+  const open = freeAgencyView(s);
+  ok("market open: players listed with asks", open.stage === "free-agency" && open.market.length > 0 && open.market.every((m) => m.ask > 0));
+  ok("position filter narrows the market", freeAgencyView(s, "QB").market.every((m) => m.pos === "QB"));
+  advanceMarket(s);
+  ok("signings show up around the league", freeAgencyView(s).signings.length > 0);
 }
 
 // The one-click offseason still runs from any step.

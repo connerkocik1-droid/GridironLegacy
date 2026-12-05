@@ -11,8 +11,9 @@ import { eraFor } from "../eras";
 import { codeIn, divisionOf, divKey, nickname, teamName } from "../season/teams";
 import { POSITIONS, type Pos } from "../types";
 import { ageOf, allTeamsOf, standingsOf } from "./league";
+import { MARKET_ROUNDS } from "./market";
 import { STARTERS, capSheetOf, indexByTeam } from "./roster";
-import type { Difficulty, LeagueGame, LeaguePlayer, LeagueState, Phase } from "./state";
+import type { Difficulty, LeagueGame, LeaguePlayer, LeagueState, OffseasonStage, Phase } from "./state";
 
 /** How many start at each position, for the depth chart's starter line. */
 export { STARTERS };
@@ -23,8 +24,10 @@ export interface SaveMeta {
   season: number;
   week: number;
   phase: Phase;
+  /** Where the new league year stands; null in the season and right after the Super Bowl. */
+  stage: OffseasonStage | null;
   difficulty: Difficulty;
-  /** "Week 7, 2023", "Wild Card round, 2023", "2023 offseason". */
+  /** "Week 7, 2023", "Wild Card round, 2023", "Free agency, Day 2, 2024". */
   label: string;
   record: string;
   start: { season: number; week: number };
@@ -33,6 +36,10 @@ export interface SaveMeta {
 const ROUND_NAMES: Record<string, string> = { WC: "Wild Card round", DIV: "Divisional round", CON: "Conference championships", SB: "Super Bowl" };
 
 export function whenLabel(state: LeagueState): string {
+  const off = state.offseason;
+  if (off?.stage === "re-sign") return `Re-signing window, ${state.season}`;
+  if (off?.stage === "free-agency") return `Free agency, ${MARKET_ROUNDS[off.round]}, ${state.season}`;
+  if (off?.stage === "camp") return `Training camp, ${state.season}`;
   if (state.phase === "offseason") return `${state.season} offseason`;
   if (state.phase === "playoffs") {
     const open = state.schedule.find((g) => g.type !== "REG" && !g.result);
@@ -66,6 +73,7 @@ export function saveMeta(state: LeagueState): SaveMeta {
     season: state.season,
     week: state.week,
     phase: state.phase,
+    stage: state.offseason?.stage ?? null,
     difficulty: state.difficulty,
     label: whenLabel(state),
     record: rec(recordOf(state, state.userTeam)),
