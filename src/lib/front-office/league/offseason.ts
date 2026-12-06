@@ -22,7 +22,7 @@
  *  3b. The draft (`finishFreeAgency` opens it, league/draft.ts runs it pick by
  *     pick, `finishDraft` closes it): real or generated classes, scouted.
  */
-import { capFor, capHit, lastRealSeason, marketValue, minSalary, restructure, rookieDeal, tagAmount, tagContract, voidAcceleration } from "../contracts";
+import { capFor, capHit, lastRealSeason, marketValue, minSalary, restructure, tagAmount, tagContract, voidAcceleration } from "../contracts";
 import { progress, initialPotential, retirementChance } from "../development";
 import { eraFor } from "../eras";
 import { clamp, gauss, type Rng } from "../rng";

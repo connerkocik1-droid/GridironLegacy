@@ -8,9 +8,11 @@
  */
 import { isSeasonOver, newLeague, simUntil, simWeek } from "../lib/front-office/league/league";
 import { capLab } from "../lib/front-office/league/caplab";
+import { attendProDay, makePick, runDraft, scoutProspect, setBoard } from "../lib/front-office/league/draft";
+import { draftView } from "../lib/front-office/league/draft-view";
 import { cutPlayer, makeOffer, restructurePlayer, tagPlayer, tenderPlayer } from "../lib/front-office/league/moves";
 import {
-  advanceMarket, advanceOffseason, beginLeagueYear, finishFreeAgency, openFreeAgency, staffResign, startSeason,
+  advanceMarket, advanceOffseason, beginLeagueYear, finishDraft, finishFreeAgency, openFreeAgency, staffResign, startSeason,
 } from "../lib/front-office/league/offseason";
 import { capView, freeAgencyView, offerPreview, talkView } from "../lib/front-office/league/office-views";
 import { setDepth } from "../lib/front-office/league/roster";
@@ -117,7 +119,12 @@ async function handle(c: Command, progress: (text: string) => void): Promise<[un
       else if (c.to === "free-agency") openFreeAgency(s);
       else if (c.to === "next-round") advanceMarket(s);
       else if (c.to === "draft") { progress("The rest of free agency, then the draft"); finishFreeAgency(s); }
-      else { progress("Cutting to 53, building the schedule"); startSeason(s); }
+      else if (c.to === "camp") { progress("The rest of the draft, then undrafted free agents"); finishDraft(s); }
+      else {
+        if (s.offseason?.stage === "draft") { progress("The rest of the draft"); finishDraft(s); }
+        progress("Cutting to 53, building the schedule");
+        startSeason(s);
+      }
       await persist();
       return [saveMeta(s)];
     }
@@ -170,6 +177,40 @@ async function handle(c: Command, progress: (text: string) => void): Promise<[un
     case "setDepth": {
       const s = need();
       setDepth(s, s.userTeam, c.pos, c.order);
+      await persist();
+      return [null];
+    }
+    case "draft":
+      return [draftView(need(), c.pos)];
+    case "scout": {
+      const s = need();
+      scoutProspect(s, c.id);
+      await persist();
+      return [null];
+    }
+    case "proDay": {
+      const s = need();
+      attendProDay(s, c.school);
+      await persist();
+      return [null];
+    }
+    case "setBoard": {
+      const s = need();
+      setBoard(s, c.order);
+      await persist();
+      return [null];
+    }
+    case "pick": {
+      const s = need();
+      makePick(s, c.id);
+      await persist();
+      return [null];
+    }
+    case "simDraft": {
+      const s = need();
+      if (!s.draft) throw new Error("The draft is not on");
+      progress(c.until === "user" ? "On to your pick" : c.until === "end" ? "The rest of the draft" : "The next pick");
+      runDraft(s, c.until);
       await persist();
       return [null];
     }

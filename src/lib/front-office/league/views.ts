@@ -29,6 +29,8 @@ export interface SaveMeta {
   difficulty: Difficulty;
   /** "Week 7, 2023", "Wild Card round, 2023", "Free agency, Day 2, 2024". */
   label: string;
+  /** The draft, while it is on: which pick is up and whether it is the user's. */
+  draft?: { at: number; total: number; mine: boolean; done: boolean } | null;
   record: string;
   start: { season: number; week: number };
 }
@@ -39,6 +41,12 @@ export function whenLabel(state: LeagueState): string {
   const off = state.offseason;
   if (off?.stage === "re-sign") return `Re-signing window, ${state.season}`;
   if (off?.stage === "free-agency") return `Free agency, ${MARKET_ROUNDS[off.round]}, ${state.season}`;
+  if (off?.stage === "draft") {
+    const d = state.draft;
+    if (!d || d.at >= d.picks.length) return `The ${state.season} draft is done`;
+    const slot = d.picks[d.at];
+    return `${state.season} draft, round ${slot.round}, pick ${slot.pick}`;
+  }
   if (off?.stage === "camp") return `Training camp, ${state.season}`;
   if (state.phase === "offseason") return `${state.season} offseason`;
   if (state.phase === "playoffs") {
@@ -76,6 +84,14 @@ export function saveMeta(state: LeagueState): SaveMeta {
     stage: state.offseason?.stage ?? null,
     difficulty: state.difficulty,
     label: whenLabel(state),
+    draft: state.draft
+      ? {
+        at: state.draft.at,
+        total: state.draft.picks.length,
+        mine: state.draft.picks[state.draft.at]?.team === state.userTeam,
+        done: state.draft.at >= state.draft.picks.length,
+      }
+      : null,
     record: rec(recordOf(state, state.userTeam)),
     start: state.start,
   };

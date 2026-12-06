@@ -21,7 +21,9 @@ import { isSeasonOver, newLeague, simUntil, simWeek } from "../front-office/leag
 import {
   advanceOffseason, beginLeagueYear, finishDraft, finishFreeAgency, openFreeAgency, staffResign,
 } from "../front-office/league/offseason";
+import { draftView } from "../front-office/league/draft-view";
 import { indexByTeam } from "../front-office/league/roster";
+import { saveMeta, whenLabel } from "../front-office/league/views";
 import { fromSave, toSave } from "../front-office/save/serialize";
 import { scoutRead } from "../front-office/scouting";
 import { POSITIONS } from "../front-office/types";
@@ -207,6 +209,45 @@ function toDraft(seed: number): LeagueState {
   advanceOffseason(league);
   eq("one click from the league year to week 1, through the draft", [league.phase, league.week, league.draft], ["regular", 1, null]);
   ok("every club drafted", Object.keys(league.teams).every((t) => Object.values(league.players).some((p) => p.team === t && p.draftYear === 2024)));
+}
+
+{
+  // The draft room's view through the year: fall scouting, the spring, the draft, the recap.
+  const league = fresh(8);
+  simWeek(league);
+  const fall = draftView(league);
+  ok("in the season the room shows next spring's class", fall.phase === "season" && fall.season === 2024 && fall.prospects.length === 150 && !fall.combineHeld);
+  ok("its rows are in board order with ranges", fall.prospects.every((p, i) => p.board === i + 1 && p.ovr[0] <= p.ovr[1] && p.pot[0] <= p.pot[1]));
+  ok("no combine numbers before the combine", fall.prospects.every((p) => p.combine === null));
+  eq("three scouts and their weekly points", [fall.scouts.length, fall.weekly > 0, fall.bank === fall.weekly], [3, true, true]);
+  ok("no pro days in the fall", !fall.canProDay);
+  ok("a position filter narrows the class", draftView(league, "QB").prospects.every((p) => p.pos === "QB"));
+
+  simUntil(league, isSeasonOver);
+  beginLeagueYear(league);
+  const spring = draftView(league);
+  ok("in the spring the combine is in and pro days are open", spring.phase === "spring" && spring.combineHeld && spring.canProDay && spring.schools.length > 5);
+  ok("combine numbers show for most of the class", spring.prospects.filter((p) => p.combine).length > 100);
+
+  staffResign(league);
+  openFreeAgency(league);
+  finishFreeAgency(league);
+  eq("the save shows the draft on", saveMeta(league).draft, { at: 0, total: league.draft!.picks.length, mine: league.draft!.picks[0].team === "DET", done: false });
+  ok("the label names the round and pick", /^2024 draft, round 1, pick 1$/.test(whenLabel(league)));
+  runDraft(league, "user");
+  const live = draftView(league);
+  ok("on the user's pick the room says so", live.phase === "live" && !!live.live?.onClock?.mine && saveMeta(league).draft?.mine === true);
+  ok("the room lists the picks made, newest first", !!live.live && live.live.made.length > 0 && live.live.made[0].pick === live.live.at);
+  const top = live.prospects[0].id;
+  makePick(league, top);
+  ok("the user's pick shows among his picks", draftView(league).live!.mine.some((p) => p.name === league.players[top].name));
+  runDraft(league, "end");
+  const done = draftView(league);
+  ok("after the last pick the room is done", done.phase === "done" && saveMeta(league).draft?.done === true && whenLabel(league) === "The 2024 draft is done");
+  finishDraft(league);
+  const after = draftView(league);
+  ok("after camp opens the room recaps the draft and moves on", !!after.recap && after.recap.season === 2024 && after.season === 2025
+    && after.recap.picks.some((p) => p.mine) && after.recap.picks.filter((p) => p.round === 1).length >= 32);
 }
 
 {

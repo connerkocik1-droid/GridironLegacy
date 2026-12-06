@@ -24,6 +24,7 @@ const STAGE_NOTE: Record<string, string> = {
   season: "The season is on. Free agents who are left can still be signed for the minimum or close to it.",
   "re-sign": "Re-signing window. Keep, tag or tender your own players before the market opens; anyone you let go becomes a free agent.",
   "free-agency": "The market is open. Offers are answered at the end of each round, and the best players go early.",
+  draft: "The draft is on. Free agents who are left wait until it is over.",
   camp: "Free agency is over. Players still on the market will take less now.",
 };
 

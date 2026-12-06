@@ -6,6 +6,7 @@ import { AppView, Note, btnStyle, ink, tint } from "@/components/RowList";
 import type { OffseasonStep } from "@/lib/front-office/worker-protocol";
 import { call, clearError, useFrontOffice } from "./client";
 import CapTab from "./CapTab";
+import DraftTab from "./DraftTab";
 import FreeAgencyTab from "./FreeAgencyTab";
 import HomeTab from "./HomeTab";
 import LeagueTab from "./LeagueTab";
@@ -13,13 +14,14 @@ import NewGame from "./NewGame";
 import RosterTab from "./RosterTab";
 import SavesTab from "./SavesTab";
 
-export type FrontOfficeTab = "home" | "roster" | "cap" | "freeAgency" | "league" | "saves";
+export type FrontOfficeTab = "home" | "roster" | "cap" | "freeAgency" | "draft" | "league" | "saves";
 
 const TABS: Array<{ id: FrontOfficeTab; label: string; href: string }> = [
   { id: "home", label: "Home", href: "/front-office" },
   { id: "roster", label: "Roster", href: "/front-office/roster" },
   { id: "cap", label: "Cap", href: "/front-office/cap" },
   { id: "freeAgency", label: "Free agency", href: "/front-office/free-agency" },
+  { id: "draft", label: "Draft", href: "/front-office/draft" },
   { id: "league", label: "League", href: "/front-office/league" },
   { id: "saves", label: "Saves", href: "/front-office/saves" },
 ];
@@ -37,7 +39,7 @@ const bar: CSSProperties = {
 };
 
 /**
- * Front Office: the GM game's frame. A strip of its own six screens, the
+ * Front Office: the GM game's frame. A strip of its own seven screens, the
  * open save and the sim controls, then the screen itself. With no league
  * open, every screen but Saves shows the new-game setup.
  */
@@ -52,6 +54,7 @@ export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
   else if (tab === "roster") body = <RosterTab />;
   else if (tab === "cap") body = <CapTab />;
   else if (tab === "freeAgency") body = <FreeAgencyTab />;
+  else if (tab === "draft") body = <DraftTab />;
   else if (tab === "league") body = <LeagueTab />;
   else body = <HomeTab />;
 
@@ -135,6 +138,24 @@ function SimBar() {
       <>
         {btn("NEXT ROUND →", () => step("next-round"), true)}
         {btn("FINISH AND DRAFT", () => step("draft"), false, true)}
+      </>
+    );
+  } else if (m.stage === "draft") {
+    const d = m.draft;
+    const simDraft = (until: "user" | "next" | "end") => { void call("simDraft", { until }).catch(() => {}); };
+    controls = !d || d.done ? (
+      <>
+        {btn("TO CAMP →", () => step("camp"), true)}
+      </>
+    ) : d.mine ? (
+      <>
+        <Link href="/front-office/draft" style={{ ...btnStyle(true, undefined, busy), textDecoration: "none" }}>YOU&apos;RE ON THE CLOCK →</Link>
+        {btn("LET THE STAFF PICK", () => simDraft("next"), false, true)}
+      </>
+    ) : (
+      <>
+        {btn("SIM TO MY PICK", () => simDraft("user"), true)}
+        {btn("SIM THE DRAFT", () => simDraft("end"), false, true)}
       </>
     );
   } else {
