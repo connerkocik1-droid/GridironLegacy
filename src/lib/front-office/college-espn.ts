@@ -368,7 +368,7 @@ export function prospectsFor(
 }
 
 /** Scouting regions, from a hometown's state (the scouting module assigns scouts by region). */
-const REGIONS: Record<string, string[]> = {
+export const REGIONS: Record<string, string[]> = {
   Northeast: ["ME", "NH", "VT", "MA", "RI", "CT", "NY", "NJ", "PA", "DE", "MD", "DC"],
   Southeast: ["VA", "WV", "NC", "SC", "GA", "FL", "KY", "TN", "AL", "MS"],
   Midwest: ["OH", "MI", "IN", "IL", "WI", "MN", "IA", "MO", "ND", "SD", "NE", "KS"],

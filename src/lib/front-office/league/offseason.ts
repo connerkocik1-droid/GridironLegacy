@@ -19,7 +19,8 @@
  *
  * `advanceOffseason` runs whatever is left in one go, with the staff making
  * the user's decisions, so a save can still play season after season.
- * Phase 5 replaces the generated draft with real classes and a draft room.
+ *  3b. The draft (`finishFreeAgency` opens it, league/draft.ts runs it pick by
+ *     pick, `finishDraft` closes it): real or generated classes, scouted.
  */
 import { capFor, capHit, lastRealSeason, marketValue, minSalary, restructure, rookieDeal, tagAmount, tagContract, voidAcceleration } from "../contracts";
 import { progress, initialPotential, retirementChance } from "../development";
@@ -34,6 +35,7 @@ import { lineupFor, rngOf, standingsOf } from "./league";
 import {
   MARKET_ROUNDS, aiBids, compPicks, decayAsks, decide, newEntry, serviceClass, tenderAmount, tenderContract,
 } from "./market";
+import { closeDraft, holdCombine, openDraft } from "./draft";
 import { inventName } from "./names";
 import {
   POSITION_MINIMUMS, addEvent, capSheetOf, capSpace, firstToCut, indexByTeam, keepValue, releasePlayer,
@@ -235,27 +237,6 @@ export function draftSlots(state: LeagueState, order: string[]): Array<{ round: 
   return out;
 }
 
-function draft(state: LeagueState, rng: Rng, order: string[]) {
-  const season = state.season;
-  draftSlots(state, order).forEach(({ round, team: abbr }, i) => {
-    const pick = i + 1;
-    const pos = pickPosition(rng);
-    // Rookies drafted early start better; spread is wide at every slot.
-    const ovr = Math.round(clamp(69 - 4.2 * Math.log(pick) + gauss(rng) * 4.5, 42, 82));
-    const age = 21 + Math.floor(rng() * 3);
-    const pot = clamp(initialPotential(pos, ovr, age) + Math.round(gauss(rng) * 4), ovr, 99);
-    const id = `FO-${state.nextId++}`;
-    const p: LeaguePlayer = {
-      id, name: inventName(rng), pos, born: `${season - age}-0${1 + Math.floor(rng() * 9)}-15`,
-      team: abbr, status: "ACT", ovr, pot, confidence: 0.3, attrs: {}, archetype: "",
-      exp: 0, pick, draftYear: season, college: null, contract: rookieDeal(pick, season),
-      capHitActual: null, injury: null,
-    };
-    state.players[id] = p;
-    if (round === 1) addEvent(state, { kind: "draft", team: abbr, player: id, text: `${abbr} draft ${pos} ${p.name} at No. ${pick}.` });
-  });
-}
-
 /** Every club to exactly 53 active players with every position covered. */
 export function fillRosters(state: LeagueState) {
   const size = eraFor(state.season).activeRoster;
@@ -308,7 +289,8 @@ export function fillRosters(state: LeagueState) {
 /** Undrafted rookies: enough of a pool that every club can fill its roster and cover injuries. */
 function undrafted(state: LeagueState, rng: Rng) {
   const next = state.season;
-  for (let i = 0; i < 320; i++) {
+  // The class itself leaves about 190 undrafted; these are the camp bodies behind them.
+  for (let i = 0; i < 140; i++) {
     const pos = pickPosition(rng);
     const age = 22 + Math.floor(rng() * 2);
     const ovr = Math.round(clamp(52 + gauss(rng) * 4, 42, 64));
@@ -377,6 +359,7 @@ export function beginLeagueYear(state: LeagueState): void {
   state.compPicks = state.compPicks.filter((c) => c.season >= next);
   state.talks = {};
   state.pickMoves = state.pickMoves.filter((m) => m.season >= next);
+  holdCombine(state);
 
   // Deals that ran out: money left in void years lands now, then each club decides.
   const priorHits: Record<string, number> = {};
@@ -475,7 +458,20 @@ export function finishFreeAgency(state: LeagueState): void {
   for (const c of comps) {
     addEvent(state, { kind: "comp-pick", team: c.team, player: c.player, text: `${c.team} get a round ${c.round} compensatory pick for ${c.season}.` });
   }
-  draft(state, rng, off.draftOrder);
+  openDraft(state, draftSlots(state, off.draftOrder));
+  off.stage = "draft";
+}
+
+/**
+ * The draft is over: the rest of the class and the camp bodies behind them
+ * become free agents, asks fall, post-June 1 cuts come off the books, and
+ * camp opens.
+ */
+export function finishDraft(state: LeagueState): void {
+  const off = state.offseason;
+  if (!off || off.stage !== "draft") throw new Error("the draft is not on");
+  const rng = rngOf(state);
+  closeDraft(state);
   undrafted(state, rng);
   off.drafted = true;
   for (const p of Object.values(state.players)) {
@@ -514,5 +510,6 @@ export function advanceOffseason(state: LeagueState): void {
   if (!state.offseason) beginLeagueYear(state);
   if (state.offseason!.stage === "re-sign") { staffResign(state); openFreeAgency(state); }
   if (state.offseason!.stage === "free-agency") finishFreeAgency(state);
+  if (state.offseason!.stage === "draft") finishDraft(state);
   startSeason(state);
 }

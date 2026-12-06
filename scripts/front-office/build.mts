@@ -46,6 +46,8 @@ import {
   type SeasonBundle, type BundlePlayer, type BundleGame, type BundleTeam,
 } from "../../src/lib/front-office/bundle";
 import type { Pos } from "../../src/lib/front-office/types";
+import { classFromDrafted, classFromEspn, type DraftClassData, type DraftedRow } from "../../src/lib/front-office/classes";
+import type { CollegeProspect } from "../../src/lib/front-office/scouting";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CACHE = path.join(ROOT, ".cache/front-office");
@@ -470,6 +472,29 @@ export const STAR_CHECKS: { season: number; name: string; pos: Pos }[] = [
   { season: 2025, name: "Saquon Barkley", pos: "RB" },
 ];
 
+/**
+ * Real draft classes: who was drafted each spring (college.mts --drafted),
+ * and the class still in school from ESPN's rosters and stats when
+ * college.mts has pulled them. A save starting in season S carries every
+ * class after S.
+ */
+function loadClasses(): DraftClassData[] {
+  const dir = path.join(CACHE, "college");
+  if (!fs.existsSync(dir)) return [];
+  const out = new Map<number, DraftClassData>();
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^drafted-(\d{4})\.json$/.exec(f);
+    if (m) out.set(Number(m[1]), classFromDrafted(Number(m[1]), JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as DraftedRow[]));
+  }
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^prospects-(\d{4})\.json$/.exec(f);
+    if (!m || out.has(Number(m[1]) + 1)) continue;
+    const list = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as CollegeProspect[];
+    if (list.length) out.set(Number(m[1]) + 1, classFromEspn(Number(m[1]), list));
+  }
+  return [...out.values()].sort((a, b) => a.season - b.season);
+}
+
 async function main() {
   const only = arg("--season") ? Number(arg("--season")) : null;
   const hindsight = process.argv.includes("--hindsight");
@@ -481,6 +506,8 @@ async function main() {
   const contracts = await loadContracts();
   console.log(`contracts ${contracts.size}`);
   const games = readCsv(path.join(CACHE, "schedules/games.csv"));
+  const classes = loadClasses();
+  console.log(`draft classes ${classes.map((c) => `${c.season}${c.source === "espn" ? " (ESPN)" : ""}`).join(", ") || "none"}`);
 
   // Positions as each season's roster listed them.
   const posBySeason = new Map<number, Map<string, Pos>>();
@@ -591,6 +618,7 @@ async function main() {
       version: BUNDLE_VERSION, season, week, builtAt: now.toISOString(),
       sources: ["nflverse (rosters, stats, snap counts, Next Gen Stats, PFR advanced stats, combine, schedules)", "OverTheCap via nflverse (contracts)"],
       teams, players, schedule,
+      classes: classes.filter((c) => c.season > season),
       notes: [
         "Ratings are this game's own, built from each player's last three seasons of production and playing time.",
         "This season's cap figures are as recorded; later contract years can include restructures made after the start point.",

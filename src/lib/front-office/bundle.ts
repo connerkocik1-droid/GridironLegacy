@@ -7,6 +7,7 @@
  * the build and in front-office-bundles.test.mts.
  */
 import { capHit, capSheet, type Contract } from "./contracts";
+import type { DraftClassData } from "./classes";
 import { eraFor } from "./eras";
 import { POSITIONS, type Pos } from "./types";
 
@@ -66,6 +67,8 @@ export interface SeasonBundle {
   schedule: BundleGame[];
   /** Notes on anything approximated, for the About screen. */
   notes: string[];
+  /** Real draft classes after this season, when the build had them (older bundles have none). */
+  classes?: DraftClassData[];
 }
 
 export interface BundleIssue { level: "error" | "warn"; message: string }

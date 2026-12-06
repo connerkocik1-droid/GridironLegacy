@@ -8,6 +8,7 @@
  * before it is used; a save from a newer one is refused.
  */
 import { ENGINE_VERSION, type LeagueState } from "../league/state";
+import { ensureClasses, makeScouts, newScouting } from "../league/draft";
 
 export interface SaveFile {
   format: "front-office-save";
@@ -34,6 +35,19 @@ export function migrate(file: SaveFile): SaveFile {
     state.pickMoves ??= [];
     state.engineVersion = 2;
     file.engineVersion = 2;
+  }
+  // Version 3 added college classes, scouts and the draft room; older saves get generated classes.
+  if (file.engineVersion < 3) {
+    const s3 = state as LeagueState & Partial<Pick<LeagueState, "prospects" | "futureClasses" | "scouting" | "draft" | "drafts">>;
+    s3.prospects ??= {};
+    s3.futureClasses ??= [];
+    s3.scouting ??= newScouting();
+    s3.draft ??= null;
+    s3.drafts ??= [];
+    makeScouts(state);
+    ensureClasses(state);
+    state.engineVersion = 3;
+    file.engineVersion = 3;
   }
   return file;
 }
