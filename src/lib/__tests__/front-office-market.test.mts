@@ -23,8 +23,9 @@ import {
   cutPlayer, makeOffer, openingOffer, previewCut, quote, restructurePlayer, tagPlayer, tagQuote, talkKind, tenderPlayer,
 } from "../front-office/league/moves";
 import {
-  advanceMarket, advanceOffseason, beginLeagueYear, draftSlots, finishFreeAgency, openFreeAgency, startSeason,
+  advanceMarket, advanceOffseason, beginLeagueYear, draftSlots, finishDraft, finishFreeAgency, openFreeAgency, startSeason,
 } from "../front-office/league/offseason";
+import { runDraft } from "../front-office/league/draft";
 import { capSheetOf, capSpace } from "../front-office/league/roster";
 import { capView, freeAgencyView, offerPreview, talkView } from "../front-office/league/office-views";
 import { fromSave, toSave } from "../front-office/save/serialize";
@@ -237,7 +238,10 @@ ok("asks fall for players still unsigned", still.length > 0 && still.every((id) 
 eq("a save in free agency loads back to the same league", JSON.stringify(fromSave(toSave(league, "now"))), JSON.stringify(league));
 
 finishFreeAgency(league);
-eq("after free agency the draft is held and camp opens", [off.stage, off.drafted], ["camp", true]);
+eq("after free agency the draft opens", [off.stage, off.drafted, !!league.draft], ["draft", false, true]);
+runDraft(league, "end");
+finishDraft(league);
+eq("after the draft camp opens", [off.stage, off.drafted, league.draft], ["camp", true, null]);
 const comps = league.compPicks.filter((c) => c.season === 2025);
 ok(`comp picks for next year (${comps.length}), at most 32`, comps.length <= 32);
 ok("at most four a club, in rounds 3 to 7", Object.keys(league.teams).every((t) => comps.filter((c) => c.team === t).length <= 4) && comps.every((c) => c.round >= 3 && c.round <= 7));

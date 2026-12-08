@@ -5,6 +5,7 @@
  */
 import type { LabMove, LabResult } from "./league/caplab";
 import type { CutPreview, TalkResult } from "./league/moves";
+import type { DraftView } from "./league/draft-view";
 import type { CapView, FreeAgencyView, OfferPreview, TalkView } from "./league/office-views";
 import type { Difficulty, TenderLevel } from "./league/state";
 import type { Offer } from "./negotiation";
@@ -14,7 +15,9 @@ import type { Pos } from "./types";
 
 export type SimTarget = "week" | "playoffs" | "season";
 
-export type OffseasonStep = "league-year" | "free-agency" | "next-round" | "draft" | "week-1";
+export type OffseasonStep = "league-year" | "free-agency" | "next-round" | "draft" | "camp" | "week-1";
+
+export type DraftUntil = "user" | "next" | "end";
 
 export type BundleSource = { base: string; file: string } | { bytes: Uint8Array };
 
@@ -29,7 +32,7 @@ export type Command =
   | { cmd: "import"; bytes: Uint8Array }
   | { cmd: "sim"; to: SimTarget }
   | { cmd: "offseason" }
-  /** One step of the offseason: the new league year, free agency, the next market round, the draft and camp, week 1. */
+  /** One step of the offseason: the new league year, free agency, the next market round, the draft, camp, week 1. */
   | { cmd: "step"; to: OffseasonStep }
   /** The staff settles the user's expiring deals. */
   | { cmd: "staffResign" }
@@ -44,6 +47,14 @@ export type Command =
   | { cmd: "tender"; id: string; level: TenderLevel }
   | { cmd: "capLab"; moves: LabMove[] }
   | { cmd: "setDepth"; pos: Pos; order: string[] }
+  /** The draft room: the class with the user's reads, the scouts, the draft while it is on. */
+  | { cmd: "draft"; pos?: Pos }
+  | { cmd: "scout"; id: string }
+  | { cmd: "proDay"; school: string }
+  | { cmd: "setBoard"; order: string[] }
+  | { cmd: "pick"; id: string }
+  /** Run the draft to the user's next pick, one pick, or the end. */
+  | { cmd: "simDraft"; until: DraftUntil }
   | { cmd: "home" }
   | { cmd: "roster"; team?: string }
   | { cmd: "league" };
@@ -72,6 +83,12 @@ export interface Results {
   tender: number;
   capLab: LabResult;
   setDepth: null;
+  draft: DraftView;
+  scout: null;
+  proDay: null;
+  setBoard: null;
+  pick: null;
+  simDraft: null;
   home: HomeView;
   roster: RosterView;
   league: LeagueView;

@@ -15,8 +15,11 @@ import type { PlayoffSeeds, Round } from "../season/playoffs";
 import type { PlayerLine, TeamStats } from "../sim/game";
 import type { DepthOrder, Units } from "../sim/team";
 import type { Offer, Personality } from "../negotiation";
+import type { ClassProspect, DraftClassData } from "../classes";
+import type { Scout } from "../scouting";
+import type { Pos } from "../types";
 
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 export type Difficulty = "rookie" | "pro" | "all-pro" | "legend";
 export type Phase = "regular" | "playoffs" | "offseason";
@@ -62,6 +65,8 @@ export interface LeagueTeam {
   rollover?: { season: number; amount: number };
   /** Post-June 1 designations used this league year. */
   june1Cuts?: { season: number; count: number };
+  /** The club's scouts (Phase 7 adds hiring and firing). */
+  scouts?: Scout[];
 }
 
 /** Where a draft pick went: a pick swap (offer-sheet compensation, later trades). */
@@ -104,7 +109,7 @@ export interface Signing {
   ufa: boolean;
 }
 
-export type OffseasonStage = "re-sign" | "free-agency" | "camp";
+export type OffseasonStage = "re-sign" | "free-agency" | "draft" | "camp";
 
 /** The new league year, from re-signing through camp. Null between the Super Bowl and the new league year. */
 export interface OffseasonState {
@@ -201,6 +206,61 @@ export interface LeagueState {
   pickMoves: PickMove[];
   /** The user's talks with players this league year: offers made, and who stopped listening. */
   talks?: Record<string, Talk>;
+  /** College prospects in the classes being scouted (the next two drafts). */
+  prospects: Record<string, Prospect>;
+  /** Real classes further out, held as the bundle gave them until they are close. */
+  futureClasses: DraftClassData[];
+  scouting: ScoutingState;
+  /** The draft in progress; null otherwise. */
+  draft: LiveDraft | null;
+  /** The last few drafts, newest last. */
+  drafts: DraftRecap[];
+}
+
+export interface Prospect extends ClassProspect {
+  /** The spring he is drafted. */
+  classOf: number;
+  /** The truth: nobody sees these, every club sees its scouts' read. */
+  ovr: number;
+  pot: number;
+  /** Where the draft media rank him: public, and not the truth. */
+  media: number;
+  /** From a real class (the bundle), not generated. */
+  real: boolean;
+}
+
+/** The user's scouting: points the scouts earn each week, and where they went. */
+export interface ScoutingState {
+  bank: number;
+  points: Record<string, number>;
+  /** The user's big board, best first; prospects left off follow the scouts' read. */
+  board: string[];
+  /** Schools whose pro day the user's scouts attended this spring. */
+  proDays: string[];
+  /** The spring the combine was last held: that class's numbers are public. */
+  combineHeld: number | null;
+}
+
+export interface DraftPick {
+  pick: number;
+  round: number;
+  team: string;
+  comp: boolean;
+  player: string | null;
+  /** Where the media had the player taken, to show a reach or a steal. */
+  media?: number;
+}
+
+export interface LiveDraft {
+  season: number;
+  picks: DraftPick[];
+  /** Index of the pick on the clock. */
+  at: number;
+}
+
+export interface DraftRecap {
+  season: number;
+  picks: Array<{ pick: number; round: number; team: string; player: string; name: string; pos: Pos; school: string; media: number }>;
 }
 
 export interface Talk {

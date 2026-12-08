@@ -85,7 +85,7 @@ export interface Read {
  * Deterministic per team, scout and prospect, so reopening the board does not
  * reroll it; more points always narrow the range.
  */
-export function scoutRead(truth: TrueRating, prospect: CollegeProspect, scout: Scout, points: number, teamSeed: number): Read {
+export function scoutRead(truth: TrueRating, prospect: Pick<CollegeProspect, "id" | "region">, scout: Scout, points: number, teamSeed: number): Read {
   const local = scout.region === prospect.region ? 1.5 : 1;
   const effort = points * local * (0.5 + scout.skill);
   const confidence = clamp(effort / (effort + 12), 0, 0.97);
