@@ -36,9 +36,12 @@ values (:'T', :'L',
   (select id from managers where league_id = :'L' and slot = 'BBB'),
   '{"give": [], "get": ["Their Star"]}'::jsonb, 'open');
 
-grant usage on schema public to authenticated;
-grant select, insert, delete on all tables in schema public to authenticated;
-grant update on trades to authenticated;
+-- No blanket grants here. scripts/test-db.sh gives anon and authenticated
+-- exactly what a Supabase project gives them before any migration runs, and
+-- the migrations take away from that, so what these checks run with is what
+-- production runs with. Only the test's own helpers are added.
+grant execute on function expect(text, anyelement, anyelement), refuses(text), signin(uuid)
+  to authenticated, anon;
 
 select set_config('test.uid', :'U1', false);
 set role authenticated;
@@ -58,8 +61,10 @@ select expect('nor mark the trade executed to fake it through',
   refuses(format('update trades set status = ''executed'' where id = %L', :'T'))
     like '%executed by accepting%', true);
 
+-- Since 0078 a browser session cannot call execute_trade at all; only
+-- accept_trade, which checks both sides, reaches it.
 select expect('so execute_trade still refuses',
-  refuses(format('select execute_trade(%L)', :'T')) like '%Both managers must accept%', true);
+  refuses(format('select execute_trade(%L)', :'T')) like '%permission denied for function execute_trade%', true);
 
 -- ----------------------------------------------------------------- ready ---
 -- A manager says they are ready, and says it only about themselves.
@@ -273,13 +278,13 @@ select expect('nor set the order of the board',
   refuses(format('select set_draft_pick_order(%L, 2027)', :'L'))
     like '%permission denied for function set_draft_pick_order%', true);
 
-select expect('nor invent a pick, even with insert granted',
+select expect('nor invent a pick',
   refuses(format(
     'insert into draft_pick_assets (league_id, season, round, origin_manager, manager_id) values (%L, 2027, 9, %L, %L)',
     :'L',
     (select id from managers where league_id = :'L' and slot = 'AAA'),
     (select id from managers where league_id = :'L' and slot = 'AAA')))
-    like '%row-level security%', true);
+    similar to '%(row-level security|permission denied)%', true);
 
 -- Update is never granted at all, so this is refused before RLS is consulted.
 select expect('nor take somebody else''s pick by hand',
@@ -292,10 +297,9 @@ select expect('and every pick is still held by the franchise it came from',
   (select bool_and(a.manager_id = a.origin_manager)
      from draft_pick_assets a where a.league_id = :'L'), true);
 
--- Delete is granted by the harness, so what refuses it here is the absence of
--- a delete policy: the rows are simply not visible to delete.
+-- Since 0078 delete is not granted either: no policy allows it.
 \o /dev/null
-delete from draft_pick_assets where league_id = :'L';
+select refuses(format('delete from draft_pick_assets where league_id = %L', :'L'));
 \o
 
 -- Two franchises, 24 rounds in the inaugural draft and 5 in the rookie draft.
@@ -342,8 +346,6 @@ select 'eeee0000-0000-0000-0000-000000000001', :'W',
        (select id from managers where league_id = :'W' and slot = 'BBB'),
        '{"give": ["Alpha Star"], "get": []}'::jsonb, 'open', true, false;
 
-grant select, insert, update, delete on all tables in schema public to authenticated;
-
 -- Bravo, the manager who received it.
 select set_config('test.uid', :'W2', false);
 set role authenticated;
@@ -374,7 +376,7 @@ select expect('and it is withdrawn, not declined',
 
 select expect('a withdrawn offer cannot be executed',
   refuses('select execute_trade(''eeee0000-0000-0000-0000-000000000001'')'),
-  'Both managers must accept first');
+  'permission denied for function execute_trade');
 
 select expect('and the player never moved',
   (select m.slot from roster_slots r join managers m on m.id = r.manager_id
@@ -468,7 +470,7 @@ select refuses(format(
 \o
 
 select expect('nobody releases a player early by deleting him off the wire',
-  on_waivers(:'L', 'Wire Star'), true);
+  (select count(*)::int from waiver_wire where league_id = :'L' and player_name = 'Wire Star'), 1);
 
 select expect('nor by bringing his clearing time forward',
   (select clears_at > now() from waiver_wire where player_name = 'Wire Star'), true);
@@ -476,10 +478,10 @@ select expect('nor by bringing his clearing time forward',
 select expect('nor parks a free agent on it to keep him from the league',
   refuses(format(
     'insert into waiver_wire (league_id, player_name, clears_at) values (%L, %L, now() + interval ''9 days'')',
-    :'L', 'Nobody Touched Him')) like '%row-level security%', true);
+    :'L', 'Nobody Touched Him')) similar to '%(row-level security|permission denied)%', true);
 
 select expect('so the player they tried to park is still free',
-  on_waivers(:'L', 'Nobody Touched Him'), false);
+  (select count(*)::int from waiver_wire where league_id = :'L' and player_name = 'Nobody Touched Him'), 0);
 
 \o /dev/null
 reset role;
@@ -529,7 +531,7 @@ select expect('marking your own read is allowed',
 select expect('a notice cannot be invented for somebody else',
   refuses(format(
     'insert into notices (league_id, manager_id, kind, body) select %L, id, ''draft'', ''Skip your pick'' from managers where league_id = %L and slot = ''BBB''',
-    :'L', :'L')) like '%row-level security%', true);
+    :'L', :'L')) similar to '%(row-level security|permission denied)%', true);
 
 -- Named rather than counted: the trade sections above trip the same trigger,
 -- so this manager's inbox is not a number this check can know.
@@ -886,7 +888,7 @@ set role authenticated;
 \echo '--- claim codes ---'
 
 select expect('a browser cannot read a claim code, not even for its own franchise',
-  (select count(*)::int from franchise_claims), 0);
+  refuses('select count(*) from franchise_claims') like '%permission denied%', true);
 
 select expect('nor plant one of its own',
   refuses(format(
@@ -899,4 +901,209 @@ select expect('nor ask how often an address has failed',
 
 \o /dev/null
 reset role;
+\o
+
+-- ------------------------------------------------------------ the public key ---
+-- The anon key is in every page. Until 0078 it could call almost every
+-- SECURITY DEFINER function: Supabase grants EXECUTE to anon and
+-- authenticated by name, so the `revoke ... from public` each migration made
+-- took nothing away. scripts/test-db.sh now gives the roles what Supabase
+-- gives them, so these checks see what production sees.
+
+\set K  'ffff7878-0000-0000-0000-000000000001'
+\set K1 'ffff7878-0000-0000-0000-0000000000a1'
+\set K2 'ffff7878-0000-0000-0000-0000000000a2'
+\set KX 'ffff7878-0000-0000-0000-000000000002'
+
+\o /dev/null
+reset role;
+insert into leagues (id, name, season, commissioner_slot, settings)
+values (:'K', 'Keys', 2026, 'AAA', '{"starters":{"QB":1},"bench":4}'::jsonb),
+       (:'KX', 'Elsewhere', 2026, 'AAA', '{"starters":{"QB":1},"bench":4}'::jsonb);
+insert into auth.users (id) values (:'K1'), (:'K2');
+insert into managers (league_id, slot, name, franchise, is_commissioner, auth_user_id, pin_hash) values
+  (:'K', 'AAA', 'A', 'Alpha', true,  :'K1', '$2a$10$notarealhashnotarealhashnotarealhashnotarealhashnot'),
+  (:'K', 'BBB', 'B', 'Bravo', false, :'K2', '$2a$10$notarealhashnotarealhashnotarealhashnotarealhashnot'),
+  (:'K', 'CCC', 'C', 'Charlie', false, null, null);
+\o
+
+\echo ''
+\echo '--- the public key ---'
+
+select expect('a manager''s session may call exactly the functions the app calls with it',
+  array(
+    select distinct p.proname::text from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+    order by 1),
+  array(select unnest(private.browser_rpcs()) order by 1));
+
+select expect('and every function on that list exists',
+  (select count(*)::int from unnest(private.browser_rpcs()) n
+    where not exists (select 1 from pg_proc p
+      where p.pronamespace = 'public'::regnamespace and p.proname = n)), 0);
+
+select expect('a signed-out caller may call only the three the row policies need',
+  array(
+    select distinct p.proname::text from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and has_function_privilege('anon', p.oid, 'EXECUTE')
+    order by 1),
+  array['current_league', 'current_manager', 'is_commissioner']);
+
+select expect('none of the league''s machinery is open to either key',
+  (select count(*)::int from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and p.proname in ('place_player', 'apply_trade', 'execute_trade', 'purge_league_season',
+        'grade_week', 'start_playoffs', 'advance_playoffs', 'award_draft_picks',
+        'set_draft_pick_order', 'notify_manager', 'enqueue_push', 'claim_notice_mail',
+        'claim_push', 'process_waivers', 'sync_player_health',
+        'sync_nfl_players', 'settle_scheduled_trades', 'snapshot_rosters', 'archive_season')
+      and (has_function_privilege('anon', p.oid, 'EXECUTE')
+        or has_function_privilege('authenticated', p.oid, 'EXECUTE'))), 0);
+
+\o /dev/null
+create function test_made_after_the_lockdown() returns int language sql security definer as $$ select 1 $$;
+\o
+
+select expect('a function added later starts closed to the anon key',
+  has_function_privilege('anon', 'test_made_after_the_lockdown()', 'EXECUTE'), false);
+
+select expect('and to a manager''s session',
+  has_function_privilege('authenticated', 'test_made_after_the_lockdown()', 'EXECUTE'), false);
+
+select expect('but not to the service key',
+  has_function_privilege('service_role', 'test_made_after_the_lockdown()', 'EXECUTE'), true);
+
+\o /dev/null
+drop function test_made_after_the_lockdown();
+select set_config('test.uid', '', false);
+set role anon;
+\o
+
+select expect('signed out, nobody wipes a season',
+  refuses(format('select purge_league_season(%L)', :'K')) like '%permission denied for function%', true);
+
+select expect('nor forces a trade',
+  refuses('select apply_trade(gen_random_uuid(), gen_random_uuid())') like '%permission denied for function%', true);
+
+select expect('nor runs the waivers',
+  refuses(format('select process_waivers(%L)', :'K')) like '%permission denied for function%', true);
+
+select expect('nor grades a week',
+  refuses(format('select grade_week(%L, 1)', :'K')) like '%permission denied for function%', true);
+
+select expect('a signed-out read of a table comes back empty, not broken',
+  (select count(*)::int from managers) + (select count(*)::int from leagues), 0);
+
+select expect('and writes nothing at all',
+  refuses(format('insert into messages (league_id, manager_id, body) values (%L, gen_random_uuid(), %L)', :'K', 'hi'))
+    like '%permission denied%', true);
+
+\o /dev/null
+reset role;
+select set_config('test.uid', :'K2', false);
+set role authenticated;
+\o
+
+select expect('a manager cannot run the waivers either',
+  refuses(format('select process_waivers(%L)', :'K')) like '%permission denied for function%', true);
+
+select expect('nor wipe the injury report',
+  refuses('select sync_player_health(array[]::text[], array[]::text[], array[]::text[])')
+    like '%permission denied for function%', true);
+
+select expect('but still calls what the app calls for them',
+  refuses(format('select read_notices(%L)', :'K')), null::text);
+
+select expect('and is still recognised by the row policies',
+  (select count(*)::int from managers where league_id = :'K'), 3);
+
+select expect('a commissioner''s function still refuses a manager on its own terms',
+  refuses(format('select set_dues_paid(id, true) from managers where league_id = %L and slot = %L', :'K', 'CCC'))
+    like '%permission denied for function%', false);
+
+-- ------------------------------------------------------------- PIN hashes ---
+
+select expect('no manager reads a PIN hash, not even their own',
+  refuses('select pin_hash from managers') like '%permission denied%', true);
+
+select expect('they read whether a franchise is claimed instead',
+  (select array_agg(claimed order by slot) from managers where league_id = :'K'),
+  array[true, true, false]);
+
+select expect('every other column of managers stays readable, new ones included',
+  (select count(*)::int from pg_attribute
+    where attrelid = 'public.managers'::regclass and attnum > 0 and not attisdropped
+      and attname <> 'pin_hash'
+      and not has_column_privilege('authenticated', 'public.managers', attname, 'SELECT')), 0);
+
+select expect('and the signed-out key cannot read a PIN hash either',
+  has_column_privilege('anon', 'public.managers', 'pin_hash', 'SELECT'), false);
+
+-- ---------------------------------------------------------- waiver claims ---
+
+select expect('a manager places a claim',
+  refuses(format(
+    'insert into waiver_claims (league_id, manager_id, add_player) select %L, id, %L from managers where league_id = %L and slot = %L',
+    :'K', 'Claimed Man', :'K', 'BBB')), null::text);
+
+select expect('and it waits, whatever the insert said',
+  (select status from waiver_claims where add_player = 'Claimed Man'), 'pending');
+
+select expect('a claim cannot be placed already won',
+  refuses(format(
+    'insert into waiver_claims (league_id, manager_id, add_player, status) select %L, id, %L, %L from managers where league_id = %L and slot = %L',
+    :'K', 'Won Man', 'won', :'K', 'BBB')) like '%permission denied%', true);
+
+select expect('nor in another league',
+  refuses(format(
+    'insert into waiver_claims (league_id, manager_id, add_player) select %L, id, %L from managers where league_id = %L and slot = %L',
+    :'KX', 'Far Man', :'K', 'BBB')) like '%your own league%', true);
+
+select expect('nor marked won by hand',
+  refuses('update waiver_claims set status = ''won'' where add_player = ''Claimed Man''')
+    like '%only be withdrawn%', true);
+
+select expect('nor settled early by moving its clock',
+  refuses('update waiver_claims set settles_at = now() - interval ''1 day'' where add_player = ''Claimed Man''')
+    like '%permission denied%', true);
+
+select expect('nor erased',
+  refuses('delete from waiver_claims where add_player = ''Claimed Man''') like '%permission denied%', true);
+
+select expect('but a pending claim can be withdrawn',
+  refuses('update waiver_claims set status = ''cancelled'', settled_at = now() where add_player = ''Claimed Man'''),
+  null::text);
+
+select expect('and stays withdrawn',
+  refuses('update waiver_claims set status = ''pending'' where add_player = ''Claimed Man''')
+    like '%only be withdrawn%', true);
+
+\o /dev/null
+reset role;
+\o
+
+select expect('the waiver run still settles claims',
+  refuses(format('update waiver_claims set status = %L where add_player = %L', 'lost', 'Claimed Man')), null::text);
+
+-- --------------------------------------------------------- frequent jobs ---
+
+select expect('a frequent job fails, and says so, when its secret is missing',
+  refuses('select private.call_cron_route(''/api/cron/scores'', ''*/5 * * * *'')') like '%pylon_cron_secret%', true);
+
+\o /dev/null
+insert into vault.decrypted_secrets (name, decrypted_secret) values ('pylon_cron_secret', 'shh');
+\o
+
+select expect('and calls the app with it once it is there',
+  refuses('select private.call_cron_route(''/api/cron/scores'', ''*/5 * * * *'')'), null::text);
+
+select expect('carrying the secret as a bearer token',
+  (select headers ->> 'Authorization' from net.calls where url = 'https://www.pylonn.app/api/cron/scores'),
+  'Bearer shh');
+
+\o /dev/null
+delete from vault.decrypted_secrets;
+delete from net.calls;
 \o

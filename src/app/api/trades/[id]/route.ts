@@ -7,7 +7,7 @@ const NOT_CONFIGURED = Response.json(
   { status: 503 },
 );
 
-type Action = "accept" | "decline" | "counter" | "rescind" | "force";
+type Action = "accept" | "decline" | "counter" | "rescind";
 
 function names(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -23,10 +23,9 @@ function ids(value: unknown): string[] {
 }
 
 /**
- * Respond to a trade. Accepting when the other side has already accepted no
- * longer executes it: it opens a vote of the rest of the league, which is
- * where the deal actually settles. The commissioner may force one through
- * from here, which is a separate action because it is a separate power.
+ * Respond to a trade. Accepting when the other side has already accepted is
+ * the deal: it goes through there and then, or — if somebody in it has
+ * already played this week — when the week turns over.
  */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   if (!isConfigured()) return NOT_CONFIGURED;
@@ -61,17 +60,8 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   const action = body.action as Action;
-  if (
-    action !== "accept" &&
-    action !== "decline" &&
-    action !== "counter" &&
-    action !== "rescind" &&
-    action !== "force"
-  ) {
-    return Response.json(
-      { error: "action must be accept, decline, counter, rescind or force" },
-      { status: 400 },
-    );
+  if (action !== "accept" && action !== "decline" && action !== "counter" && action !== "rescind") {
+    return Response.json({ error: "action must be accept, decline, counter or rescind" }, { status: 400 });
   }
 
   const { data: trade } = await db
@@ -85,21 +75,6 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   const isFrom = trade.from_manager === me.id;
   const isTo = trade.to_manager === me.id;
 
-  if (action === "force") {
-    // The commissioner putting a deal through over the league's vote, or
-    // without waiting for one. Deliberately above the "not your trade" guard,
-    // because the whole point of it is that the trade is somebody else's — and
-    // the database refuses a commissioner forcing one they are in, which is
-    // the exact thing the vote exists to prevent. It decides who may; this
-    // only decides whether to ask.
-    const { data: forced, error } = await db.rpc("force_trade", { p_trade_id: id });
-    if (error) {
-      console.error("[trades] force failed", error);
-      return Response.json({ error: error.message }, { status: 403 });
-    }
-    return Response.json({ ok: true, status: "executed", executed: true, result: forced });
-  }
-
   if (!isFrom && !isTo) return Response.json({ error: "Not your trade" }, { status: 403 });
 
   if (trade.status === "executed") {
@@ -110,6 +85,11 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
   if (trade.status === "rescinded") {
     return Response.json({ error: "This offer was withdrawn" }, { status: 409 });
+  }
+  // Agreed and waiting for the week to turn. Both sides said yes, so it is a
+  // done deal — neither can decline or rewrite it on the way.
+  if (trade.status === "scheduled") {
+    return Response.json({ error: "This trade is agreed and goes through when the week turns over" }, { status: 409 });
   }
 
   const thread = Array.isArray(trade.thread) ? trade.thread : [];
@@ -209,38 +189,26 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return Response.json({ ok: true, status: "countered" });
   }
 
-  // accept
-  const { error: acceptError } = await db
-    .from("trades")
-    .update({
-      ...(isFrom ? { from_accepted: true } : { to_accepted: true }),
-      status: "agreed",
-      thread: note(message || "Accepted."),
-    })
-    .eq("id", id);
+  // accept — one step in the database, so it is all or nothing. Recording a
+  // yes and then failing to apply the deal would leave a trade both sides
+  // agreed to that never happens; accept_trade rolls the yes back with it and
+  // says why. It also locks the row, so two managers pressing accept in the
+  // same second put the deal through once.
+  const { data: accepted, error: acceptError } = await db.rpc("accept_trade", {
+    p_trade_id: id,
+    p_note: message || null,
+  });
 
   if (acceptError) {
     console.error("[trades] accept failed", acceptError);
-    return Response.json({ error: "Could not record your acceptance" }, { status: 500 });
+    return Response.json({ error: acceptError.message, executed: false }, { status: 409 });
   }
 
-  const bothAccepted = isFrom ? trade.to_accepted : trade.from_accepted;
-  if (!bothAccepted) {
-    return Response.json({ ok: true, status: "agreed", executed: false });
-  }
-
-  // Both sides are agreed, so the deal goes to the league rather than through.
-  // Four vetoes kills it, four approvals sends it early, and silence sends it
-  // once the window closes — which is the half that matters, because a league
-  // where nobody votes must not be a league where nothing trades.
-  const { data: opened, error: voteError } = await db.rpc("open_trade_vote", { p_trade_id: id });
-
-  if (voteError) {
-    // The acceptance stands either way; the message says what blocked the vote.
-    console.error("[trades] opening the vote failed", voteError);
-    return Response.json({ error: voteError.message, executed: false }, { status: 409 });
-  }
-
-  const closesAt = (opened as { closesAt?: string } | null)?.closesAt ?? null;
-  return Response.json({ ok: true, status: "voting", executed: false, closesAt });
+  const result = (accepted ?? {}) as { status?: string; effectiveWeek?: number };
+  return Response.json({
+    ok: true,
+    status: result.status ?? "agreed",
+    executed: result.status === "executed",
+    effectiveWeek: result.effectiveWeek ?? null,
+  });
 }

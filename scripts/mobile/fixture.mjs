@@ -616,25 +616,6 @@ export function routes(page, over = {}) {
         get: ["Brock Bowers", "Tank Bigsby", "Trey McBride"], give: [],
         getPicks: 0, givePicks: 2 },
     ],
-    // Two other managers' deals, out for a vote this one has not cast. The
-    // longest franchise names in the league again, on both halves of the same
-    // card, because a ballot names two teams where an offer names one.
-    ballots: [
-      { id: "b1", from: "Kim's Very Long Franchise Name", to: "Gold Coast Gladiators",
-        fromGives: ["Jahmyr Gibbs"], toGives: ["Brock Bowers", "Tank Bigsby"],
-        fromGivesPicks: 2, toGivesPicks: 1,
-        vetoes: 3, approvals: 1, bar: 4,
-        // Half past the hour, so the card's rounding has an unambiguous
-        // answer and the check is not racing the page's own render.
-        closesAt: new Date(Date.now() + 14.5 * 3_600_000).toISOString() },
-      // One side sending nothing at all: the shape a league actually vetoes,
-      // and the one that reads as a broken card if an empty half goes blank.
-      { id: "b2", from: "Rust Belt Rhinos", to: "Bayou Bengals",
-        fromGives: [], toGives: ["Rome Odunze"],
-        fromGivesPicks: 0, toGivesPicks: 0,
-        vetoes: 0, approvals: 0, bar: 4,
-        closesAt: new Date(Date.now() + 40 * 60_000).toISOString() },
-    ],
     leaders: ["QB", "RB", "WR", "TE", "K", "D/ST"].map((position) => ({
       position,
       player: { name: "Marvin Harrison Jr.", team: "ARI", points: 88.4,
@@ -1191,26 +1172,13 @@ export function routes(page, over = {}) {
   });
 
   page.route("**/api/trades", json({
-    // The commissioner, so the league's own deals offer Force as well as a vote.
-    me: { ...ME, is_commissioner: true }, managers: MANAGERS, block: [], picks: [], inauguralSeason: 2026,
-    // Two other franchises' deals: one out for the league's vote that this
-    // manager has not voted on, and one agreed and waiting on approval.
-    league: [
-      { id: "l1", from_manager: "m4", to_manager: "m9",
-        offer: { give: ["Brock Bowers"], get: ["Puka Nacua"], givePicks: [], getPicks: [] },
-        status: "voting", created_at: ago(300), vetoes: 1, approvals: 2, voteBar: 4,
-        closesAt: new Date(Date.now() + 14 * 3_600_000).toISOString(), myVote: null },
-      { id: "l2", from_manager: "m2", to_manager: "m5",
-        offer: { give: ["Rome Odunze"], get: ["Tank Bigsby"], givePicks: [], getPicks: [] },
-        status: "agreed", created_at: ago(90), vetoes: 0, approvals: 0, voteBar: 4,
-        closesAt: null, myVote: null },
-    ],
+    me: ME, managers: MANAGERS, block: [], picks: [], inauguralSeason: 2026,
     trades: [
       { id: "t1", from_manager: "m0", to_manager: "m3",
         offer: { give: ["Bijan Robinson"], get: ["Marvin Harrison Jr."], givePicks: [], getPicks: [] },
         status: "open", from_accepted: true, to_accepted: false, thread: [],
         created_at: ago(60), incoming: false, awaitingMe: false, canRescind: true,
-        vetoes: 0, approvals: 0, voteBar: 4, closesAt: null },
+        effectiveWeek: null },
       // One coming the other way and waiting on an answer, which is the only
       // state a Counter button appears in. Two players out and one in, so a
       // counter loading it into the builder is visibly the deal and not a
@@ -1219,7 +1187,14 @@ export function routes(page, over = {}) {
         offer: { give: ["Trey McBride"], get: ["Ja'Marr Chase", "Tank Bigsby"], givePicks: [], getPicks: [] },
         status: "open", from_accepted: true, to_accepted: false, thread: [],
         created_at: ago(20), incoming: true, awaitingMe: true, canRescind: false,
-        vetoes: 0, approvals: 0, voteBar: 4, closesAt: null },
+        effectiveWeek: null },
+      // Agreed on a Sunday with a man who had already played, so it waits for
+      // the week to turn: no buttons, and it says which week it lands.
+      { id: "t3", from_manager: "m0", to_manager: "m5",
+        offer: { give: ["Rome Odunze"], get: ["Brock Bowers"], givePicks: [], getPicks: [] },
+        status: "scheduled", from_accepted: true, to_accepted: true, thread: [],
+        created_at: ago(200), incoming: false, awaitingMe: false, canRescind: false,
+        effectiveWeek: 4 },
     ],
   }));
   // The chat, with state, so the room can actually be talked in: a route that
