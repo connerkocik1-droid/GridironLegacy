@@ -70,10 +70,11 @@ export function bestLineup(
   league: LeagueShape | null,
   scores: Map<string, Score>,
   basis: "points" | "projection" = "projection",
+  averages?: Averages,
 ): { slot: string; entry: SideEntry | null }[] {
   const format = scoringOf(league);
   const value = (name: string) =>
-    basis === "points" ? (scores.get(name)?.points ?? 0) : pointsFor(name, scores, format);
+    basis === "points" ? (scores.get(name)?.points ?? 0) : pointsFor(name, scores, format, averages);
 
   const ranked = [...roster].sort((a, b) => value(b) - value(a) || a.localeCompare(b));
   const used = new Set<string>();
@@ -89,7 +90,7 @@ export function bestLineup(
 
     if (!pick) return { slot, entry: null };
     used.add(pick);
-    return { slot, entry: entryFor(pick, scores, basis, format) };
+    return { slot, entry: entryFor(pick, scores, basis, format, averages) };
   });
 }
 
@@ -102,8 +103,19 @@ function positionOf(name: string, scores: Map<string, Score>): string {
   return player(name)?.p ?? scores.get(name)?.line?.position ?? "";
 }
 
-function pointsFor(name: string, scores: Map<string, Score>, format: ScoringFormat): number {
-  return scores.get(name)?.points ?? proj(name, format);
+/**
+ * What a player is expected to score before he has played: his average over
+ * his last five starts (recent-form.ts) when the caller has them, and his
+ * season projection for a man with none yet.
+ */
+export type Averages = Map<string, number>;
+
+function expected(name: string, format: ScoringFormat, averages?: Averages): number {
+  return averages?.get(name) ?? proj(name, format);
+}
+
+function pointsFor(name: string, scores: Map<string, Score>, format: ScoringFormat, averages?: Averages): number {
+  return scores.get(name)?.points ?? expected(name, format, averages);
 }
 
 function entryFor(
@@ -111,6 +123,7 @@ function entryFor(
   scores: Map<string, Score>,
   basis: "points" | "projection",
   format: ScoringFormat,
+  averages?: Averages,
 ): SideEntry {
   const p = player(name);
   const score = scores.get(name);
@@ -131,8 +144,8 @@ function entryFor(
     // Nought rather than a projection once the week is live: a total that
     // quietly includes points nobody has scored is a total that goes down as
     // the afternoon goes on, which is the one thing a live score must never do.
-    points: score?.points ?? (basis === "points" ? 0 : proj(name, format)),
-    projected: proj(name, format),
+    points: score?.points ?? (basis === "points" ? 0 : expected(name, format, averages)),
+    projected: expected(name, format, averages),
     live: score != null,
     statLine: line || score?.statLine || "",
   };
@@ -205,12 +218,13 @@ export function pairLineups(
   scores: Map<string, Score>,
   basis: "points" | "projection" = "projection",
   frozen?: { home: unknown; away: unknown } | null,
+  averages?: Averages,
 ): MatchupRow[] {
   const names = (side: RosterSlot[]) => side.map((r) => r.player_name);
   const side = (roster: RosterSlot[], snapshot: unknown) =>
     snapshot != null && Array.isArray(snapshot) && snapshot.length
       ? frozenLineup(snapshot, league, scores)
-      : bestLineup(names(roster), league, scores, basis);
+      : bestLineup(names(roster), league, scores, basis, averages);
 
   const homeLineup = side(home, frozen?.home);
   const awayLineup = side(away, frozen?.away);
