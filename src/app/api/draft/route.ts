@@ -117,12 +117,12 @@ export async function GET() {
     .eq("league_id", me.league_id)
     .order("overall");
 
-  // pin_hash is read and never sent: it is the only thing that says whether a
-  // franchise has an owner, and the lottery wants to put a first name beside
-  // the ones that do.
+  // claimed says whether a franchise has an owner, and the lottery wants to
+  // put a first name beside the ones that do. It is worked out from pin_hash
+  // in the database (0078), so the hash itself never reaches this session.
   const { data: managers } = await db
     .from("managers")
-    .select("id, slot, franchise, name, pin_hash, ready, autodraft")
+    .select("id, slot, franchise, name, claimed, ready, autodraft")
     .eq("league_id", me.league_id);
 
   // Who holds whom, not just who is gone: the autopick fallback is measured
@@ -210,7 +210,7 @@ export async function GET() {
       // Null for a franchise nobody has claimed. "Open" is a placeholder, not
       // somebody's name, and the draft room should not put it beside a crest
       // as though it were.
-      name: m.pin_hash ? m.name : null,
+      name: m.claimed ? m.name : null,
       ready: m.ready,
       autodraft: m.autodraft,
     })),

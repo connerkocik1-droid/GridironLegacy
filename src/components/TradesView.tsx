@@ -33,30 +33,15 @@ interface Trade {
   from_manager: string;
   to_manager: string;
   offer: { give: string[]; get: string[]; givePicks?: string[]; getPicks?: string[] };
-  status: "open" | "countered" | "agreed" | "voting" | "executed" | "declined" | "rescinded";
+  status: "open" | "countered" | "agreed" | "scheduled" | "executed" | "declined" | "rescinded";
   created_at: string;
   incoming: boolean;
   awaitingMe: boolean;
   canRescind: boolean;
-  vetoes: number;
-  approvals: number;
-  voteBar: number;
-  closesAt: string | null;
-}
-
-/** A deal between two other managers that the league has a say on. */
-interface LeagueTrade {
-  id: string;
-  from_manager: string;
-  to_manager: string;
-  offer: Trade["offer"];
-  status: "voting" | "agreed";
-  created_at: string;
-  vetoes: number;
-  approvals: number;
-  voteBar: number;
-  closesAt: string | null;
-  myVote: "veto" | "approve" | null;
+  from_accepted: boolean;
+  to_accepted: boolean;
+  /** Agreed, and goes through when this week is graded: somebody in it has played. */
+  effectiveWeek: number | null;
 }
 
 interface Desk {
@@ -65,12 +50,11 @@ interface Desk {
   managers: Manager[];
   picks: Pick[];
   trades: Trade[];
-  league?: LeagueTrade[];
 }
 
 const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
 const ordinal = (n: number) => ORD[n] ?? `${n}th`;
-const LIVE: Trade["status"][] = ["open", "countered", "agreed", "voting"];
+const LIVE: Trade["status"][] = ["open", "countered", "agreed", "scheduled"];
 
 async function fetchRoster(managerId: string): Promise<string[]> {
   try {
@@ -81,15 +65,6 @@ async function fetchRoster(managerId: string): Promise<string[]> {
   } catch {
     return [];
   }
-}
-
-/** "closes in 14h", for a deal out for the league's vote. */
-function closes(iso: string | null) {
-  if (!iso) return "";
-  const h = (Date.parse(iso) - Date.now()) / 3_600_000;
-  if (!Number.isFinite(h)) return "";
-  if (h <= 0) return "closing now";
-  return h >= 24 ? `closes in ${Math.round(h / 24)}d` : h >= 1 ? `closes in ${Math.floor(h)}h` : "closes within the hour";
 }
 
 function ago(iso: string) {
@@ -135,7 +110,7 @@ function Desk_() {
 
   const [desk, setDesk] = useState<Desk | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ tag: string; text: string } | null>(null);
   const [partner, setPartner] = useState("");
   const [give, setGive] = useState<string[]>([]);
   const [want, setWant] = useState<string[]>([]);
@@ -144,9 +119,8 @@ function Desk_() {
   const [myRoster, setMyRoster] = useState<string[]>([]);
   const [theirRoster, setTheirRoster] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  // What the last move on a trade did, shown beside that trade.
-  const [said, setSaid] = useState<{ id: string; text: string } | null>(null);
-  // Forcing a trade cannot be undone, so it takes two presses.
+  // Accepting the second half of a deal completes it there and then, and a
+  // completed trade cannot be undone, so it takes two presses.
   const [armed, setArmed] = useState<string | null>(null);
   const [countering, setCountering] = useState<{ id: string; franchise: string } | null>(null);
   const [totals, setTotals] = useState<Record<string, { total: number; games: number }>>({});
@@ -333,7 +307,7 @@ function Desk_() {
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setError(body.error ?? (countering ? "Counter was not sent." : "Offer was not sent."));
       else {
-        setNotice(countering ? `Counter sent to ${countering.franchise}.` : `Offer sent to ${who}.`);
+        setNotice({ tag: "SENT", text: countering ? `Counter sent to ${countering.franchise}.` : `Offer sent to ${who}.` });
         clearBuilder();
         setError(null);
         await load();
@@ -343,8 +317,9 @@ function Desk_() {
     }
   }
 
-  async function respond(t: { id: string }, action: "accept" | "decline" | "rescind" | "force") {
+  async function respond(t: Trade, action: "accept" | "decline" | "rescind") {
     setBusy(true);
+    setNotice(null);
     try {
       const res = await fetch(`/api/trades/${t.id}`, {
         method: "PATCH",
@@ -352,27 +327,17 @@ function Desk_() {
         body: JSON.stringify({ action }),
       });
       const body = await res.json().catch(() => ({}));
-      const text = res.ok ? null : (body.error ?? "That did not go through.");
-      setError(text);
-      // Said beside the trade too: the page's own note is a screen away.
-      setSaid(text ? { id: t.id, text } : action === "force" ? { id: t.id, text: "Forced through. The trade is done." } : null);
+      setError(res.ok ? null : (body.error ?? "That did not go through."));
+      if (res.ok && action === "accept") {
+        const them = franchiseOf(t.incoming ? t.from_manager : t.to_manager) || "them";
+        if (body.status === "executed") setNotice({ tag: "DONE", text: `Trade with ${them} complete.` });
+        else if (body.status === "scheduled")
+          setNotice({
+            tag: "AGREED",
+            text: `Trade with ${them} agreed. Someone in it has already played this week, so it goes through when week ${body.effectiveWeek ?? "next"} starts.`,
+          });
+      }
       setArmed(null);
-      await load();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function vote(t: LeagueTrade, how: "veto" | "approve") {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/trades/${t.id}/vote`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ vote: how }),
-      });
-      const body = await res.json().catch(() => ({}));
-      setSaid({ id: t.id, text: res.ok ? (how === "veto" ? "You voted to veto." : "You voted to approve.") : (body.error ?? "Your vote did not go through.") });
       await load();
     } finally {
       setBusy(false);
@@ -449,32 +414,34 @@ function Desk_() {
       const gv = getNames.reduce((s, n) => s + worth(n), 0) + getPickIds.reduce((s, id) => s + pickWorth(id), 0);
       const sv = giveNames.reduce((s, n) => s + worth(n), 0) + givePickIds.reduce((s, id) => s + pickWorth(id), 0);
       const d = gv - sv;
-      const open = t.awaitingMe && LIVE.includes(t.status) && t.status !== "voting";
+      const open = t.awaitingMe && t.status !== "scheduled";
+      // Whether accepting is the second yes, which completes the deal.
+      const completes = open && (t.incoming ? t.from_accepted : t.to_accepted);
+      const confirming = completes && armed === t.id;
+      const accept = {
+        label: confirming ? "CONFIRM TRADE" : "ACCEPT",
+        onClick: completes && !confirming ? () => setArmed(t.id) : () => void respond(t, "accept"),
+      };
       const actions = open
         ? // Counter and decline are spelled out once the offer is opened.
-          [{ label: "ACCEPT", disabled: busy, onClick: () => void respond(t, "accept") }]
+          [{ ...accept, on: confirming, disabled: busy }]
         : t.canRescind
           ? [{ label: "WITHDRAW", tone: "quiet" as const, disabled: busy, onClick: () => void respond(t, "rescind") }]
           : [];
       const status =
-        t.status === "voting"
-          ? `with the league · ${t.vetoes}/${t.voteBar} veto · ${t.approvals}/${t.voteBar} approve`
-          : t.status === "agreed"
-            ? "agreed · waiting on approval"
-            : t.awaitingMe
-              ? "waiting on you"
-              : "waiting on them";
+        t.status === "scheduled"
+          ? `agreed · goes through week ${t.effectiveWeek ?? "next"}`
+          : t.awaitingMe
+            ? "waiting on you"
+            : "waiting on them";
 
       // Opened, the whole deal: every player and pick with what each is
       // worth, the totals and the verdict, where it stands, and the same
       // moves as the row's buttons spelled out in words.
       const when = new Date(t.created_at).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-      const closes = t.closesAt
-        ? new Date(t.closesAt).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" })
-        : null;
       const moves = open
         ? [
-            { label: "ACCEPT", onClick: () => void respond(t, "accept") },
+            { ...accept, tone: confirming ? ("warn" as const) : undefined },
             { label: "COUNTER", tone: "quiet" as const, onClick: () => startCounter(t) },
             { label: "DECLINE", tone: "danger" as const, onClick: () => void respond(t, "decline") },
           ]
@@ -486,10 +453,10 @@ function Desk_() {
           <div style={{ fontSize: 11, lineHeight: 1.5, color: "var(--ap-n300)", marginTop: 10 }}>{verdict(d, true, them)}</div>
           <div style={{ fontSize: 10, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 6 }}>
             {t.incoming ? `Sent to you by ${them}` : `You sent this to ${them}`} · {when}
-            {t.status === "voting"
-              ? ` · League vote: ${t.vetoes} of ${t.voteBar} vetoes, ${t.approvals} of ${t.voteBar} approvals${closes ? ` · closes ${closes}` : ""}`
-              : t.status === "agreed"
-                ? " · Both sides agreed; waiting on approval"
+            {t.status === "scheduled"
+              ? ` · Both sides agreed. Someone in it has already played this week, so it goes through when week ${t.effectiveWeek ?? "next"} starts.`
+              : armed === t.id
+                ? " · Accepting completes the trade. It cannot be undone."
                 : ""}
           </div>
           {moves.length ? (
@@ -524,73 +491,6 @@ function Desk_() {
         extra,
       };
     });
-
-  const leagueRows: RowSpec[] = (desk.league ?? []).map((t) => {
-    const from = franchiseOf(t.from_manager) || "One side";
-    const to = franchiseOf(t.to_manager) || "the other";
-    const fromGives = t.offer.give ?? [];
-    const toGives = t.offer.get ?? [];
-    const fromPicks = t.offer.givePicks ?? [];
-    const toPicks = t.offer.getPicks ?? [];
-    const fv = fromGives.reduce((s, n) => s + worth(n), 0) + fromPicks.reduce((s, id) => s + pickWorth(id), 0);
-    const tv = toGives.reduce((s, n) => s + worth(n), 0) + toPicks.reduce((s, id) => s + pickWorth(id), 0);
-    const voting = t.status === "voting";
-    const status = voting
-      ? [`${t.vetoes}/${t.voteBar} veto`, `${t.approvals}/${t.voteBar} approve`, closes(t.closesAt)].filter(Boolean).join(" · ")
-      : "agreed · waiting on approval";
-    const canVote = voting && !t.myVote;
-    const moves: { label: string; tone?: "danger" | "warn" | "quiet"; onClick: () => void }[] = [];
-    if (canVote) {
-      moves.push({ label: "APPROVE", onClick: () => void vote(t, "approve") });
-      moves.push({ label: "VETO", tone: "danger", onClick: () => void vote(t, "veto") });
-    }
-    if (desk.me.is_commissioner) {
-      moves.push(
-        armed === t.id
-          ? { label: "CONFIRM FORCE", tone: "warn", onClick: () => void respond(t, "force") }
-          : { label: "FORCE THROUGH", tone: "quiet", onClick: () => setArmed(t.id) },
-      );
-    }
-    return {
-      key: `league:${t.id}`,
-      logo: <TeamCrest franchise={from} logo={logos[t.from_manager] ?? null} size={26} shape="box" />,
-      title: `${from} ⇄ ${to}`,
-      tags: t.myVote ? [{ label: t.myVote === "veto" ? "YOU VETOED" : "YOU APPROVED", tone: "flat" as const }] : canVote ? [{ label: "YOUR VOTE", tone: "warn" as const }] : [],
-      sub: status,
-      extra: (
-        <div style={{ padding: "0 12px 12px 46px" }} data-league-trade>
-          {side(`${from.toUpperCase()} SENDS`, fromGives, fromPicks, fv)}
-          {side(`${to.toUpperCase()} SENDS`, toGives, toPicks, tv)}
-          <div style={{ fontSize: 10, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 8 }}>
-            {voting
-              ? `Out for the league's vote: ${t.voteBar} vetoes stop it, and it goes through when the window closes without them.`
-              : "Both sides have agreed; it is waiting on approval."}
-            {armed === t.id ? " Forcing it through skips the vote and cannot be undone." : ""}
-          </div>
-          {said?.id === t.id ? <div role="status" style={{ fontSize: 11, color: "var(--ap-n300)", marginTop: 8 }}>{said.text}</div> : null}
-          {moves.length ? (
-            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-              {moves.map((m) => (
-                <button
-                  key={m.label}
-                  type="button"
-                  className="gl-press"
-                  disabled={busy}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    m.onClick();
-                  }}
-                  style={optStyle(m.tone)}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ),
-    };
-  });
 
   const pick = (key: "send" | "get") => (name: string): RowSpec => {
     const list = key === "send" ? give : want;
@@ -643,7 +543,7 @@ function Desk_() {
           </button>
         </Note>
       ) : null}
-      {notice ? <Note tag="SENT">{notice}</Note> : null}
+      {notice ? <Note tag={notice.tag}>{notice.text}</Note> : null}
       {error ? <Note tag="ERROR" tone="warn">{error}</Note> : null}
 
       <div style={{ ...heroPanel, padding: "10px 12px", marginBottom: 8 }}>
@@ -694,13 +594,6 @@ function Desk_() {
         </button>
       </div>
 
-      {leagueRows.length ? (
-        <RowGroup
-          label="LEAGUE VOTES"
-          note={`${leagueRows.length} open · tap one for the details`}
-          rows={leagueRows}
-        />
-      ) : null}
       <RowGroup
         label="CURRENT OFFERS"
         note={offers.length ? `${offers.length} open · tap one for the details` : "0 open"}

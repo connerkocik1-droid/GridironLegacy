@@ -60,6 +60,7 @@ create schema if not exists auth;
 create table auth.users (id uuid primary key default gen_random_uuid());
 create role authenticated;
 create role anon;
+create role service_role bypassrls;
 
 -- The tests set test.uid to choose who is signed in.
 create or replace function auth.uid() returns uuid language sql stable as $$
@@ -73,6 +74,28 @@ grant usage on schema auth to authenticated, anon;
 grant execute on function auth.uid() to authenticated, anon;
 
 create publication supabase_realtime;
+
+-- What a Supabase project grants before any migration runs. Every table,
+-- function and sequence created in public is granted to anon, authenticated
+-- and service_role by name, not only through PUBLIC. Without this the tests
+-- run against a database stricter than the real one: until 0078, every
+-- `revoke all on function f from public` passed here and closed nothing in
+-- production, because the named grants were still there.
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+-- Vault and pg_net, as far as private.call_cron_route needs them.
+create schema vault;
+create table vault.decrypted_secrets (name text primary key, decrypted_secret text);
+create schema net;
+create table net.calls (url text, headers jsonb);
+create function net.http_get(url text, headers jsonb, timeout_milliseconds int)
+returns bigint language sql as $$
+  insert into net.calls values (url, headers);
+  select 1::bigint;
+$$;
 SQL
 
 for migration in "$ROOT"/supabase/migrations/*.sql; do
@@ -109,6 +132,10 @@ begin
   end if;
 end
 $roles$;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('test.uid', true), '')::uuid;
 $$;
