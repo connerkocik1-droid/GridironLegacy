@@ -9,7 +9,7 @@ interface ManagerRow {
   name: string;
   franchise: string;
   is_commissioner: boolean;
-  pin_hash: string | null;
+  claimed: boolean | null;
   division: string | null;
 }
 import { isConfigured, serverClient } from "@/lib/supabase";
@@ -46,7 +46,7 @@ export async function GET() {
       readManagers<ManagerRow>(
         db,
         me.league_id,
-        "id, slot, name, franchise, is_commissioner, pin_hash, division",
+        "id, slot, name, franchise, is_commissioner, claimed, division",
       ),
       db
         .from("roster_slots")
@@ -147,7 +147,7 @@ export async function GET() {
       name: m.name,
       franchise: m.franchise,
       division: m.division,
-      claimed: m.pin_hash != null,
+      claimed: m.claimed === true,
       isCommissioner: m.is_commissioner,
       // Five minutes, which is roughly how long somebody stays "here" before
       // it is a lie. The app touches this on every page load and every return
