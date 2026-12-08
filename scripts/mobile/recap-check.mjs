@@ -215,6 +215,42 @@ console.log("\n--- asked for less motion ---");
   await still.ctx.close();
 }
 
+console.log("\n--- missed it: replayed from the menu ---");
+for (const unseen of [true, false]) {
+  const ctx = await browser.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
+  await ctx.addCookies([sessionCookie()]);
+  const page = await ctx.newPage();
+  await routes(page, { recapUnseen: unseen });
+  let marked = null;
+  await page.route("**/api/recap", async (r) => {
+    if (r.request().method() === "POST") {
+      marked = JSON.parse(r.request().postData() ?? "{}");
+      return r.fulfill({ json: { seenWeek: 3, stored: true } });
+    }
+    return r.fallback();
+  });
+  // Standings, where the recap never plays on its own.
+  await page.goto(`${BASE}/standings`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /your profile/ }).click();
+  const row = page.getByRole("button", { name: /Week 3 recap/ });
+  await row.waitFor({ timeout: 10000 }).catch(() => {});
+  ok(`the menu offers the week's recap (${unseen ? "not watched" : "watched"})`, (await row.count()) === 1);
+  ok(unseen ? "and says it was missed" : "and offers it again", new RegExp(unseen ? "Missed it" : "Replay").test(await row.innerText()));
+  await row.click();
+  await page.waitForSelector('[role="dialog"][aria-label="Week 3 recap"]', { timeout: 10000 }).catch(() => {});
+  ok("tapping it plays the recap over the page", (await stage(page).count()) === 1);
+  ok("with the menu out of the way", (await page.getByRole("button", { name: /Week 3 recap/ }).count()) === 0);
+  for (let i = 0; i < 4 && (await page.getByRole("button", { name: "DONE" }).count()) === 0; i++) {
+    await tap(page);
+    await page.waitForTimeout(1200);
+  }
+  await page.getByRole("button", { name: "DONE" }).click();
+  await page.waitForTimeout(800);
+  ok("done closes it", (await stage(page).count()) === 0 && /NORTH|Standings/i.test(await page.locator("body").innerText()));
+  ok(`and the week is marked watched (${JSON.stringify(marked)})`, marked?.week === 3);
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);
