@@ -7,7 +7,12 @@
  * whole state.
  */
 import { isSeasonOver, newLeague, simUntil, simWeek } from "../lib/front-office/league/league";
-import { advanceOffseason } from "../lib/front-office/league/offseason";
+import { capLab } from "../lib/front-office/league/caplab";
+import { cutPlayer, makeOffer, restructurePlayer, tagPlayer, tenderPlayer } from "../lib/front-office/league/moves";
+import {
+  advanceMarket, advanceOffseason, beginLeagueYear, finishFreeAgency, openFreeAgency, staffResign, startSeason,
+} from "../lib/front-office/league/offseason";
+import { capView, freeAgencyView, offerPreview, talkView } from "../lib/front-office/league/office-views";
 import { setDepth } from "../lib/front-office/league/roster";
 import type { LeagueState } from "../lib/front-office/league/state";
 import { homeView, leagueView, rosterView, saveMeta } from "../lib/front-office/league/views";
@@ -105,6 +110,63 @@ async function handle(c: Command, progress: (text: string) => void): Promise<[un
       await persist();
       return [saveMeta(s)];
     }
+    case "step": {
+      const s = need();
+      if (s.phase !== "offseason") throw new Error("the season is not over");
+      if (c.to === "league-year") { progress("Retirements, development, expiring deals"); beginLeagueYear(s); }
+      else if (c.to === "free-agency") openFreeAgency(s);
+      else if (c.to === "next-round") advanceMarket(s);
+      else if (c.to === "draft") { progress("The rest of free agency, then the draft"); finishFreeAgency(s); }
+      else { progress("Cutting to 53, building the schedule"); startSeason(s); }
+      await persist();
+      return [saveMeta(s)];
+    }
+    case "staffResign": {
+      const s = need();
+      staffResign(s);
+      await persist();
+      return [null];
+    }
+    case "cap":
+      return [capView(need())];
+    case "freeAgency":
+      return [freeAgencyView(need(), c.pos)];
+    case "talk":
+      return [talkView(need(), c.id)];
+    case "preview":
+      return [offerPreview(need(), c.id, c.offer)];
+    case "offer": {
+      const s = need();
+      const r = makeOffer(s, c.id, c.offer);
+      await persist();
+      return [r];
+    }
+    case "cut": {
+      const s = need();
+      const r = cutPlayer(s, c.id, c.designate);
+      await persist();
+      return [r];
+    }
+    case "restructure": {
+      const s = need();
+      restructurePlayer(s, c.id, { voidYears: c.voidYears });
+      await persist();
+      return [null];
+    }
+    case "tag": {
+      const s = need();
+      const r = tagPlayer(s, c.id, c.kind);
+      await persist();
+      return [r];
+    }
+    case "tender": {
+      const s = need();
+      const r = tenderPlayer(s, c.id, c.level);
+      await persist();
+      return [r];
+    }
+    case "capLab":
+      return [capLab(need(), need().userTeam, c.moves)];
     case "setDepth": {
       const s = need();
       setDepth(s, s.userTeam, c.pos, c.order);

@@ -3,18 +3,23 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { AppView, Note, btnStyle, ink, tint } from "@/components/RowList";
+import type { OffseasonStep } from "@/lib/front-office/worker-protocol";
 import { call, clearError, useFrontOffice } from "./client";
+import CapTab from "./CapTab";
+import FreeAgencyTab from "./FreeAgencyTab";
 import HomeTab from "./HomeTab";
 import LeagueTab from "./LeagueTab";
 import NewGame from "./NewGame";
 import RosterTab from "./RosterTab";
 import SavesTab from "./SavesTab";
 
-export type FrontOfficeTab = "home" | "roster" | "league" | "saves";
+export type FrontOfficeTab = "home" | "roster" | "cap" | "freeAgency" | "league" | "saves";
 
 const TABS: Array<{ id: FrontOfficeTab; label: string; href: string }> = [
   { id: "home", label: "Home", href: "/front-office" },
   { id: "roster", label: "Roster", href: "/front-office/roster" },
+  { id: "cap", label: "Cap", href: "/front-office/cap" },
+  { id: "freeAgency", label: "Free agency", href: "/front-office/free-agency" },
   { id: "league", label: "League", href: "/front-office/league" },
   { id: "saves", label: "Saves", href: "/front-office/saves" },
 ];
@@ -32,7 +37,7 @@ const bar: CSSProperties = {
 };
 
 /**
- * Front Office: the GM game's frame. A strip of its own four screens, the
+ * Front Office: the GM game's frame. A strip of its own six screens, the
  * open save and the sim controls, then the screen itself. With no league
  * open, every screen but Saves shows the new-game setup.
  */
@@ -45,6 +50,8 @@ export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
   else if (tab === "saves") body = <SavesTab />;
   else if (!open) body = <NewGame />;
   else if (tab === "roster") body = <RosterTab />;
+  else if (tab === "cap") body = <CapTab />;
+  else if (tab === "freeAgency") body = <FreeAgencyTab />;
   else if (tab === "league") body = <LeagueTab />;
   else body = <HomeTab />;
 
@@ -57,7 +64,7 @@ export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
         </div>
       </div>
 
-      <nav aria-label="Front Office" style={{ display: "flex", gap: 2, marginBottom: 10, borderBottom: `1px solid ${ink(8)}` }}>
+      <nav aria-label="Front Office" style={{ display: "flex", gap: 2, marginBottom: 10, borderBottom: `1px solid ${ink(8)}`, overflowX: "auto", whiteSpace: "nowrap" }}>
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -93,7 +100,46 @@ function SimBar() {
   const m = fo.meta!;
   const busy = !!fo.busy;
   const sim = (to: "week" | "playoffs" | "season") => { void call("sim", { to }).catch(() => {}); };
-  const off = () => { void call("offseason").catch(() => {}); };
+  const step = (to: OffseasonStep) => { void call("step", { to }).catch(() => {}); };
+  const btn = (label: string, onClick: () => void, primary = false, quiet = false) => (
+    <button type="button" className="gl-press" disabled={busy} style={btnStyle(primary, quiet ? "quiet" : undefined, busy)} onClick={onClick}>
+      {label}
+    </button>
+  );
+
+  let controls: ReactNode;
+  if (m.phase !== "offseason") {
+    controls = (
+      <>
+        {btn(m.phase === "playoffs" ? "PLAY ROUND" : "SIM WEEK", () => sim("week"), true)}
+        {m.phase === "regular" ? btn("TO PLAYOFFS", () => sim("playoffs")) : null}
+        {btn("TO SEASON END", () => sim("season"), false, true)}
+      </>
+    );
+  } else if (!m.stage) {
+    controls = (
+      <>
+        {btn(`START THE ${m.season + 1} LEAGUE YEAR →`, () => step("league-year"), true)}
+        {btn(`SKIP TO ${m.season + 1} WEEK 1`, () => { void call("offseason").catch(() => {}); }, false, true)}
+      </>
+    );
+  } else if (m.stage === "re-sign") {
+    controls = (
+      <>
+        {btn("OPEN FREE AGENCY →", () => step("free-agency"), true)}
+        {btn("LET THE STAFF RE-SIGN", () => { void call("staffResign").catch(() => {}); }, false, true)}
+      </>
+    );
+  } else if (m.stage === "free-agency") {
+    controls = (
+      <>
+        {btn("NEXT ROUND →", () => step("next-round"), true)}
+        {btn("FINISH AND DRAFT", () => step("draft"), false, true)}
+      </>
+    );
+  } else {
+    controls = btn(`START WEEK 1 →`, () => step("week-1"), true);
+  }
 
   return (
     <div style={bar}>
@@ -101,25 +147,7 @@ function SimBar() {
         <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-a300)" }}>{m.team} · {m.record}</div>
         <div style={{ fontSize: 13, marginTop: 2 }}>{busy ? fo.busy : m.label}</div>
       </div>
-      {m.phase === "offseason" ? (
-        <button type="button" className="gl-press" disabled={busy} style={btnStyle(true, undefined, busy)} onClick={off}>
-          START {m.season + 1} →
-        </button>
-      ) : (
-        <>
-          <button type="button" className="gl-press" disabled={busy} style={btnStyle(true, undefined, busy)} onClick={() => sim("week")}>
-            {m.phase === "playoffs" ? "PLAY ROUND" : "SIM WEEK"}
-          </button>
-          {m.phase === "regular" ? (
-            <button type="button" className="gl-press" disabled={busy} style={btnStyle(false, undefined, busy)} onClick={() => sim("playoffs")}>
-              TO PLAYOFFS
-            </button>
-          ) : null}
-          <button type="button" className="gl-press" disabled={busy} style={btnStyle(false, "quiet", busy)} onClick={() => sim("season")}>
-            TO SEASON END
-          </button>
-        </>
-      )}
+      {controls}
     </div>
   );
 }

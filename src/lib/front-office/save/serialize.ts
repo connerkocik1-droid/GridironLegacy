@@ -26,7 +26,15 @@ export function migrate(file: SaveFile): SaveFile {
   if (file.engineVersion > ENGINE_VERSION) {
     throw new Error(`this save is from a newer version of Front Office (engine ${file.engineVersion})`);
   }
-  // Version 1 is the first; nothing to migrate yet.
+  const state = file.state as LeagueState & Partial<Pick<LeagueState, "offseason" | "compPicks" | "pickMoves">>;
+  // Version 2 split the offseason into steps and added comp picks and pick swaps.
+  if (file.engineVersion < 2) {
+    state.offseason ??= null;
+    state.compPicks ??= [];
+    state.pickMoves ??= [];
+    state.engineVersion = 2;
+    file.engineVersion = 2;
+  }
   return file;
 }
 
