@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { setTheme, useTheme, type Choice } from "@/lib/use-theme";
 import { setRetro, useRetro } from "@/lib/retro";
+import { canReplay, fetchRecap, replayRecap, type RecapAnswer } from "@/lib/recap-replay";
 import { viceDaysLeft, viceWindow } from "@/lib/vice-window";
 import { useMe } from "@/lib/use-me";
 import TeamCrest from "./TeamCrest";
@@ -216,6 +217,7 @@ export default function ProfileMenu() {
 
               <RetroSwitch first />
               <ViceRow />
+              <RecapRow onPlay={close} />
 
               <ExpandRow
                 id="notices"
@@ -270,6 +272,46 @@ export default function ProfileMenu() {
             document.body,
           )
         : null}
+    </div>
+  );
+}
+
+/**
+ * The week recap, again. It plays once on its own; this is for the manager who
+ * missed it or wants to watch it twice. Asked for when the menu opens, so it is
+ * always the latest week, and absent until there is one to watch. It says when
+ * the week has not been watched yet.
+ */
+function RecapRow({ onPlay }: { onPlay: () => void }) {
+  const [answer, setAnswer] = useState<RecapAnswer | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void fetchRecap().then((a) => {
+      if (alive) setAnswer(a);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (!canReplay(answer)) return null;
+  const { recap } = answer;
+  const missed = (answer.seenWeek ?? 0) < recap.week;
+  return (
+    <div style={menuRowStyle(false)}>
+      <button
+        type="button"
+        onClick={() => {
+          onPlay();
+          replayRecap(recap);
+        }}
+        style={menuButton}
+      >
+        <MenuLabel hint={missed ? "Missed it" : "Replay"} tone={missed ? "accent" : undefined}>
+          Week {recap.week} recap
+        </MenuLabel>
+      </button>
     </div>
   );
 }
