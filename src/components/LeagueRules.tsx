@@ -300,6 +300,11 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
           what="Trade deadline"
           worth={deadline > 0 ? `end of week ${deadline}` : "no deadline"}
         />
+        {/* No league vote: the second yes is the trade. The one wait is the
+            game-time lock, which keeps an afternoon from landing on two
+            rosters. */}
+        <Rule what="Trades" worth="go through when both sides accept" />
+        <Rule what="With a player who has played" worth="when the week turns over" />
         <Rule
           what="Waivers clear after"
           worth={plural(waiverDays, "day")}
