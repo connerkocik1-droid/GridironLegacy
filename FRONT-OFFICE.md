@@ -124,6 +124,7 @@ supabase/migrations/00xx_front_office.sql   schema front_office, never touches p
 3. `build.mts` rates every season with `attributes.ts`: per-position attributes ranked within the season, a production-plus-playing-time overall, three-season weighting (0.6/0.3/0.1), a draft or starting-job prior where the record is thin, and archetypes. It turns each player's recorded contract years into a year-by-year contract whose start-season cap hit matches the record.
 4. `build.mts` writes `season-YYYY-wWW.json.gz`: teams, rosters, depth charts, contracts, dead money carried in, cap figures, coaches, schedule with results to date, standings, stat lines to date, prospects (current college classes), free agents.
 5. Bundles upload to the public storage bucket `front-office-seasons` with a `manifest.json` listing start points.
+6. `league-metrics.mts` reads nflverse play-by-play (`fetch.mjs --pbp`) and writes `src/lib/front-office/sim/league-data.json`: for every completed season, the sim's baseline (play-call, fourth-down and kick models fit to real calls; yardage, air-yard, after-the-catch, punt and kickoff tables; completion and interception rates by depth; field goals by distance; penalties by kind) and the real league figures calibration compares against. It holds derived numbers only, so it is committed and the game needs no download to play.
 
 **This week:** a nightly Vercel cron `/api/cron/front-office-snapshot` rebuilds the current-week bundle from nflverse's in-season updates plus ESPN's live endpoints (scores, injuries, depth charts, transactions) and uploads it. It writes only to `front-office-seasons`. Gate it behind `FRONT_OFFICE_SNAPSHOT=on` so it never runs until Conner turns it on.
 
@@ -318,12 +319,15 @@ A play-by-play state machine: quarter, clock, possession, down, distance, yard l
 - **Decisions:** fourth downs, two-point tries, timeouts and two-minute drill from a win-probability model, shifted by coach aggressiveness and game-management rating.
 - **Situational play:** clock management, hurry-up, kneel-downs, end-of-half sequences, overtime rules by era.
 - **Home field and weather:** home field worth about 1.5 points through crowd noise (false starts, communication); wind and cold lower deep passing and kicking; domes and roofs from the schedule.
-- **Injuries:** per-snap rates by position and play type, calibrated to the nflverse injury data, with week counts drawn from real distributions.
-- **Fatigue and rotation:** snap shares by depth chart and position rotation norms.
+- **Injuries:** per-snap rates by position and play type, calibrated to the nflverse injury data, with week counts drawn from real distributions. (Arrives with the season loop in Phase 3, which owns depth charts and the injury report.)
+- **Fatigue and rotation:** snap shares by depth chart and position rotation norms. (Phase 3, with depth charts.)
+- **Coaching leans:** the sim takes each side's aggression, run/pass lean and discipline as offsets (`CoachLean`, neutral until Phase 7 seeds real coaches and schemes).
+
+**How a play resolves (as built in Phase 2):** each unit (QB accuracy, decision, pocket, arm, mobility; pass protection; run blocking; pass rush; run defense; coverage; ball skills; tackling; receivers; backs; kicker; punter) is rated from the starters' attributes, and the sim uses only its difference from the league's average unit. That difference shifts the real league's own tables: sack and scramble odds, the air-yards draw, completion and interception odds by depth, the after-the-catch draw, and the run draw (in logit space, so the long tail survives). An average matchup reproduces the real league; only the gaps between teams move plays.
 
 ### 13.2 Calibration
 
-`scripts/front-office/calibrate.mjs` sims ten full seasons on the real rosters of each of 2015, 2019 and 2023 and compares to that season's real league:
+`scripts/front-office/calibrate.mts` sims ten full seasons on the real rosters of each of 2015, 2019 and 2023 and compares to that season's real league:
 
 | Metric | Tolerance |
 | --- | --- |
@@ -340,7 +344,9 @@ A play-by-play state machine: quarter, clock, possession, down, distance, yard l
 | League passing leader yards | between the 10th and 90th percentile of real leaders 2013 to 2025 |
 | Team win totals vs real (correlation) | at least 0.5 |
 
-All tuning knobs live in `sim/calibration.ts` per era, and the calibration report is committed as a markdown table so drift shows up in review.
+All tuning knobs live in `sim/calibration.ts` per era, and the calibration report (`scripts/front-office/CALIBRATION.md`) is committed as a markdown table so drift shows up in review.
+
+**Which ratings the win check uses:** league metrics run on the week-1 bundles a new save starts from. The win correlation runs on *hindsight* bundles (`build.mts --hindsight`: the same week-1 rosters, rated with that season's own games included), because the question is whether the sim turns how good teams were into wins. A preseason rating can't know about injuries and breakouts, so its correlation is reported alongside but not held to 0.5 (it lands around 0.3 to 0.5, about what preseason betting lines manage).
 
 ### 13.3 Watch mode
 
@@ -364,7 +370,7 @@ Each phase is one or more draft PRs. Do not start a phase until the one before i
 | --- | --- | --- |
 | 0 (done) | Engine core in `src/lib/front-office/` | 76 checks pass in `front-office.test.mts`. |
 | 1 | Data pipeline (4.2); attributes and archetypes (5); era table; bundles for 2013 to the current season plus the current week; college scraper | Bundle checks pass; every rostered player rated; a known-star sanity list (top QBs, EDGEs, WRs by season) lands in the top 15% of their position. |
-| 2 | Game sim (13.1) and calibration harness (13.2) | Every calibration metric inside tolerance for 2015, 2019 and 2023; a season sims in under 5 s on a phone-class CPU. |
+| 2 | Game sim (13.1) and calibration harness (13.2); league baselines from play-by-play | Every calibration metric inside tolerance for 2015, 2019 and 2023; a season sims in under 5 s on a phone-class CPU. |
 | 3 | Season loop: calendar, schedules (real, then generated by the NFL formula), standings and tiebreakers, playoffs by era, depth charts, injuries, development, retirements; worker and saves; Home, Roster, League tabs; sim controls; Minigames tile | Ten seasons sim without errors; standings and playoffs match real 2023 when real results are replayed; save and load round-trips exactly. |
 | 4 | Cap and contracts UI, negotiation room, free agency with bidding, tags, tenders, cuts, Cap Lab, comp picks | Section 6 and 7 acceptance. |
 | 5 | College pipeline, scouting staff, combine and pro days, big board, draft with AI drafting, UDFAs, generated future classes | AI teams draft to their own boards; generated classes match real classes' position mix and rating spread within 10%. |

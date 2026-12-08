@@ -10,6 +10,8 @@
  *   node scripts/front-office/fetch.mjs                 2013 to the current season
  *   node scripts/front-office/fetch.mjs --from 2022     a shorter range
  *   node scripts/front-office/fetch.mjs --force         download everything again
+ *   node scripts/front-office/fetch.mjs --pbp           also play-by-play (about 19 MB a season),
+ *                                                       for the sim's league baselines
  *
  * College data comes from scripts/front-office/college.mts (ESPN's public
  * JSON). Neither script needs a key.
@@ -27,6 +29,7 @@ const arg = (name, fallback) => {
   return i > 0 ? process.argv[i + 1] : fallback;
 };
 const FORCE = process.argv.includes("--force");
+const PBP = process.argv.includes("--pbp");
 
 /** The NFL season in progress (or just finished) on a given day. */
 export function currentSeason(now = new Date()) {
@@ -79,6 +82,8 @@ async function main() {
   const jobs = ALL_SEASONS.map((rel) => ({ rel, refresh: true }));
   for (let y = first; y <= last; y++) {
     for (const rel of PER_SEASON(y)) jobs.push({ rel, refresh: FORCE || y === currentSeason() });
+    // The season in progress is left out: its baseline waits until it is complete.
+    if (PBP && y < currentSeason()) jobs.push({ rel: `pbp/play_by_play_${y}.csv.gz`, refresh: FORCE });
   }
   // A start in 2013 rates players on 2010 to 2012, so those seasons' stats
   // (and the first season of snap counts, 2012) are needed too.
