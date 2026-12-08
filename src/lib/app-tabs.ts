@@ -48,7 +48,7 @@ export const APP_TABS: AppTab[] = [
       { label: "Watchlist", href: "/watchlist" },
       { label: "Trades", href: "/trade-builder", owns: ["/trade-builder", "/trades"] },
       { label: "Transactions", href: "/activity" },
-      { label: "Minigames", href: "/minigames", owns: ["/minigames", "/pickem", "/20-0"] },
+      { label: "Minigames", href: "/minigames", owns: ["/minigames", "/pickem", "/20-0", "/front-office"] },
     ],
   },
   {

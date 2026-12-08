@@ -1,0 +1,50 @@
+/**
+ * Saves: the league state as versioned JSON, gzip-compressed for storage.
+ *
+ * `toSave` and `fromSave` are pure and synchronous (JSON text in and out),
+ * so they run the same in the worker, in tests and in a script. Compression
+ * uses the platform's CompressionStream (browsers and Node 18+), so no
+ * library is needed. A save from an older engine goes through `migrate`
+ * before it is used; a save from a newer one is refused.
+ */
+import { ENGINE_VERSION, type LeagueState } from "../league/state";
+
+export interface SaveFile {
+  format: "front-office-save";
+  engineVersion: number;
+  savedAt: string;
+  state: LeagueState;
+}
+
+export function toSave(state: LeagueState, savedAt: string): string {
+  const file: SaveFile = { format: "front-office-save", engineVersion: state.engineVersion, savedAt, state };
+  return JSON.stringify(file);
+}
+
+/** Bring an older save up to this engine. Each version's changes go here as they happen. */
+export function migrate(file: SaveFile): SaveFile {
+  if (file.engineVersion > ENGINE_VERSION) {
+    throw new Error(`this save is from a newer version of Front Office (engine ${file.engineVersion})`);
+  }
+  // Version 1 is the first; nothing to migrate yet.
+  return file;
+}
+
+export function fromSave(text: string): LeagueState {
+  const file = JSON.parse(text) as SaveFile;
+  if (file.format !== "front-office-save") throw new Error("not a Front Office save");
+  return migrate(file).state;
+}
+
+async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
+  const out = new Blob([bytes as BlobPart]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(out).arrayBuffer());
+}
+
+export async function compressSave(text: string): Promise<Uint8Array> {
+  return pipe(new TextEncoder().encode(text), new CompressionStream("gzip"));
+}
+
+export async function decompressSave(bytes: Uint8Array): Promise<string> {
+  return new TextDecoder().decode(await pipe(bytes, new DecompressionStream("gzip")));
+}

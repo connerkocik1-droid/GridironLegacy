@@ -1,0 +1,125 @@
+"use client";
+
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
+import { AppView, Note, btnStyle, ink, tint } from "@/components/RowList";
+import { call, clearError, useFrontOffice } from "./client";
+import HomeTab from "./HomeTab";
+import LeagueTab from "./LeagueTab";
+import NewGame from "./NewGame";
+import RosterTab from "./RosterTab";
+import SavesTab from "./SavesTab";
+
+export type FrontOfficeTab = "home" | "roster" | "league" | "saves";
+
+const TABS: Array<{ id: FrontOfficeTab; label: string; href: string }> = [
+  { id: "home", label: "Home", href: "/front-office" },
+  { id: "roster", label: "Roster", href: "/front-office/roster" },
+  { id: "league", label: "League", href: "/front-office/league" },
+  { id: "saves", label: "Saves", href: "/front-office/saves" },
+];
+
+const bar: CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: 6,
+  padding: "8px 9px",
+  marginBottom: 10,
+  borderRadius: 6,
+  background: `linear-gradient(160deg,${tint(10)},${ink(2)})`,
+  border: `1px solid ${ink(9)}`,
+  flexWrap: "wrap",
+};
+
+/**
+ * Front Office: the GM game's frame. A strip of its own four screens, the
+ * open save and the sim controls, then the screen itself. With no league
+ * open, every screen but Saves shows the new-game setup.
+ */
+export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
+  const fo = useFrontOffice();
+  const open = !!fo.meta;
+
+  let body: ReactNode;
+  if (!fo.ready) body = <div style={{ padding: "18px 4px", color: "var(--ap-n500)", fontSize: 12 }}>Starting the game engine…</div>;
+  else if (tab === "saves") body = <SavesTab />;
+  else if (!open) body = <NewGame />;
+  else if (tab === "roster") body = <RosterTab />;
+  else if (tab === "league") body = <LeagueTab />;
+  else body = <HomeTab />;
+
+  return (
+    <AppView>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "4px 2px 8px" }}>
+        <div style={{ fontSize: 22, fontWeight: 500, fontStyle: "italic", letterSpacing: "-.03em" }}>Front Office</div>
+        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n500)", textTransform: "uppercase" }}>
+          {fo.meta ? `${fo.meta.teamName} · ${fo.meta.label}` : "Run an NFL club"}
+        </div>
+      </div>
+
+      <nav aria-label="Front Office" style={{ display: "flex", gap: 2, marginBottom: 10, borderBottom: `1px solid ${ink(8)}` }}>
+        {TABS.map((t) => (
+          <Link
+            key={t.id}
+            href={t.href}
+            aria-current={t.id === tab ? "page" : undefined}
+            style={{
+              fontSize: 12,
+              padding: "8px 10px",
+              textDecoration: "none",
+              color: t.id === tab ? "var(--text)" : "var(--ap-n500)",
+              boxShadow: t.id === tab ? "inset 0 -2px 0 var(--ap-accent)" : undefined,
+            }}
+          >
+            {t.label}
+          </Link>
+        ))}
+      </nav>
+
+      {fo.error ? (
+        <div onClick={clearError} role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && clearError()}>
+          <Note tag="ERROR" tone="warn">{fo.error} (tap to dismiss)</Note>
+        </div>
+      ) : null}
+
+      {open && tab !== "saves" ? <SimBar /> : null}
+      {body}
+    </AppView>
+  );
+}
+
+function SimBar() {
+  const fo = useFrontOffice();
+  const m = fo.meta!;
+  const busy = !!fo.busy;
+  const sim = (to: "week" | "playoffs" | "season") => { void call("sim", { to }).catch(() => {}); };
+  const off = () => { void call("offseason").catch(() => {}); };
+
+  return (
+    <div style={bar}>
+      <div style={{ flex: "1 1 140px", minWidth: 0 }}>
+        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-a300)" }}>{m.team} · {m.record}</div>
+        <div style={{ fontSize: 13, marginTop: 2 }}>{busy ? fo.busy : m.label}</div>
+      </div>
+      {m.phase === "offseason" ? (
+        <button type="button" className="gl-press" disabled={busy} style={btnStyle(true, undefined, busy)} onClick={off}>
+          START {m.season + 1} →
+        </button>
+      ) : (
+        <>
+          <button type="button" className="gl-press" disabled={busy} style={btnStyle(true, undefined, busy)} onClick={() => sim("week")}>
+            {m.phase === "playoffs" ? "PLAY ROUND" : "SIM WEEK"}
+          </button>
+          {m.phase === "regular" ? (
+            <button type="button" className="gl-press" disabled={busy} style={btnStyle(false, undefined, busy)} onClick={() => sim("playoffs")}>
+              TO PLAYOFFS
+            </button>
+          ) : null}
+          <button type="button" className="gl-press" disabled={busy} style={btnStyle(false, "quiet", busy)} onClick={() => sim("season")}>
+            TO SEASON END
+          </button>
+        </>
+      )}
+    </div>
+  );
+}

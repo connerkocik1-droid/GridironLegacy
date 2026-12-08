@@ -82,6 +82,8 @@ supabase/migrations/00xx_front_office.sql   schema front_office, never touches p
 
 **Worker protocol:** the UI posts commands (`loadSave`, `simTo`, `offer`, `trade`, `cut`, `draftPick`, …) and receives state diffs plus events. The worker pauses a sim when an auto-pause event fires (section 11.2). Persist to IndexedDB after each command batch.
 
+**As built in Phase 3:** the worker (`src/workers/front-office.worker.ts`) holds one league and answers small read-only views (`league/views.ts`: home, roster, league) rather than state diffs, a few kilobytes each, so the screens never hold the state. Commands: `status`, `list`, `newGame`, `load`, `delete`, `rename`, `export`, `import`, `sim` (week, to playoffs, to season end), `offseason`, `setDepth`, and the three views. Each command that moves the game on autosaves the gzipped save to IndexedDB (`save/store.ts`: a `meta` store for the saves list and a `data` store for the save itself). Season bundles load from `NEXT_PUBLIC_FRONT_OFFICE_SEASONS_URL`, else the public `front-office-seasons` bucket of `NEXT_PUBLIC_SUPABASE_URL` (`seasons.ts`); when neither answers, the new-game screen opens a bundle file from disk. Saves can be exported to a `.fosave` file and opened again on any device. Phase 3 adds no migration: cloud saves and the `front_office.saves` table move to Phase 9.
+
 **Save format:** one object, versioned (`engineVersion`), gzip-compressed for storage. A league save holds ~2,900 rostered players, ~600 free agents, ~4 college classes (~1,200 prospects tracked), coaches, history. Target under 4 MB compressed after ten seasons; box scores older than two seasons collapse to season totals.
 
 ---
@@ -418,6 +420,8 @@ alter table front_office.saves enable row level security;
 create policy saves_owner on front_office.saves
   using (owner = auth.uid()) with check (owner = auth.uid());
 ```
+
+Phase 3 ships without this table: saves stay on the device (IndexedDB) with file export and import, and the table, the `front-office-saves` bucket and cloud sync arrive together in Phase 9. Phase 3 only reads the `front-office-seasons` bucket, which Conner fills by uploading the built bundles (`.cache/front-office/bundles/`, manifest included).
 
 Storage: `front-office-seasons` (public read, written only by the snapshot cron with the service key) and `front-office-saves` (private, path prefixed by the owner's id, policy `owner = auth.uid()`).
 

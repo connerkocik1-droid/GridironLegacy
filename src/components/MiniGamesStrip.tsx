@@ -36,6 +36,13 @@ export default function MiniGamesStrip() {
       line: "Draft night against the machine, as many times as you like.",
       cta: "START →",
     },
+    {
+      href: "/front-office",
+      kicker: "GM MODE",
+      name: "Front Office",
+      line: "Run a real NFL club from any season since 2013.",
+      cta: "OPEN →",
+    },
   ];
 
   return (
