@@ -6051,6 +6051,66 @@ select expect('both sides are told when it lands',
     where m.league_id = :'V' and n.body like '%is agreed. It goes through in week 2.'), 2);
 
 \echo ''
+\echo '--- and declining is the declining managers to do ---'
+--
+-- Run as the browser runs it — the authenticated role, through the guard —
+-- because as the superuser the guard steps aside and the bug it caused was
+-- invisible here: Decline cleared both acceptances, the guard refused the one
+-- that was not the decliner's, and the route never read the error.
+
+\o /dev/null
+\set VT5 'ce111111-1111-4000-8000-000000000005'
+\set VT6 'ce111111-1111-4000-8000-000000000006'
+insert into trades (id, league_id, from_manager, to_manager, offer, status,
+                    from_accepted, to_accepted)
+  select t.id, :'V',
+         (select id from managers where league_id = :'V' and slot = 'AAA'),
+         (select id from managers where league_id = :'V' and slot = 'BBB'),
+         t.offer, t.status, t.fa, t.ta
+    from (values
+      (:'VT5'::uuid, '{"give":["Vote Alpha2"],"get":[]}'::jsonb, 'open', true, false),
+      -- Bravo sent it back with new terms, so it waits on Alpha.
+      (:'VT6'::uuid, '{"give":["Vote Alpha3"],"get":[]}'::jsonb, 'countered', false, true)
+    ) as t(id, offer, status, fa, ta);
+select signin(:'VB');
+\o
+
+select expect('clearing the sender''s acceptance as well is refused, as it always was',
+  refuses(format($q$set local role authenticated; update trades set status = 'declined', from_accepted = false, to_accepted = false where id = %L$q$, :'VT5')),
+  'You cannot accept on the other manager''s behalf');
+
+\o /dev/null
+set role authenticated;
+update trades set status = 'declined', to_accepted = false where id = :'VT5';
+reset role;
+\o
+
+select expect('the receiver can decline an offer, touching only their own flag',
+  (select status from trades where id = :'VT5'), 'declined');
+
+select expect('and the manager who offered it is told',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V' and m.slot = 'AAA' and n.body = 'Bravo declined your offer.'), 1);
+
+\o /dev/null
+select signin(:'VA');
+set role authenticated;
+update trades set status = 'declined', from_accepted = false where id = :'VT6';
+reset role;
+\o
+
+select expect('the proposer can decline a counter that came back',
+  (select status from trades where id = :'VT6'), 'declined');
+
+select expect('and it is the manager who countered who is told, not the one who declined',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V' and m.slot = 'BBB' and n.body = 'Alpha declined your counter.'), 1);
+
+select expect('nobody is told about their own decline',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V' and m.slot = 'AAA' and n.body like '%declined your%'), 1);
+
+\echo ''
 \echo '--- and the vote is gone ---'
 
 select expect('nothing puts a trade to the league any more',

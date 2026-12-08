@@ -138,15 +138,24 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   }
 
   if (action === "decline") {
-    await db
+    // Only this manager's own flag. Clearing both was the bug that made
+    // Decline do nothing: the database refuses anyone touching the other
+    // side's acceptance (guard_trade_acceptance), so declining an offer whose
+    // sender had accepted it failed — and the failure was never read, so the
+    // page said it worked while the offer stayed on the table.
+    const { error } = await db
       .from("trades")
       .update({
         status: "declined",
-        from_accepted: false,
-        to_accepted: false,
+        ...(isFrom ? { from_accepted: false } : { to_accepted: false }),
         thread: note(message || "Declined."),
       })
       .eq("id", id);
+
+    if (error) {
+      console.error("[trades] decline failed", error);
+      return Response.json({ error: "Could not decline the offer" }, { status: 400 });
+    }
 
     return Response.json({ ok: true, status: "declined" });
   }
