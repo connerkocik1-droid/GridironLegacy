@@ -1,6 +1,7 @@
 import { freshenWeek } from "@/lib/live-refresh";
 import { postseasonFor } from "@/lib/postseason";
 import { pairLineups, totalOf, type Score } from "@/lib/matchup";
+import { recentAverages } from "@/lib/recent-form";
 import { teamGames } from "@/lib/nfl-week";
 import { outlookOf, winProbability } from "@/lib/win-probability";
 import { isConfigured, serverClient } from "@/lib/supabase";
@@ -141,6 +142,18 @@ export async function GET(req: Request) {
     ]),
   );
 
+  // What each man is expected to score before he plays: his average over his
+  // last five starts, a start being a week of a point or more, so a bye or a
+  // game he left early does not count against him (recent-form.ts). Read from
+  // every week before this one; a man with no start yet keeps his projection.
+  const { data: pastRows } = await db
+    .from("player_scores")
+    .select("player_name, week, points")
+    .eq("league_id", me.league_id)
+    .lt("week", week)
+    .in("player_name", [...ours, ...theirs].map((s) => s.player_name));
+  const averages = recentAverages(pastRows ?? [], week);
+
   // The week's real football, which the league already stores for the
   // pick-'em. It is what turns a column of noughts into something readable:
   // a nought beside a man who has finished is a disaster, and the identical
@@ -218,6 +231,7 @@ export async function GET(req: Request) {
     // grade_week wrote down is what happened, and a trade in November must not
     // be able to change who won in September.
     frozen,
+    averages,
   );
 
   // Each man's game hung on him, so the client never has to know about NFL
