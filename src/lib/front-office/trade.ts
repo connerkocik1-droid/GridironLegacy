@@ -17,7 +17,7 @@
  * league's floor on all of them.
  */
 import { capHit, marketValue, prorationIn, remainingProration, rookieDeal, capSheet, type DeadEntry } from "./contracts";
-import { initialPotential, projectOvr, type StaffInfluence } from "./development";
+import { projectOvr, type StaffInfluence } from "./development";
 import { ovrFromPick } from "./ratings";
 import { clamp } from "./rng";
 import type { Mode, Pick, Player, Pos, Team } from "./types";
@@ -143,19 +143,70 @@ export function estimateOverall(pick: Pick, slotOf?: (team: string) => number): 
   return (pick.round - 1) * 32 + clamp(slot, 1, 32);
 }
 
-/** A pick is worth the prospect it usually becomes, on his rookie deal, discounted by distance. */
+/** A contender wants help this year more than a prospect; a rebuilder the other way round. */
+export const MODE_PICK: Record<Mode, number> = { contend: 0.85, balanced: 1, rebuild: 1.12 };
+
+/**
+ * What a pick turns into, from the league's own ratings: players drafted at
+ * a slot start near `ovrFromPick` and gain about this much by their third
+ * season, with a spread of about 11 once they have played (a few hit big,
+ * many miss). Measured on the 2018 to 2024 bundles.
+ */
+export function draftGain(overall: number): number {
+  return clamp(12 - Math.log(overall), 6, 12);
+}
+const GAIN_BY_YEAR = [0, 0.75, 0.9, 1];
+const SPREAD_BY_YEAR = [4, 10, 11, 11];
+/** Nine equally likely outcomes, from bust to star. A player stays where he lands. */
+const OUTCOMES = [-1.59, -1.0, -0.63, -0.3, 0, 0.3, 0.63, 1.0, 1.59];
+/** The average position's weight: a pick could become anyone. */
+const PICK_POS_WEIGHT = 0.95;
+
+/**
+ * A pick is worth the players it might become over his four-year rookie
+ * deal, discounted by distance. Valued over the outcomes, not as the average
+ * prospect: most picks miss and a few hit big, and the hits are what clubs
+ * pay for. A bust is cut, so he is worth nothing, not less.
+ */
 export function pickValue(pick: Pick, ctx: ValueContext, slotOf?: (team: string) => number): number {
+  const own = pickWorth(pick, ctx, slotOf);
+  // Even a club going for it now knows what a pick fetches on the market.
+  return ctx.mode === "balanced" ? own : Math.max(own, Math.round(PICK_FLOOR * pickWorth(pick, { ...ctx, mode: "balanced" }, slotOf) * 10) / 10);
+}
+
+/** Share of the market's price for a pick that any club holds out for. */
+export const PICK_FLOOR = 0.75;
+
+/** The same pick, season and staff come up thousands of times a season; work each out once. */
+const PICK_SUMS = new Map<string, number>();
+
+function pickWorth(pick: Pick, ctx: ValueContext, slotOf?: (team: string) => number): number {
   const overall = estimateOverall(pick, slotOf);
-  const ovr = ovrFromPick(overall);
-  const prospect: Player = {
-    id: `pick-${pick.id}`, name: "Prospect", pos: "WR", born: `${pick.season - 22}-01-01`,
-    team: null, ovr, pot: initialPotential("WR", ovr, 22), exp: 0, pick: overall,
-    contract: rookieDeal(overall, pick.season),
-  };
+  // Cap sense read to the nearest twentieth keeps the table small.
+  const capSense = Math.round(ctx.gm.capSense * 20) / 20;
+  const key = `${overall}:${pick.season}:${ctx.mode}:${capSense}`;
+  let sum = PICK_SUMS.get(key);
+  if (sum === undefined) {
+    const start = ovrFromPick(overall);
+    const gain = draftGain(overall);
+    const deal = rookieDeal(overall, pick.season);
+    const w = HORIZON[ctx.mode];
+    sum = 0;
+    for (const z of OUTCOMES) {
+      for (let k = 0; k < w.length; k++) {
+        const season = pick.season + k;
+        const ovr = clamp(start + gain * GAIN_BY_YEAR[k] + z * SPREAD_BY_YEAR[k], 40, 99);
+        const field = PICK_POS_WEIGHT * Math.pow(Math.max(0, ovr - REPLACEMENT), 1.5) / 10;
+        const surplus = (marketValue("WR", ovr, season, k) - capHit(deal, season)) / 1000;
+        sum += w[k] * Math.max(0, field + capSense * 1.2 * surplus);
+      }
+    }
+    if (PICK_SUMS.size > 100000) PICK_SUMS.clear();
+    PICK_SUMS.set(key, sum);
+  }
   const out = Math.max(0, pick.season - ctx.season);
   // A future pick is a lottery ticket; the further out, the more of one.
-  const v = playerValue(prospect, { ...ctx, gm: { ...ctx.gm, skill: 1 }, roster: undefined, season: pick.season });
-  return Math.round(v * Math.pow(0.85, out) * ctx.gm.pickLove * 10) / 10;
+  return Math.round((sum / OUTCOMES.length) * Math.pow(0.85, out) * ctx.gm.pickLove * MODE_PICK[ctx.mode] * 10) / 10;
 }
 
 export interface TradeSide { players: Player[]; picks: Pick[] }
@@ -177,6 +228,8 @@ export interface TradeContext {
   rollover?: number;
   slotOf?: (team: string) => number;
   staff?: StaffInfluence;
+  /** Before the season only the 51 largest cap hits count. */
+  offseason?: boolean;
 }
 
 /**
@@ -212,7 +265,7 @@ export function evaluateTrade(ctx: TradeContext, gets: TradeSide, gives: TradeSi
     if (gets.players.includes(p)) return { ...p.contract!, bonuses: [] };
     return p.contract!;
   });
-  const books = capSheet(contracts, dead, season, { rollover: ctx.rollover });
+  const books = capSheet(contracts, dead, season, { rollover: ctx.rollover, offseason: ctx.offseason });
   if (books.space < 0) return { accept: false, gets: round(getsValue), gives: round(givesValue), reason: "cap" };
 
   const margin = Math.max(0, ctx.gm.greed + DIFFICULTY[diff].greed);

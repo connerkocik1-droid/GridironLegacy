@@ -24,6 +24,7 @@ import { drawInjuries } from "../sim/injuries";
 import { buildLineup, leagueNorms, type Lineup } from "../sim/team";
 import { POSITIONS, type Pos } from "../types";
 import { ensureClasses, makeScouts, newScouting, scoutingWeek } from "./draft";
+import { aiTradesThisWeek } from "./trades";
 import {
   addEvent, bestFreeAgent, firstToCut, indexByTeam, releasePlayer, rosterOf, signFreeAgent, streetFreeAgent,
   type TeamIndex,
@@ -155,6 +156,7 @@ function bookGame(state: LeagueState, r: GameResult) {
 /** Heal a week, return players from injured reserve, and keep every club able to field a team. */
 function weeklyHousekeeping(state: LeagueState) {
   scoutingWeek(state);
+  aiTradesThisWeek(state, rngOf(state));
   const era = eraFor(state.season);
   for (const p of Object.values(state.players)) {
     if (!p.injury) continue;

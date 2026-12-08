@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Chips, GroupSkeleton, Note, RowGroup, btnStyle, heroPanel, type RowSpec } from "@/components/RowList";
 import type { DraftView, MadePickRow, ProspectRow } from "@/lib/front-office/league/draft-view";
+import type { FoundDeal } from "@/lib/front-office/league/trades";
 import type { DraftUntil } from "@/lib/front-office/worker-protocol";
 import { POSITIONS, type Pos } from "@/lib/front-office/types";
 import { call, useFrontOffice, useView } from "./client";
@@ -146,6 +147,7 @@ export default function DraftTab() {
               </button>
             </div>
           ) : null}
+          {live.onClock ? <DraftDeals season={v.season} slot={live.onClock} mine={mine} busy={busy} /> : null}
         </div>
       ) : (
         <Note tag={v.phase === "spring" ? "SPRING" : "SCOUTING"}>{PHASE_NOTE[v.phase]}</Note>
@@ -234,6 +236,54 @@ export default function DraftTab() {
           rows={v.recap.picks.map(pickRow)}
           limit={12}
         />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Draft-day dealing from the clock: offers to move down when you're up, or
+ * the price of jumping the club that is. Taking one sends it to the other GM.
+ */
+function DraftDeals({ season, slot, mine, busy }: { season: number; slot: NonNullable<NonNullable<DraftView["live"]>["onClock"]>; mine: boolean; busy: boolean }) {
+  const [deals, setDeals] = useState<{ pick: number; list: FoundDeal[] } | null>(null);
+  const [said, setSaid] = useState<{ text: string; ok: boolean } | null>(null);
+  const id = `pk:${season}:live:${slot.pick}`;
+  const shown = deals?.pick === slot.pick ? deals.list : null;
+  const look = () => {
+    setSaid(null);
+    const find = mine ? { kind: "shop" as const, id } : { kind: "target" as const, partner: slot.team, id };
+    call("tradeFinder", { find }).then((list) => setDeals({ pick: slot.pick, list }), (e: Error) => setSaid({ text: e.message, ok: false }));
+  };
+  const take = (d: FoundDeal) => {
+    call("proposeTrade", { deal: { partner: d.partner, give: d.give, get: d.get } }).then(
+      (line) => { setSaid({ text: line, ok: true }); setDeals(null); },
+      (e: Error) => setSaid({ text: e.message, ok: false }),
+    );
+  };
+  return (
+    <div style={{ marginTop: 10 }}>
+      <button type="button" className="gl-press" disabled={busy} style={btnStyle(false, undefined, busy)} onClick={look}>
+        {mine ? "TAKE CALLS ON THIS PICK" : `TRADE UP WITH ${slot.team}`}
+      </button>
+      {said ? <div style={{ fontSize: 12, marginTop: 8, color: said.ok ? "var(--ap-a200)" : "var(--ap-warn-text)" }}>{said.text}</div> : null}
+      {shown ? (
+        <div style={{ marginTop: 8 }}>
+          <RowGroup
+            label={mine ? "Offers for the pick" : `What ${slot.team} would take`}
+            note={`${shown.length}`}
+            rows={shown.map((d, i) => ({
+              key: `dd-${i}`,
+              tile: d.partner,
+              title: `You get ${d.getLabels.join(", ")}`,
+              sub: `You send ${d.giveLabels.join(", ")}`,
+              val: `${d.edge >= 0 ? "+" : ""}${d.edge.toFixed(1)}`,
+              valSub: "your staff",
+              opts: busy ? [] : [{ label: "Make the deal", onClick: () => take(d) }],
+            }))}
+            empty={{ title: "No takers", sub: "Nobody will deal for this pick right now." }}
+          />
+        </div>
       ) : null}
     </div>
   );

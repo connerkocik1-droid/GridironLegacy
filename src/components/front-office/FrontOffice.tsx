@@ -13,14 +13,16 @@ import LeagueTab from "./LeagueTab";
 import NewGame from "./NewGame";
 import RosterTab from "./RosterTab";
 import SavesTab from "./SavesTab";
+import TradesTab from "./TradesTab";
 
-export type FrontOfficeTab = "home" | "roster" | "cap" | "freeAgency" | "draft" | "league" | "saves";
+export type FrontOfficeTab = "home" | "roster" | "cap" | "freeAgency" | "trades" | "draft" | "league" | "saves";
 
 const TABS: Array<{ id: FrontOfficeTab; label: string; href: string }> = [
   { id: "home", label: "Home", href: "/front-office" },
   { id: "roster", label: "Roster", href: "/front-office/roster" },
   { id: "cap", label: "Cap", href: "/front-office/cap" },
   { id: "freeAgency", label: "Free agency", href: "/front-office/free-agency" },
+  { id: "trades", label: "Trades", href: "/front-office/trades" },
   { id: "draft", label: "Draft", href: "/front-office/draft" },
   { id: "league", label: "League", href: "/front-office/league" },
   { id: "saves", label: "Saves", href: "/front-office/saves" },
@@ -39,7 +41,7 @@ const bar: CSSProperties = {
 };
 
 /**
- * Front Office: the GM game's frame. A strip of its own seven screens, the
+ * Front Office: the GM game's frame. A strip of its own eight screens, the
  * open save and the sim controls, then the screen itself. With no league
  * open, every screen but Saves shows the new-game setup.
  */
@@ -54,6 +56,7 @@ export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
   else if (tab === "roster") body = <RosterTab />;
   else if (tab === "cap") body = <CapTab />;
   else if (tab === "freeAgency") body = <FreeAgencyTab />;
+  else if (tab === "trades") body = <TradesTab />;
   else if (tab === "draft") body = <DraftTab />;
   else if (tab === "league") body = <LeagueTab />;
   else body = <HomeTab />;
