@@ -35,9 +35,9 @@ export async function GET() {
     db.from("leagues").select("name, season, settings").eq("id", me.league_id).single(),
     db
       .from("managers")
-      // pin_hash never leaves the server; it is read only to say whether
-      // anybody holds the franchise yet.
-      .select("id, slot, name, franchise, division, pin_hash")
+      // claimed says whether anybody holds the franchise yet; since 0078 the
+      // hash itself cannot be read with a manager's session.
+      .select("id, slot, name, franchise, division, claimed")
       .eq("league_id", me.league_id)
       .order("slot"),
     db
@@ -153,7 +153,7 @@ export async function GET() {
   const side = (id: string, week: number, settled: number | null, final: boolean) => {
     const m = byId.get(id);
     if (!m) return null;
-    const claimed = m.pin_hash != null;
+    const claimed = m.claimed === true;
     return {
       id,
       slot: m.slot,

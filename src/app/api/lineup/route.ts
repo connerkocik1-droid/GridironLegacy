@@ -3,7 +3,7 @@ import { freshenWeek } from "@/lib/live-refresh";
 import { weekFrom } from "@/lib/week";
 import { player } from "@/lib/roster";
 import { formatStatLine } from "@/lib/scoring";
-import { isConfigured, serverClient } from "@/lib/supabase";
+import { isConfigured, serverClient, serviceClient } from "@/lib/supabase";
 import { canStash, reportStashable } from "@/lib/health";
 import { syncReport } from "@/lib/injury-sync";
 import { applyOverrides, loadOverrides } from "@/lib/injury-overrides";
@@ -244,7 +244,12 @@ export async function POST(req: Request) {
       // The whole report, never one name: sync_player_health clears everybody
       // who is not in the array it is handed, which is right for a full report
       // and would wipe the league's designations if it were handed one man.
-      if (hurt) await syncReport(db, report);
+      //
+      // Written with the service key: sync_player_health rewrites every
+      // player's designation from the arrays it is handed, so since 0078 a
+      // manager's own session cannot call it. From a browser console it was
+      // a way to clear the whole league's injury report.
+      if (hurt) await syncReport(serviceClient(), report);
     } catch {
       return Response.json(
         { error: "The injury report is unavailable right now — try again shortly." },
