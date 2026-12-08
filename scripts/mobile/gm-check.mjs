@@ -191,52 +191,37 @@ console.log("\n--- the trade builder ---");
   ok(`and empties the deal (${after.match(/YOU SEND\n[\d.]+/)?.[0]?.replace("\n", " ")})`, /YOU SEND\n0\.0/.test(after));
 }
 
-console.log("\n--- the league's own deals ---");
+console.log("\n--- a yes from both sides is the trade ---");
 {
-  // Other franchises' trades used to live on the home page, which is gone:
-  // the vote and the commissioner's Force were nowhere to be found.
-  await go("/trade-builder", /LEAGUE VOTES/, "league-votes");
-  const t = await body();
-  ok("the league's open deals are on the desk", /LEAGUE VOTES/.test(t));
-  ok("one awaiting this manager's vote says so", /YOUR VOTE/.test(t));
+  // No vote: the second acceptance completes the deal there and then, so it
+  // takes two presses, and the page says what happened.
+  await go("/trade-builder", /CURRENT OFFERS/, "trade-accept");
+  ok("nothing about a league vote is left on the desk", !/LEAGUE VOTES|VETO|APPROVE/.test(await body()));
 
-  const deal = page.locator(".gl-row[data-open]", { hasText: /Thunderbolts/ }).first();
-  await deal.click();
+  const waiting = page.locator(".gl-row[data-open]", { hasText: /goes through week 4/ });
+  ok("an agreed deal waiting for the week to turn says which week", (await waiting.count()) === 1);
+  ok("and offers nothing to press", (await waiting.getByRole("button", { name: /ACCEPT|DECLINE|WITHDRAW/ }).count()) === 0);
+
+  let accepted = null;
+  await page.route("**/api/trades/t2", async (r) => {
+    if (r.request().method() !== "PATCH") return r.fallback();
+    accepted = JSON.parse(r.request().postData() ?? "{}");
+    return r.fulfill({ json: { ok: true, status: "executed", executed: true } });
+  });
+
+  const offer = page.locator(".gl-row[data-open]", { hasText: /waiting on you/ }).first();
+  await offer.getByRole("button", { name: "ACCEPT", exact: true }).click();
   await page.waitForTimeout(300);
-  const open = (await page.locator("[data-league-trade]").first().innerText().catch(() => "")) ?? "";
-  ok("it opens onto both sides", /Brock Bowers/.test(open) && /Puka Nacua/.test(open));
-  ok("with a vote to cast", /APPROVE/.test(open) && /VETO/.test(open));
+  ok("the first press only asks", accepted === null && (await page.getByRole("button", { name: "CONFIRM TRADE" }).count()) >= 1);
+  await offer.click();
+  await page.waitForTimeout(300);
+  ok("and the details say it cannot be undone",
+    /cannot be undone/.test((await page.locator("[data-offer-detail]").first().innerText().catch(() => "")) ?? ""));
 
-  let voted = null;
-  await page.route("**/api/trades/l1/vote", async (r) => {
-    voted = JSON.parse(r.request().postData() ?? "{}");
-    return r.fulfill({ json: { ok: true } });
-  });
-  await page.getByRole("button", { name: "VETO", exact: true }).click();
-  await page.waitForTimeout(400);
-  ok(`a vote is cast (${JSON.stringify(voted)})`, voted?.vote === "veto");
-
-  // Force, for the commissioner, takes two presses and then reaches the server.
-  let forced = null;
-  await page.route("**/api/trades/l1", async (r) => {
-    if (r.request().method() === "PATCH") {
-      forced = JSON.parse(r.request().postData() ?? "{}");
-      return r.fulfill({ json: { ok: true, status: "executed" } });
-    }
-    return r.fallback();
-  });
-  await page.getByRole("button", { name: "FORCE THROUGH", exact: true }).click();
-  await page.waitForTimeout(200);
-  ok("the first press only asks", forced === null && (await page.getByRole("button", { name: "CONFIRM FORCE" }).count()) === 1);
-  await page.getByRole("button", { name: "CONFIRM FORCE" }).click();
-  await page.waitForTimeout(400);
-  ok(`the second forces it (${JSON.stringify(forced)})`, forced?.action === "force");
-  ok("and says it is done", /Forced through/.test(await body()));
-
-  // The commissioner cannot force a deal they are in — the server refuses —
-  // so their own offers never offer it.
-  ok("no Force on the commissioner's own offers",
-    (await page.locator(".gl-row[data-open]", { hasText: /waiting on (you|them)/ }).getByRole("button", { name: /FORCE/ }).count()) === 0);
+  await page.getByRole("button", { name: "CONFIRM TRADE" }).first().click();
+  await page.waitForTimeout(500);
+  ok(`the second accepts it (${JSON.stringify(accepted)})`, accepted?.action === "accept");
+  ok("and the page says the trade is done", /Trade with .* complete/.test(await body()));
 }
 
 console.log("\n--- the claim window after a week closes ---");

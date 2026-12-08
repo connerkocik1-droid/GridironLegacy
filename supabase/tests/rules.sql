@@ -4781,6 +4781,14 @@ select expect('and it cannot be pushed through by asking twice',
   refuses(format('select execute_trade(%L)', 'cc900000-1111-4000-8000-000000000001')),
   'This trade is already agreed and goes through in week 2');
 
+-- A deal that waits used to say nothing at all; the proposer found out from
+-- his roster on Wednesday.
+select expect('both sides are told it is agreed and when it lands',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'K'
+      and n.body in ('Your trade with Bravo is agreed. It goes through in week 2.',
+                     'Your trade with Alpha is agreed. It goes through in week 2.')), 2);
+
 \echo ''
 \echo '--- until the week turns ---'
 
@@ -4805,6 +4813,13 @@ select expect('and so does the man he was traded for',
 
 select expect('the trade is executed rather than merely agreed',
   (select status from trades where id = 'cc900000-1111-4000-8000-000000000001'), 'executed');
+
+-- 0045 moved the players and wrote nothing down, so the activity feed never
+-- showed a deal that had waited for the week to turn.
+select expect('and it is on the league record like any other trade',
+  (select count(*)::int from transactions
+    where league_id = :'K' and kind = 'trade'
+      and detail ->> 'tradeId' = 'cc900000-1111-4000-8000-000000000001'), 2);
 
 \echo ''
 \echo '--- and a trade where nobody has played goes through at once ---'
@@ -4855,6 +4870,15 @@ select expect('a trade whose players are no longer where they were is voided',
 select expect('and the half of it that was still good did not move either',
   (select m.slot from roster_slots r join managers m on m.id = r.manager_id
     where r.league_id = :'K' and r.player_name = 'Kick Playing'), 'AAA');
+
+-- Nobody declined it, so nobody is told they did.
+select expect('both sides are told it fell through, and why',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'K' and n.body like '%fell through: a player in it moved%'), 2);
+
+select expect('and nobody is told the other side declined it',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'K' and n.body like '%declined your offer%'), 0);
 
 \echo ''
 \echo '════════ injured reserve holds the injured ════════'
@@ -5857,45 +5881,33 @@ select expect('and a fit player is never mentioned at all',
     where league_id = :'P' and body like '%Pocket Fine%'), 0);
 
 \echo ''
-\echo '════════ a trade answers to the league ════════'
+\echo '════════ a trade is two managers ════════'
 --
--- Two managers agreeing is no longer the end of it. The deal goes to the
--- other ten, and settles one of three ways: enough vetoes kills it, enough
--- approvals sends it through early, and — the important one — silence sends
--- it through once the window closes. A league where nobody votes must not be
--- a league where nothing trades.
+-- No league vote. The second yes is the trade: it goes through there and then,
+-- or — when somebody in it has already played this week — once the week turns.
 
 \o /dev/null
 \set V  '99999999-0000-0000-0000-0000000000ad'
 \set VA 'ce900000-1111-4000-8000-00000000000a'
 \set VB 'ce900000-1111-4000-8000-00000000000b'
 \set VC 'ce900000-1111-4000-8000-00000000000c'
-\set VD 'ce900000-1111-4000-8000-00000000000d'
-\set VE 'ce900000-1111-4000-8000-00000000000e'
-\set VF 'ce900000-1111-4000-8000-00000000000f'
 \set VT1 'ce111111-1111-4000-8000-000000000001'
 \set VT2 'ce111111-1111-4000-8000-000000000002'
 \set VT3 'ce111111-1111-4000-8000-000000000003'
 \set VT4 'ce111111-1111-4000-8000-000000000004'
 
-insert into auth.users (id)
-values (:'VA'), (:'VB'), (:'VC'), (:'VD'), (:'VE'), (:'VF');
+insert into auth.users (id) values (:'VA'), (:'VB'), (:'VC');
 
 -- Season 2029, so no game fixture anywhere else in this file gives the
--- kickoff lock an opinion and every trade here moves at once.
+-- kickoff lock an opinion, until this section adds one of its own.
 insert into leagues (id, name, season, commissioner_slot, settings)
-values (:'V', 'Ballot', 2029, 'AAA',
+values (:'V', 'Handshake', 2029, 'AAA',
         '{"starters":{"QB":1},"bench":20,"rounds":24,"waiverMode":"none"}'::jsonb);
 
--- Alpha and Bravo do the dealing; the other four are the electorate, which is
--- exactly the bar, so "one short" and "just enough" are both reachable.
 insert into managers (league_id, slot, name, franchise, is_commissioner, auth_user_id) values
   (:'V', 'AAA', 'A', 'Alpha',   true,  :'VA'),
   (:'V', 'BBB', 'B', 'Bravo',   false, :'VB'),
-  (:'V', 'CCC', 'C', 'Charlie', false, :'VC'),
-  (:'V', 'DDD', 'D', 'Delta',   false, :'VD'),
-  (:'V', 'EEE', 'E', 'Echo',    false, :'VE'),
-  (:'V', 'FFF', 'F', 'Foxtrot', false, :'VF');
+  (:'V', 'CCC', 'C', 'Charlie', false, :'VC');
 
 insert into nfl_players (name, team, position) values
   ('Vote Alpha1', 'SEA', 'QB'), ('Vote Bravo1', 'BUF', 'QB'),
@@ -5916,408 +5928,139 @@ insert into roster_slots (league_id, manager_id, player_name, lineup_slot)
                 array['QB','BENCH','BENCH','BENCH']) as t(n, s)
    where m.league_id = :'V' and m.slot = 'BBB';
 
--- Four agreed trades, one for each way a vote can end.
+-- Four offers from Alpha to Bravo, each with Alpha's yes already on it, the
+-- way an offer arrives.
 insert into trades (id, league_id, from_manager, to_manager, offer, status,
                     from_accepted, to_accepted)
   select t.id, :'V',
          (select id from managers where league_id = :'V' and slot = 'AAA'),
          (select id from managers where league_id = :'V' and slot = 'BBB'),
-         t.offer, 'agreed', true, true
+         t.offer, 'open', true, false
     from (values
       (:'VT1'::uuid, '{"give":["Vote Alpha1"],"get":["Vote Bravo1"]}'::jsonb),
       (:'VT2'::uuid, '{"give":["Vote Alpha2"],"get":["Vote Bravo2"]}'::jsonb),
-      (:'VT3'::uuid, '{"give":["Vote Alpha3"],"get":["Vote Bravo3"]}'::jsonb)
+      (:'VT3'::uuid, '{"give":["Vote Alpha3"],"get":["Vote Bravo3"]}'::jsonb),
+      (:'VT4'::uuid, '{"give":["Vote Alpha4"],"get":["Vote Bravo4"]}'::jsonb)
     ) as t(id, offer);
 
+select signin(:'VC');
+\o
+
+select expect('somebody not in the deal cannot accept it',
+  refuses(format('select accept_trade(%L)', :'VT1')), 'Not your trade');
+
+\echo ''
+\echo '--- the second yes is the trade ---'
+
+\o /dev/null
 select signin(:'VA');
 \o
 
-select expect('four of the others decide it', veto_threshold(:'V'), 4);
-select expect('and they get forty-eight hours', trade_vote_hours(:'V'), 48);
+select expect('the proposer saying yes again settles nothing',
+  (select accept_trade(:'VT1') ->> 'status'), 'agreed');
 
-\o /dev/null
-select open_trade_vote(:'VT1');
-\o
-
-select expect('an agreed trade goes to the league rather than through',
-  (select status from trades where id = :'VT1'), 'voting');
-
-select expect('and nobody has moved while it is out',
+select expect('and moves nobody',
   (select m.slot from roster_slots r join managers m on m.id = r.manager_id
     where r.league_id = :'V' and r.player_name = 'Vote Alpha1'), 'AAA');
-
-select expect('the clock is running',
-  (select voting_opened_at is not null from trades where id = :'VT1'), true);
-
-select expect('opening it twice is not an error',
-  (select (open_trade_vote(:'VT1') ->> 'ok')::boolean), true);
-
-\echo ''
-\echo '--- the two in the deal do not get a say ---'
-
-select expect('the manager who offered cannot vote on his own trade',
-  refuses(format('select cast_trade_vote(%L, %L)', :'VT1', 'approve')),
-  'You are in this trade — you have already had your say');
 
 \o /dev/null
 select signin(:'VB');
 \o
 
-select expect('nor can the manager who accepted',
-  refuses(format('select cast_trade_vote(%L, %L)', :'VT1', 'veto')),
-  'You are in this trade — you have already had your say');
+select expect('the other side saying yes puts it through',
+  (select accept_trade(:'VT1', 'Pleasure doing business.') ->> 'status'), 'executed');
 
-select expect('and neither of them left a ballot behind',
-  (select count(*)::int from trade_votes where trade_id = :'VT1'), 0);
-
-\o /dev/null
-select signin(:'U1');   -- a manager of an entirely different league
-\o
-
-select expect('somebody from another league has no vote here',
-  refuses(format('select cast_trade_vote(%L, %L)', :'VT1', 'veto')),
-  'Not your league');
-
-\o /dev/null
-select signin(:'VC');
-\o
-
-select expect('a vote is veto or approve, not anything else',
-  refuses(format('select cast_trade_vote(%L, %L)', :'VT1', 'maybe')),
-  'A vote is veto or approve');
-
-\echo ''
-\echo '--- enough vetoes kills it ---'
-
-\o /dev/null
-select signin(:'VC'); select cast_trade_vote(:'VT1', 'veto');
-select signin(:'VD'); select cast_trade_vote(:'VT1', 'veto');
-select signin(:'VE'); select cast_trade_vote(:'VT1', 'veto');
-\o
-
-select expect('three of the four is not enough',
-  (select status from trades where id = :'VT1'), 'voting');
-
-select expect('and the players are still where they were',
+select expect('the players move at once',
   (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Alpha1'), 'AAA');
-
-\o /dev/null
-select signin(:'VF'); select cast_trade_vote(:'VT1', 'veto');
-\o
-
-select expect('the fourth veto kills it',
-  (select status from trades where id = :'VT1'), 'declined');
-
-select expect('a vetoed trade moves nobody',
-  (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Alpha1'), 'AAA');
-
-select expect('and the league can see it was the league that did it',
-  (select count(*)::int from admin_log
-    where league_id = :'V' and action = 'trade_vetoed'), 1);
-
-select expect('a settled trade takes no more votes',
-  refuses(format('select cast_trade_vote(%L, %L)', :'VT1', 'approve')),
-  'This trade is not open for voting');
-
-\echo ''
-\echo '--- enough approvals sends it through early ---'
-
-\o /dev/null
-select signin(:'VA'); select open_trade_vote(:'VT2');
-select signin(:'VC'); select cast_trade_vote(:'VT2', 'approve');
-select signin(:'VD'); select cast_trade_vote(:'VT2', 'approve');
-select signin(:'VE'); select cast_trade_vote(:'VT2', 'approve');
-\o
-
-select expect('three approvals do not shorten the wait',
-  (select status from trades where id = :'VT2'), 'voting');
-
-\o /dev/null
-select signin(:'VF'); select cast_trade_vote(:'VT2', 'approve');
-\o
-
-select expect('the fourth sends it through without waiting out the clock',
-  (select status from trades where id = :'VT2'), 'executed');
-
-select expect('and the players actually change hands',
-  (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Alpha2'), 'BBB');
+    where r.league_id = :'V' and r.player_name = 'Vote Alpha1'), 'BBB');
 
 select expect('both ways',
   (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Bravo2'), 'AAA');
+    where r.league_id = :'V' and r.player_name = 'Vote Bravo1'), 'AAA');
+
+select expect('the trade is executed, with nobody else asked',
+  (select status from trades where id = :'VT1'), 'executed');
+
+select expect('it is on the league record',
+  (select count(*)::int from transactions
+    where league_id = :'V' and kind = 'trade' and detail ->> 'tradeId' = :'VT1'), 2);
+
+select expect('and what was said with the yes is in the thread',
+  (select thread -> -1 ->> 'text' from trades where id = :'VT1'), 'Pleasure doing business.');
+
+select expect('a done deal cannot be accepted again',
+  refuses(format('select accept_trade(%L)', :'VT1')), 'This trade is already done');
+
+select expect('both sides are told it has gone through',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V'
+      and n.body in ('Your trade with Bravo has gone through.',
+                     'Your trade with Alpha has gone through.')), 2);
+
+select expect('and the rest of the league is asked nothing',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V' and m.slot = 'CCC'), 0);
 
 \echo ''
-\echo '--- and silence sends it through once the window closes ---'
+\echo '--- a yes that cannot be kept is not recorded ---'
 
 \o /dev/null
-select signin(:'VA'); select open_trade_vote(:'VT3');
-\o
-
-select expect('nothing happens while the window is open',
-  settle_trade_vote(:'VT3'), null);
-
-select expect('a split short of the bar is still open',
-  (select status from trades where id = :'VT3'), 'voting');
-
-\o /dev/null
--- Wind the clock back past the forty-eight hours rather than waiting them out.
-update trades set voting_opened_at = now() - interval '49 hours' where id = :'VT3';
-select settle_trade_votes(:'V');
-\o
-
-select expect('an unvoted trade goes through when the window closes',
-  (select status from trades where id = :'VT3'), 'executed');
-
-select expect('and its players move',
-  (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Alpha3'), 'BBB');
-
-\echo ''
-\echo '--- the commissioner can put one through regardless ---'
-
-\o /dev/null
--- A deal between two managers the commissioner is not one of, because forcing
--- your own is the exact thing the vote exists to stop and is checked below.
--- Bravo gives Charlie a man for nothing, which is the shape a league vetoes.
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted)
-values (:'VT4', :'V',
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        (select id from managers where league_id = :'V' and slot = 'CCC'),
-        '{"give":["Vote Bravo4"],"get":[]}'::jsonb, 'agreed', true, true);
-
-select signin(:'VB'); select open_trade_vote(:'VT4');
-select signin(:'VD'); select cast_trade_vote(:'VT4', 'veto');
-select signin(:'VE'); select cast_trade_vote(:'VT4', 'veto');
-\o
-
-select expect('a manager who is not the commissioner cannot force a trade',
-  refuses(format('select force_trade(%L)', :'VT4')),
-  'Only the commissioner can force a trade');
-
-\o /dev/null
-select signin(:'VC');
-\o
-
-select expect('nor can a voter who does not like how it is going',
-  refuses(format('select force_trade(%L)', :'VT4')),
-  'Only the commissioner can force a trade');
-
-\o /dev/null
-select signin(:'VA');
-\o
-
--- The one deal a commissioner may not put through is their own. Overriding a
--- league vote on somebody else's trade is the job; overriding it on yours is
--- the thing the vote exists to prevent.
-select expect('not even the commissioner forces a trade they are in',
-  refuses(format('select force_trade(%L)', :'VT1')),
-  'You are in this trade — the league decides it, not you');
-
-\o /dev/null
-select force_trade(:'VT4');
-\o
-
-select expect('the commissioner can, mid-vote',
-  (select status from trades where id = :'VT4'), 'executed');
-
-select expect('and the player moves to the manager it was forced for',
-  (select m.slot from roster_slots r join managers m on m.id = r.manager_id
-    where r.league_id = :'V' and r.player_name = 'Vote Bravo4'), 'CCC');
-
--- Overriding a league vote is the kind of thing a commissioner should have to
--- answer for, so it is written down with who did it.
-select expect('overriding the league leaves a mark',
-  (select count(*)::int from admin_log
-    where league_id = :'V' and action = 'trade_forced'), 1);
-
-select expect('naming the commissioner who did it',
-  (select l.actor = (select id from managers where league_id = :'V' and slot = 'AAA')
-     from admin_log l where l.league_id = :'V' and l.action = 'trade_forced'), true);
-
-\echo ''
-\echo '--- a vote on a deal that has fallen apart settles rather than sticking ---'
---
--- Forty-eight hours is long enough for a player in the offer to be somewhere
--- else. apply_trade raises at that, and the raise used to take the deciding
--- voter's ballot with it: a 403, the vote rolled back, and the trade stuck in
--- 'voting' forever one short of the bar — and on the nightly pass, one such
--- trade aborted the loop for every other trade in the league.
-
-\o /dev/null
-\set VT6 'ce111111-1111-4000-8000-000000000006'
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted)
-values (:'VT6', :'V',
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        (select id from managers where league_id = :'V' and slot = 'CCC'),
-        '{"give":["Vote Bravo3"],"get":[]}'::jsonb, 'agreed', true, true);
-
-select signin(:'VB'); select open_trade_vote(:'VT6');
-
--- And now the man is not where the offer says he is.
+-- Bravo3 has gone somewhere else since the offer was made.
 delete from roster_slots where league_id = :'V' and player_name = 'Vote Bravo3';
-
-update trades set voting_opened_at = now() - interval '49 hours' where id = :'VT6';
-\o
-
-select expect('a trade whose players have moved is settled, not stuck',
-  settle_trade_vote(:'VT6'), 'declined');
-
-select expect('and it says so in the log rather than vanishing',
-  (select count(*)::int from admin_log
-    where league_id = :'V' and action = 'trade_void'), 1);
-
--- The half that actually hurt: one broken trade took the whole run with it.
-\o /dev/null
-\set VT7 'ce111111-1111-4000-8000-000000000007'
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted, voting_opened_at)
-values (:'VT7', :'V',
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        (select id from managers where league_id = :'V' and slot = 'CCC'),
-        '{"give":["Vote Gone"],"get":[]}'::jsonb, 'voting', true, true,
-        now() - interval '49 hours');
-
-\set VT8 'ce111111-1111-4000-8000-000000000008'
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted, voting_opened_at)
-values (:'VT8', :'V',
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        (select id from managers where league_id = :'V' and slot = 'CCC'),
-        '{"give":["Vote Spare"],"get":[]}'::jsonb, 'voting', true, true,
-        now() - interval '49 hours');
-
-insert into nfl_players (name, team, position) values ('Vote Spare', 'LAC', 'QB')
-  on conflict (name) do update set team = excluded.team;
-insert into roster_slots (league_id, manager_id, player_name, lineup_slot, position)
-  select :'V', id, 'Vote Spare', 'BENCH', 'QB'
-    from managers where league_id = :'V' and slot = 'BBB';
-
-select settle_trade_votes(:'V');
-\o
-
-select expect('a broken trade does not take the good one down with it',
-  (select status from trades where id = :'VT8'), 'executed');
-
-select expect('and the broken one is declined',
-  (select status from trades where id = :'VT7'), 'declined');
-
-\echo ''
-\echo '--- and rewriting the terms throws away the votes cast on the old ones ---'
---
--- Three managers vetoing a lopsided deal must not have their vetoes counted
--- against whatever it is rewritten into. They were also filtered off the home
--- page as having already voted, so they could not correct it.
-
-\o /dev/null
-\set VT9 'ce111111-1111-4000-8000-000000000009'
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted)
-values (:'VT9', :'V',
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        (select id from managers where league_id = :'V' and slot = 'CCC'),
-        '{"give":["Vote Bravo1"],"get":[]}'::jsonb, 'agreed', true, true);
-
-select signin(:'VB'); select open_trade_vote(:'VT9');
-select signin(:'VD'); select cast_trade_vote(:'VT9', 'veto');
-select signin(:'VE'); select cast_trade_vote(:'VT9', 'veto');
-select signin(:'VF'); select cast_trade_vote(:'VT9', 'veto');
-\o
-
-select expect('three vetoes stand while the terms do',
-  (select count(*)::int from trade_votes where trade_id = :'VT9'), 3);
-
-\o /dev/null
 select signin(:'VB');
-update trades set offer = '{"give":["Vote Bravo1"],"get":["Vote Alpha1"]}'::jsonb
- where id = :'VT9';
 \o
 
-select expect('changing them throws the ballots away',
-  (select count(*)::int from trade_votes where trade_id = :'VT9'), 0);
+select expect('accepting a deal whose players have moved is refused, and says why',
+  refuses(format('select accept_trade(%L)', :'VT3')),
+  'A player in this offer is no longer on the receiving roster');
 
-select expect('and stops the clock, so the new terms get a full window',
-  (select voting_opened_at is null from trades where id = :'VT9'), true);
+-- All or nothing: a yes recorded on a deal that never happens is a trade both
+-- sides agreed to that the desk can do nothing with.
+select expect('and the yes goes with it',
+  (select to_accepted from trades where id = :'VT3'), false);
+
+select expect('leaving the offer as it was',
+  (select status from trades where id = :'VT3'), 'open');
 
 \echo ''
-\echo '--- and only the two in a deal may put it to the league ---'
+\echo '--- unless somebody in it has already played ---'
 
 \o /dev/null
-insert into trades (id, league_id, from_manager, to_manager, offer, status,
-                    from_accepted, to_accepted)
-values ('ce111111-1111-4000-8000-000000000005', :'V',
-        (select id from managers where league_id = :'V' and slot = 'AAA'),
-        (select id from managers where league_id = :'V' and slot = 'BBB'),
-        '{"give":["Vote Bravo1"],"get":["Vote Alpha1"]}'::jsonb,
-        'open', false, false);
-select signin(:'VC');
+-- Bravo4's club is on the field this week.
+insert into nfl_games (id, season, week, season_type, starts_at, home_team, away_team, state, completed)
+values ('v-live1', 2029, 1, 2, now(), 'NYJ', 'NE', 'in', false);
+select signin(:'VB');
 \o
 
-select expect('a bystander cannot open the vote',
-  refuses(format('select open_trade_vote(%L)', 'ce111111-1111-4000-8000-000000000005')),
-  'Not your trade');
+select expect('a deal with a man who has played is agreed rather than done',
+  (select accept_trade(:'VT4') ->> 'status'), 'scheduled');
 
-\o /dev/null
-select signin(:'VA');
-\o
+select expect('and it waits for next week',
+  (select effective_week from trades where id = :'VT4'), 2);
 
-select expect('nor can a party, before the other side has accepted',
-  refuses(format('select open_trade_vote(%L)', 'ce111111-1111-4000-8000-000000000005')),
-  'Both managers must accept first');
+select expect('nobody has moved yet',
+  (select m.slot from roster_slots r join managers m on m.id = r.manager_id
+    where r.league_id = :'V' and r.player_name = 'Vote Bravo4'), 'BBB');
+
+select expect('and it cannot be accepted into going sooner',
+  refuses(format('select accept_trade(%L)', :'VT4')),
+  'This trade is already agreed and goes through in week 2');
+
+select expect('both sides are told when it lands',
+  (select count(*)::int from notices n join managers m on m.id = n.manager_id
+    where m.league_id = :'V' and n.body like '%is agreed. It goes through in week 2.'), 2);
 
 \echo ''
-\echo '--- a ballot is the leagues to read and nobodys to stuff ---'
+\echo '--- and the vote is gone ---'
 
-select expect('the league can see who voted which way',
-  (select count(*)::int from trade_votes where trade_id = :'VT1'), 4);
+select expect('nothing puts a trade to the league any more',
+  (select count(*)::int from pg_proc
+    where proname in ('open_trade_vote', 'cast_trade_vote', 'settle_trade_vote',
+                      'settle_trade_votes', 'force_trade', 'veto_threshold', 'trade_vote_hours')), 0);
 
-select expect('changing your mind replaces your vote rather than adding one',
-  (select count(*)::int from trade_votes
-    where trade_id = :'VT4' and manager_id =
-      (select id from managers where league_id = :'V' and slot = 'DDD')), 1);
-
-\echo ''
-\echo '--- and both managers are told what the league did ---'
-
--- The old notice said "they declined your offer", which after a veto names
--- the wrong person and the wrong reason, and told the manager who accepted
--- nothing at all even though it was equally their deal.
-
-select expect('a veto is reported as the league, to the manager who proposed it',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and m.slot = 'AAA'
-      and n.body = 'The league vetoed your trade with Bravo.'), 1);
-
-select expect('and to the manager who accepted it',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and m.slot = 'BBB'
-      and n.body = 'The league vetoed your trade with Alpha.'), 1);
-
-select expect('nobody is told the other manager declined, because they did not',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and n.body like '%declined your offer%'), 0);
-
--- Both of them, not just the one who proposed it. Counted per manager rather
--- than in total, because the total moves every time a test above opens another
--- vote and an assertion that has to be retuned is an assertion nobody trusts.
-select expect('going to the league is news to the manager who offered',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and m.slot = 'AAA'
-      and n.body = 'Your trade with Bravo is with the league.') > 0, true);
-
-select expect('and to the manager who accepted',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and m.slot = 'BBB'
-      and n.body = 'Your trade with Alpha is with the league.') > 0, true);
-
--- Eleven notices a trade is how a notice list becomes something nobody reads.
-select expect('but the voters are told nothing — the vote is on their home page',
-  (select count(*)::int from notices n join managers m on m.id = n.manager_id
-    where m.league_id = :'V' and m.slot not in ('AAA','BBB','CCC')), 0);
+select expect('and no trade can be out for a vote',
+  refuses(format($q$update trades set status = 'voting' where id = %L$q$, :'VT2')) like '%trades_status_check%',
+  true);
 
 \echo ''
 \echo '--- and being present is something only you can claim ---'

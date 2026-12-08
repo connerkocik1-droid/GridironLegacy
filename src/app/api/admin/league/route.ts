@@ -38,7 +38,7 @@ export async function GET() {
 
   const { data: managers } = await db
     .from("managers")
-    .select("id, slot, name, franchise, pin_hash, is_commissioner, division, dues_paid")
+    .select("id, slot, name, franchise, claimed, is_commissioner, division, dues_paid")
     .eq("league_id", me.league_id)
     .order("slot");
 
@@ -93,7 +93,7 @@ export async function GET() {
       franchise: m.franchise,
       division: m.division,
       duesPaid: m.dues_paid === true,
-      claimed: m.pin_hash != null,
+      claimed: m.claimed,
       isCommissioner: m.is_commissioner,
     })),
     board: { picks: picks?.length ?? 0, made },
