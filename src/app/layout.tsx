@@ -13,6 +13,7 @@ import PlayerSheet from "@/components/PlayerSheet";
 import TabBar from "@/components/TabBar";
 import ViceBackdrop from "@/components/ViceBackdrop";
 import ViceLayer from "@/components/ViceLayer";
+import RecapReplay from "@/components/RecapReplay";
 import { VICE_PREPAINT } from "@/lib/vice-window";
 import "./nocturne.css";
 // The palette, before anything that names it.
@@ -226,6 +227,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <RetroLayer />
         {/* The Vice skin's tab tear and its two banners. */}
         <ViceLayer />
+        {/* The week recap, replayed from the avatar menu over any page. */}
+        <RecapReplay />
         {/* The player card a name opens on any screen. One for the app, above
             the router, so it slides over whatever page is there. */}
         <PlayerSheet />

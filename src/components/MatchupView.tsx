@@ -358,15 +358,19 @@ function SlotRow({
     return e.team ? "BYE" : "";
   };
   const started = (e: SideEntry | null) => !!e && (e.game ? e.game.state !== "pre" : e.live || e.points !== 0);
-  const pts = (e: SideEntry | null, v: number) => (started(e) ? v.toFixed(1) : "–");
-  const ptsStyle = (lead: boolean, right?: boolean): React.CSSProperties => ({
+  // Before his game, a player shows what he is expected to score — his average
+  // over his last five starts — quietly, so it never reads as points scored.
+  const pts = (e: SideEntry | null, v: number) =>
+    started(e) ? v.toFixed(1) : e && e.projected > 0 ? e.projected.toFixed(1) : "–";
+  const ptsStyle = (lead: boolean, right?: boolean, expected?: boolean): React.CSSProperties => ({
     flex: "0 0 auto",
     width: 38,
     textAlign: right ? "left" : "right",
     fontSize: 13,
     fontWeight: 500,
     fontVariantNumeric: "tabular-nums",
-    color: lead ? "var(--ap-a200)" : "var(--ap-n400)",
+    color: expected ? "var(--ap-n500)" : lead ? "var(--ap-a200)" : "var(--ap-n400)",
+    ...(expected ? { fontStyle: "italic", fontWeight: 400 } : {}),
   });
   const chip = (f: { d: number } | null, mine: boolean) =>
     f ? (
@@ -455,11 +459,21 @@ function SlotRow({
       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
         {name(row.home)}
         {chip(fm, true)}
-        <span style={ptsStyle(a >= b && started(row.home))}>{pts(row.home, a)}</span>
+        <span
+          style={ptsStyle(a >= b && started(row.home), false, !started(row.home))}
+          title={started(row.home) ? undefined : "Average of his last 5 starts"}
+        >
+          {pts(row.home, a)}
+        </span>
         <span style={{ fontSize: 10, letterSpacing: ".12em", color: "var(--ap-n500)", width: 34, textAlign: "center", flex: "0 0 auto" }}>
           {row.slot}
         </span>
-        <span style={ptsStyle(b > a && started(row.away), true)}>{pts(row.away, b)}</span>
+        <span
+          style={ptsStyle(b > a && started(row.away), true, !started(row.away))}
+          title={started(row.away) ? undefined : "Average of his last 5 starts"}
+        >
+          {pts(row.away, b)}
+        </span>
         {chip(ft, false)}
         {name(row.away, true)}
       </div>
