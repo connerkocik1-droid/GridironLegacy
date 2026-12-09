@@ -6,6 +6,7 @@
 import type { LabMove, LabResult } from "./league/caplab";
 import type { CutPreview, TalkResult } from "./league/moves";
 import type { DraftView } from "./league/draft-view";
+import type { Deal, FoundDeal, TradePreview, TradesView } from "./league/trades";
 import type { CapView, FreeAgencyView, OfferPreview, TalkView } from "./league/office-views";
 import type { Difficulty, TenderLevel } from "./league/state";
 import type { Offer } from "./negotiation";
@@ -18,6 +19,13 @@ export type SimTarget = "week" | "playoffs" | "season";
 export type OffseasonStep = "league-year" | "free-agency" | "next-round" | "draft" | "camp" | "week-1";
 
 export type DraftUntil = "user" | "next" | "end";
+
+/** Ways to look for a deal: offers for one of yours, the price of one of theirs, a starter at a position, or fill in your side. */
+export type TradeFinder =
+  | { kind: "shop"; id: string }
+  | { kind: "target"; partner: string; id: string }
+  | { kind: "position"; pos: Pos }
+  | { kind: "complete"; deal: Deal };
 
 export type BundleSource = { base: string; file: string } | { bytes: Uint8Array };
 
@@ -55,6 +63,12 @@ export type Command =
   | { cmd: "pick"; id: string }
   /** Run the draft to the user's next pick, one pick, or the end. */
   | { cmd: "simDraft"; until: DraftUntil }
+  /** The trade desk: your assets, one partner's, the block, the league's deals. */
+  | { cmd: "trades"; partner?: string }
+  | { cmd: "tradePreview"; deal: Deal }
+  | { cmd: "proposeTrade"; deal: Deal }
+  | { cmd: "setBlock"; ids: string[] }
+  | { cmd: "tradeFinder"; find: TradeFinder }
   | { cmd: "home" }
   | { cmd: "roster"; team?: string }
   | { cmd: "league" };
@@ -89,6 +103,11 @@ export interface Results {
   setBoard: null;
   pick: null;
   simDraft: null;
+  trades: TradesView;
+  tradePreview: TradePreview;
+  proposeTrade: string;
+  setBlock: null;
+  tradeFinder: FoundDeal[];
   home: HomeView;
   roster: RosterView;
   league: LeagueView;
