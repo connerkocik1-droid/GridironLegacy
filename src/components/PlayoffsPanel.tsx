@@ -268,6 +268,8 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
     return s ? bracketTeam(s) : null;
   });
   const allTeams = [...seeds, ...(playoffs.consolationSeeds ?? [])].map(bracketTeam);
+  const thirdPlace = (playoffs.placement ?? []).find((g) => g.forPlace === 3) ?? null;
+  const otherPlacement = (playoffs.placement ?? []).filter((g) => g !== thirdPlace);
 
   const gameRows = (g: BracketGame, label?: string): RowSpec[] =>
     [g.home, g.away].map((s, j) => {
@@ -349,13 +351,25 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
           ),
           roundWeeks: playoffs.roundWeeks,
           championId: champion?.manager_id ?? null,
+          thirdPlace: thirdPlace
+            ? {
+                id: thirdPlace.id,
+                week: thirdPlace.week,
+                round: thirdPlace.round ?? 0,
+                final: thirdPlace.final,
+                winner: thirdPlace.winner,
+                home: { id: thirdPlace.home.id, points: thirdPlace.home.points },
+                away: { id: thirdPlace.away.id, points: thirdPlace.away.points },
+              }
+            : null,
         })}
         label={`PLAYOFFS · TOP ${seeds.length}`}
         note="Tap a game for the head to head · each round reseeds, best seed left v lowest"
       />
 
-      {playoffs.placement?.length ? (
-        <RowGroup label="PLACEMENT GAMES" rows={playoffs.placement.flatMap((g) => gameRows(g, placeLabel(g)))} />
+      {/* The game for 3rd is drawn under the final; anything else is listed. */}
+      {otherPlacement.length ? (
+        <RowGroup label="PLACEMENT GAMES" rows={otherPlacement.flatMap((g) => gameRows(g, placeLabel(g)))} />
       ) : null}
 
       {consolationLayout({ teams: allTeams, field: seeds.length, games: [], wildCardLosers: [], roundWeeks: [] }) ? (
@@ -367,6 +381,7 @@ function Bracket({ playoffs, crest }: { playoffs: Playoffs; crest: (id: string, 
             id: g.id,
             week: g.week,
             round: g.round ?? 1,
+            forPlace: g.forPlace ?? null,
             final: g.final,
             winner: g.winner,
             home: { id: g.home.id, points: g.home.points },

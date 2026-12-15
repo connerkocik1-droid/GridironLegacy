@@ -1100,10 +1100,10 @@ select expect('the final is the two left standing',
 select expect('for first place',
   (select for_place from matchups where league_id = :'Y' and playoff_round = 3 and bracket = 'title'), 1);
 
--- There is no game for third: the semi-final losers take 3rd and 4th by seed.
-select expect('and the semi-final losers do not play again',
-  (select count(*)::int from matchups
-    where league_id = :'Y' and bracket = 'place' and playoff_round = 3), 0);
+-- The semi-final losers play again, for third, in the week of the final.
+select expect('and the semi-final losers play for third',
+  (select for_place from matchups
+    where league_id = :'Y' and bracket = 'place' and playoff_round = 3), 3);
 
 select expect('and it is the last week the bracket needs',
   (select distinct week from matchups where league_id = :'Y' and playoff_round = 3), 7);
@@ -2075,9 +2075,23 @@ select settle_postseason(16);
 select advance_playoffs(:'P');
 \o
 
-select expect('week 17: the championship, the game for fifth and the toilet bowl''s second week',
+select expect('week 17: the championship and the games for third, fifth and seventh, and the toilet bowl''s second week',
   (select string_agg(for_place::text, ' ' order by for_place)
-     from matchups where league_id = :'P' and week = 17), '1 5 9');
+     from matchups where league_id = :'P' and week = 17), '1 3 5 7 9');
+
+select expect('third is the title semi-final losers',
+  (select string_agg(s.seed::text, 'v' order by s.seed)
+     from matchups m
+     join lateral (values (m.home_manager), (m.away_manager)) v(id) on true
+     join managers mg on mg.id = v.id join p_seed s on s.slot = mg.slot
+    where m.league_id = :'P' and m.week = 17 and m.for_place = 3), '3v4');
+
+select expect('seventh is the consolation semi-final losers',
+  (select string_agg(s.seed::text, 'v' order by s.seed)
+     from matchups m
+     join lateral (values (m.home_manager), (m.away_manager)) v(id) on true
+     join managers mg on mg.id = v.id join p_seed s on s.slot = mg.slot
+    where m.league_id = :'P' and m.week = 17 and m.for_place = 7), '8v10');
 
 select expect('the toilet bowl is the same two teams again',
   (select count(distinct least(home_manager::text, away_manager::text) || greatest(home_manager::text, away_manager::text))::int
@@ -2087,7 +2101,10 @@ select expect('nobody else plays in it',
   (select count(*)::int from matchups where league_id = :'P' and week > 17), 0);
 
 \o /dev/null
-select settle_postseason(17);
+-- The worse seed wins both new games, so the places come from the games and
+-- not from the seeds.
+select settle_postseason(17, array[(select slot from p_seed where seed = 4),
+                                   (select slot from p_seed where seed = 10)]);
 -- The nine wins the toilet bowl's second week, by five — but the seven won
 -- the first by ten, so the seven wins it on the total and the nine is last.
 update matchups m
@@ -2102,14 +2119,14 @@ create temp table p_end as select advance_playoffs(:'P') as r;
 
 select expect('the last game names the champion', (select r ->> 'state' from p_end), 'champion');
 
--- Better seeds won everything but the seven-ten game. The semi-final losers
--- are 3rd and 4th by seed, the wild-card losers won their way to the game for
--- fifth, the consolation semi-final losers (8 and the 10) are 7th and 8th by
--- seed, and the toilet bowl went to the seven on its two-week total.
-select expect('every franchise finishes in a place',
+-- Better seeds won everything but the seven-ten game and the two new games:
+-- the 4 beat the 3 for third and the 10 beat the 8 for seventh. The
+-- wild-card losers won their way to the game for fifth, and the toilet bowl
+-- went to the seven on its two-week total.
+select expect('every franchise finishes in a place, the games deciding them',
   (select string_agg(s.seed::text, ' ' order by f.place)
      from season_finish f join managers m on m.id = f.manager_id join p_seed s on s.slot = m.slot
-    where f.league_id = :'P'), '1 2 3 4 5 6 8 10 7 9');
+    where f.league_id = :'P'), '1 2 4 3 5 6 10 8 7 9');
 
 \o /dev/null
 select award_draft_picks(:'P', 2027);
@@ -2118,7 +2135,7 @@ select award_draft_picks(:'P', 2027);
 select expect('the ultimate loser picks first, and the champion last',
   (select string_agg(s.seed::text, ' ' order by a.slot)
      from draft_pick_assets a join managers m on m.id = a.origin_manager join p_seed s on s.slot = m.slot
-    where a.league_id = :'P' and a.season = 2027 and a.round = 1), '9 7 10 8 6 5 4 3 2 1');
+    where a.league_id = :'P' and a.season = 2027 and a.round = 1), '9 7 8 10 6 5 3 4 2 1');
 
 \o /dev/null
 drop function settle_postseason(int, text[]);

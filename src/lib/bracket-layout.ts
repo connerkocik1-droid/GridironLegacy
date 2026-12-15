@@ -30,6 +30,8 @@ export interface BracketGameIn {
   winner: string | null;
   home: { id: string; points?: number };
   away: { id: string; points?: number };
+  /** The place a placement game decides; null or absent for a bracket game. */
+  forPlace?: number | null;
 }
 
 export interface BracketLine {
@@ -49,6 +51,8 @@ export interface BracketBox {
   tag?: string;
   /** The toilet bowl's box, drawn in the pylon's orange. */
   tone?: "toilet";
+  /** A word over a box that is not the column's own game: "3RD PLACE". */
+  caption?: string;
   /** The game, once it is drawn. */
   gameId?: string;
   week?: number;
@@ -86,6 +90,8 @@ export function bracketLayout(args: {
   /** The week of each round, when known. */
   roundWeeks?: (number | null)[];
   championId?: string | null;
+  /** The game for 3rd, once drawn. Its box sits under the final either way. */
+  thirdPlace?: BracketGameIn | null;
 }): BracketLayout {
   const field = args.teams.length;
   const shape = bracketShape(field);
@@ -149,6 +155,17 @@ export function bracketLayout(args: {
       });
     }
     columns.push({ round, title: roundName(round, shape.rounds), week: args.roundWeeks?.[round - 1] ?? null, boxes });
+  }
+
+  // The game for 3rd, under the final, whenever there are semi-finals to
+  // lose: the two semi-final losers, played the same week.
+  const last = columns[columns.length - 1];
+  if (shape.rounds >= 2 && last.boxes.length === 1) {
+    last.boxes.push(
+      args.thirdPlace
+        ? { ...boxOf(args.thirdPlace, "p3"), caption: "3RD PLACE" }
+        : { key: "p3", caption: "3RD PLACE", lines: [{ team: null, placeholder: "Semi loser" }, { team: null, placeholder: "Semi loser" }] },
+    );
   }
 
   const finalBox = columns[columns.length - 1].boxes[0];
@@ -241,15 +258,26 @@ export function consolationLayout(args: {
       }));
   while (semis.length < 2) semis.push({ key: `c2:${semis.length}`, lines: [{ team: null }, { team: null }] });
 
-  const finalGame = games(3)[0];
+  // Round three is two games: the semi-final winners for 5th, and its
+  // losers for 7th beneath.
   const place = 2 ** (bracketShape(args.field).rounds - 1) + 1;
+  const thirdRound = [...games(3)].sort((a, b) => (a.forPlace ?? 0) - (b.forPlace ?? 0));
+  const finalGame = thirdRound.find((g) => (g.forPlace ?? place) === place) ?? thirdRound[0];
+  const lowerGame = thirdRound.find((g) => g !== finalGame) ?? null;
   const last: BracketBox = finalGame ? boxOf(finalGame, "c3:0") : { key: "c3:0", lines: [{ team: null }, { team: null }] };
+  const lower: BracketBox = lowerGame
+    ? { ...boxOf(lowerGame, "c3:1"), caption: `${ordinal(place + 2).toUpperCase()} PLACE` }
+    : {
+        key: "c3:1",
+        caption: `${ordinal(place + 2).toUpperCase()} PLACE`,
+        lines: [{ team: null, placeholder: "Semi loser" }, { team: null, placeholder: "Semi loser" }],
+      };
 
   return {
     columns: [
       { round: 1, title: "Round 1", week: args.roundWeeks[0] ?? null, boxes: first },
       { round: 2, title: "Semis", week: args.roundWeeks[1] ?? null, boxes: semis },
-      { round: 3, title: `${ordinal(place)} place`, week: args.roundWeeks[2] ?? null, boxes: [last] },
+      { round: 3, title: `${ordinal(place)} place`, week: args.roundWeeks[2] ?? null, boxes: [last, lower] },
     ],
     champion: null,
   };
