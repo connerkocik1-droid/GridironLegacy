@@ -220,13 +220,30 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
                   box.lines.map((l, j) => line(l, j, box))
                 );
                 const home = box.lines[0]?.team?.id;
-                return box.gameId && home ? (
+                const caption = box.caption ? (
+                  <div
+                    key={`${box.key}:caption`}
+                    style={{
+                      position: "absolute",
+                      left: x(c),
+                      top: y(c, i) - h / 2 - 14,
+                      width: BOX_W,
+                      fontSize: 10,
+                      letterSpacing: ".12em",
+                      color: "var(--ap-n500)",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {box.caption}
+                  </div>
+                ) : null;
+                const boxEl = box.gameId && home ? (
                   <Link
                     key={box.key}
                     href={`/matchup?week=${box.week}&home=${home}`}
                     style={style}
                     data-bracket-box={box.key}
-                    aria-label={`${col.title}: ${box.lines.map((l) => l.team?.franchise ?? "TBD").join(" v ")}`}
+                    aria-label={`${box.caption ?? col.title}: ${box.lines.map((l) => l.team?.franchise ?? "TBD").join(" v ")}`}
                   >
                     {inner}
                   </Link>
@@ -235,6 +252,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
                     {inner}
                   </div>
                 );
+                return caption ? [caption, boxEl] : boxEl;
               })}
             </div>
           ))}
