@@ -155,7 +155,7 @@ export interface SeasonSummary {
 export type EventKind =
   | "injury" | "ir" | "return" | "signing" | "release" | "retirement" | "draft"
   | "re-signing" | "champion" | "relocation" | "playoffs" | "tag" | "tender" | "restructure"
-  | "extension" | "comp-pick" | "offer-sheet";
+  | "extension" | "comp-pick" | "offer-sheet" | "trade";
 
 export interface LeagueEvent {
   season: number;
@@ -215,6 +215,24 @@ export interface LeagueState {
   draft: LiveDraft | null;
   /** The last few drafts, newest last. */
   drafts: DraftRecap[];
+  /** Every trade, newest last, trimmed to the most recent few hundred. Older saves have none. */
+  trades?: TradeRecord[];
+  /** The user's players on the trade block. */
+  tradeBlock?: string[];
+}
+
+/** One trade: what each of the two clubs got, in words. */
+export interface TradeRecord {
+  season: number;
+  week: number;
+  when: "season" | "offseason" | "draft";
+  teams: [string, string];
+  /** What teams[0] got, then what teams[1] got. */
+  gets: [string[], string[]];
+  /** The user's club was in it. */
+  user: boolean;
+  /** Where each club stood when it dealt: contending, in the middle, rebuilding. */
+  modes?: [string, string];
 }
 
 export interface Prospect extends ClassProspect {
