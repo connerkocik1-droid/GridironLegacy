@@ -890,6 +890,8 @@ export function routes(page, over = {}) {
         + STASHED.filter((n) => !IR_ELIGIBLE.includes(n)).length,
       rosterLimit: ROSTER.length - STASHED.length,
       live: !nothingPlayed, started: true, weekPhase: "live", final: false,
+      // His last five starts, which is what the Roster projects him at.
+      averages: { "Rome Odunze": 13.7 },
       scores: nothingPlayed
         ? {}
         : thursday

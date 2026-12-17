@@ -272,9 +272,10 @@ export function bubbleGaps(
   scores: Map<string, Score>,
   basis: "points" | "projection" = "projection",
   format: ScoringFormat = DEFAULT_SCORING,
+  averages?: Averages,
 ): Map<string, number> {
   const value = (name: string) =>
-    basis === "points" ? (scores.get(name)?.points ?? 0) : pointsFor(name, scores, format);
+    basis === "points" ? (scores.get(name)?.points ?? 0) : pointsFor(name, scores, format, averages);
 
   const gaps = new Map<string, number>();
 

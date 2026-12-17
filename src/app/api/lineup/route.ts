@@ -3,6 +3,7 @@ import { freshenWeek } from "@/lib/live-refresh";
 import { weekFrom } from "@/lib/week";
 import { player } from "@/lib/roster";
 import { formatStatLine } from "@/lib/scoring";
+import { recentAverages } from "@/lib/recent-form";
 import { isConfigured, serverClient, serviceClient } from "@/lib/supabase";
 import { canStash, reportStashable } from "@/lib/health";
 import { syncReport } from "@/lib/injury-sync";
@@ -113,6 +114,19 @@ export async function GET(req: Request) {
     .eq("week", week)
     .in("player_name", [...roster, ...stashed]);
 
+  // What each player is projected for: the average of his last five starts
+  // before this week (a start being a week of a point or more, so byes and
+  // early exits do not count), the same number the Matchup shows. A player
+  // with no start yet has none, and the page falls back to his season
+  // projection.
+  const { data: pastRows } = await db
+    .from("player_scores")
+    .select("player_name, week, points")
+    .eq("league_id", me.league_id)
+    .lt("week", week)
+    .in("player_name", [...roster, ...stashed]);
+  const averages = Object.fromEntries(recentAverages(pastRows ?? [], week));
+
   // Who may sit outside the eighteen, straight from the injury report the
   // cron writes. Sent for the whole roster rather than only the reserve,
   // because the button that offers to stash somebody has to know before he is
@@ -179,6 +193,7 @@ export async function GET(req: Request) {
     started: state.started,
     weekPhase: state.phase,
     final: fixture?.final ?? false,
+    averages,
     scores: Object.fromEntries(
       (scoreRows ?? []).map((r) => {
         const position =
