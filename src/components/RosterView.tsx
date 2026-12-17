@@ -21,6 +21,8 @@ interface Feed {
   injuredReserve: string[];
   started: boolean;
   scores: Record<string, { points: number; statLine: string }>;
+  /** Each player's average over his last five starts, his projection here. */
+  averages?: Record<string, number>;
   irReturns?: string[];
   irLimit?: number;
   rosterCount?: number;
@@ -76,7 +78,7 @@ export default function RosterView() {
   const values = useMemo(() => {
     const out = new Map<string, number>();
     for (const name of feed?.roster ?? []) {
-      out.set(name, live ? (feed?.scores?.[name]?.points ?? 0) : proj(name, scoringOf(feed?.settings)));
+      out.set(name, live ? (feed?.scores?.[name]?.points ?? 0) : (feed?.averages?.[name] ?? proj(name, scoringOf(feed?.settings))));
     }
     return out;
   }, [feed, live]);
@@ -119,7 +121,9 @@ export default function RosterView() {
     if (g?.state === "in") tags.push({ label: "LIVE", tone: "live" });
     const scored = feed.scores?.[name];
     const now = live ? (scored?.points ?? 0) : null;
-    const projection = proj(name, scoring);
+    // The average of his last five starts, as on the Matchup; his season
+    // projection only when he has no start yet.
+    const projection = feed.averages?.[name] ?? proj(name, scoring);
     return {
       key: `${slot ?? (onIr ? "ir" : "b")}:${name}`,
       hi: !!slot,

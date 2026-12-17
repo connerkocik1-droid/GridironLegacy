@@ -39,6 +39,8 @@ interface Feed {
   weekPhase: "upcoming" | "live" | "final";
   final: boolean;
   scores: Record<string, { points: number; statLine: string }>;
+  /** Each player's average over his last five starts, his projection here. */
+  averages?: Record<string, number>;
 }
 
 /**
@@ -147,6 +149,10 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
   // and the projected order before that, because there is nothing else.
   // The league's reception rule, which every projection on this page is in.
   const format = scoringOf(feed?.settings);
+  // Each player's last-five-starts average, which stands in for his season
+  // projection wherever he has one — the number the Matchup shows.
+  const averages = useMemo(() => new Map(Object.entries(feed?.averages ?? {})), [feed]);
+  const expected = useCallback((name: string) => averages.get(name) ?? proj(name, format), [averages, format]);
 
   const rows = useMemo(() => {
     if (!feed) return [];
@@ -155,8 +161,9 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
       feed.settings,
       scores,
       feed.started ? "points" : "projection",
+      averages,
     );
-  }, [feed, scores]);
+  }, [feed, scores, averages]);
 
   const starting = useMemo(
     () => new Set(rows.flatMap((r) => (r.entry ? [r.entry.name] : []))),
@@ -167,8 +174,8 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
     if (!feed) return [];
     return feed.roster
       .filter((name) => !starting.has(name))
-      .sort((a, b) => value(b, scores, feed.started, format) - value(a, scores, feed.started, format));
-  }, [feed, scores, starting, format]);
+      .sort((a, b) => value(b, scores, feed.started, expected) - value(a, scores, feed.started, expected));
+  }, [feed, scores, starting, expected]);
 
   const total = rows.reduce((sum, r) => sum + (r.entry?.points ?? 0), 0);
 
@@ -178,8 +185,8 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
   // as the games run, and the smallest of them is the one to watch.
   const gaps = useMemo(
     () =>
-      feed ? bubbleGaps(rows, rest, scores, feed.started ? "points" : "projection", format) : new Map(),
-    [feed, rows, rest, scores, format],
+      feed ? bubbleGaps(rows, rest, scores, feed.started ? "points" : "projection", format, averages) : new Map(),
+    [feed, rows, rest, scores, format, averages],
   );
   const closest = useMemo(() => {
     let best: string | null = null;
@@ -363,6 +370,7 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
               name={row.entry?.name ?? null}
               score={row.entry?.name ? scores.get(row.entry.name) : undefined}
               format={format}
+                  expected={expected}
               starter
             />
           ))}
@@ -387,6 +395,7 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
                   name={name}
                   score={scores.get(name)}
                   format={format}
+                  expected={expected}
                   gap={gaps.get(name)}
                   nextIn={name === closest}
                   action={
@@ -475,9 +484,9 @@ export default function RosterBoard({ manager }: { manager?: string } = {}) {
 }
 
 /** What a player is worth right now, by the same rule the slots are filled on. */
-function value(name: string, scores: Map<string, Score>, started: boolean, format: ScoringFormat): number {
+function value(name: string, scores: Map<string, Score>, started: boolean, expected: (name: string) => number): number {
   if (started) return scores.get(name)?.points ?? 0;
-  return scores.get(name)?.points ?? proj(name, format);
+  return scores.get(name)?.points ?? expected(name);
 }
 
 function SectionHeader({ title, note, muted }: { title: string; note: string; muted?: boolean }) {
@@ -515,12 +524,15 @@ function PlayerRow({
   gap,
   nextIn,
   format,
+  expected,
 }: {
   slot: string;
   name: string | null;
   score?: { points: number; statLine: string };
   /** The league's reception rule, for the projection shown before kickoff. */
   format?: ScoringFormat;
+  /** His last-five-starts average where he has one, else the projection. */
+  expected?: (name: string) => number;
   starter?: boolean;
   action?: RowAction;
   showValue?: boolean;
@@ -662,7 +674,7 @@ function PlayerRow({
                   color: live ? "var(--accent-text)" : "var(--text-3)",
                 }}
               >
-                <LiveNumber key={name} value={live ? score.points : proj(name, format)} />
+                <LiveNumber key={name} value={live ? score.points : (expected?.(name) ?? proj(name, format))} />
               </div>
               <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)" }}>
                 {live ? "LIVE" : "PROJ"}

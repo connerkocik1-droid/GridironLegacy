@@ -117,6 +117,7 @@ console.log("\n--- before anybody has played ---");
   ok("the total is a projection", /proj · best ball/.test(t));
   ok("not a score", !/pts · best ball/.test(t));
   ok("and no row reads nought", !/(^|\n)0\.0(\n|$)/.test(t));
+  ok("a player is projected at his last-five-starts average", /Rome Odunze[\s\S]{0,120}?13\.7/.test(t));
 }
 
 console.log("\n--- when one man has played and the rest have not ---");
