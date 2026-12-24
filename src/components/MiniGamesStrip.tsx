@@ -16,6 +16,13 @@ export default function MiniGamesStrip() {
 
   const tiles = [
     {
+      href: "/Daily7",
+      kicker: "DAILY",
+      name: "Daily 7’s",
+      line: "A coach, six players, one shot a day. Same cards for everybody.",
+      cta: "PLAY TODAY →",
+    },
+    {
       href: "/minigames?game=pickem",
       kicker: week ? `PICK-'EM · WK ${week}` : "PICK-'EM",
       name: "Pick-'Em",
