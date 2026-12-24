@@ -4,10 +4,16 @@ const nextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "a.espncdn.com" }],
   },
 
-  // The GM is a self-contained page in public/assets/the-gm. Being under
-  // /assets keeps its files out of the session proxy.
   async rewrites() {
-    return [{ source: "/TheGM", destination: "/assets/the-gm/index.html" }];
+    return [
+      // The league types and shares /Daily7. Routes are case-sensitive and two
+      // folders differing only in case cannot both exist on a Mac, so the page
+      // lives at /daily7 and the capital is served from it, address bar intact.
+      { source: "/Daily7", destination: "/daily7" },
+      // The GM is a self-contained page in public/assets/the-gm. Being under
+      // /assets keeps its files out of the session proxy.
+      { source: "/TheGM", destination: "/assets/the-gm/index.html" },
+    ];
   },
 
   async headers() {
