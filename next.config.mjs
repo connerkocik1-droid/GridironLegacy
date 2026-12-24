@@ -4,6 +4,12 @@ const nextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "a.espncdn.com" }],
   },
 
+  // The GM is a self-contained page in public/assets/the-gm. Being under
+  // /assets keeps its files out of the session proxy.
+  async rewrites() {
+    return [{ source: "/TheGM", destination: "/assets/the-gm/index.html" }];
+  },
+
   async headers() {
     return [
       {
