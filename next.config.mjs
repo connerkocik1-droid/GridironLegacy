@@ -4,6 +4,13 @@ const nextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "a.espncdn.com" }],
   },
 
+  // The league types and shares /Daily7. Routes are case-sensitive and two
+  // folders differing only in case cannot both exist on a Mac, so the page
+  // lives at /daily7 and the capital is served from it, address bar intact.
+  async rewrites() {
+    return [{ source: "/Daily7", destination: "/daily7" }];
+  },
+
   async headers() {
     return [
       {

@@ -38,6 +38,7 @@ export const PAGES = [
   ["/game/401671801", "gamecast"],
   ["/20-0", "twenty-zero"],
   ["/minigames", "minigames"],
+  ["/Daily7", "daily7"],
   ["/commissioner", "commissioner"],
   ["/commissioner/preseason", "preseason-check"],
 ];
