@@ -224,6 +224,39 @@ console.log("\n--- a yes from both sides is the trade ---");
   ok("and the page says the trade is done", /Trade with .* complete/.test(await body()));
 }
 
+console.log("\n--- declining an offer ---");
+{
+  await go("/trade-builder", /CURRENT OFFERS/, "trade-decline");
+  let declined = null;
+  let refuse = false;
+  await page.route("**/api/trades/t2", async (r) => {
+    if (r.request().method() !== "PATCH") return r.fallback();
+    declined = JSON.parse(r.request().postData() ?? "{}");
+    return refuse
+      ? r.fulfill({ status: 400, json: { error: "Could not decline the offer" } })
+      : r.fulfill({ json: { ok: true, status: "declined" } });
+  });
+
+  const offer = page.locator(".gl-row[data-open]", { hasText: /waiting on you/ }).first();
+  await offer.click();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "DECLINE", exact: true }).first().click();
+  await page.waitForTimeout(500);
+  ok(`one press declines it (${JSON.stringify(declined)})`, declined?.action === "decline");
+  ok("with no error shown", !/Could not decline/.test(await body()));
+  ok("and the page says it was turned down", /You turned down .*offer/.test(await body()));
+
+  // And when the server says no, the page says so rather than looking done.
+  refuse = true;
+  declined = null;
+  await go("/trade-builder", /CURRENT OFFERS/, "trade-decline-refused");
+  await page.locator(".gl-row[data-open]", { hasText: /waiting on you/ }).first().click();
+  await page.waitForTimeout(300);
+  await page.getByRole("button", { name: "DECLINE", exact: true }).first().click();
+  await page.waitForTimeout(500);
+  ok("a refused decline is reported", /Could not decline the offer/.test(await body()));
+}
+
 console.log("\n--- the claim window after a week closes ---");
 {
   // For 24 hours after the week is locked every free agent is a claim, and

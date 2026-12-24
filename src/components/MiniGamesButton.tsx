@@ -38,7 +38,7 @@ export default function MiniGamesButton() {
           Mini-games
         </div>
         <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
-          Pick-&rsquo;Em, 20-0 Mode and the mock draft.
+          Daily 7&rsquo;s, Pick-&rsquo;Em, 20-0 Mode and the mock draft.
         </div>
       </div>
       <span aria-hidden style={{ color: "var(--accent-link)", fontSize: 18, flex: "0 0 auto" }}>

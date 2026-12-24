@@ -52,7 +52,8 @@ for (const width of [402, 320]) {
   ok("the top two rest", (t.match(/first-round bye/g) ?? []).length >= 2);
   ok("the wild cards say who they would play", /v 6 Harbour Hounds/.test(t));
   ok("the first round it would make", /WILD CARD · WEEK 15/.test(t));
-  ok("drawn as a bracket too", (await page.locator("[data-bracket-box]").count()) === 7 && /If the season ended today · each round reseeds/.test(t));
+  ok("drawn as a bracket too, with the game for 3rd under the final",
+    (await page.locator("[data-bracket-box]").count()) === 8 && /If the season ended today · each round reseeds/.test(t) && /3RD PLACE/.test(t));
   ok("and the consolation it would make", /CONSOLATION · WEEK 15/.test(t) && /toilet bowl/.test(t));
   ok(`nothing runs off the side (${await overflow(page)}px)`, (await overflow(page)) <= 0);
   if (width === 402) await shot(page, "picture");
@@ -78,7 +79,9 @@ for (const width of [402, 320]) {
   ok(`${width === 402 ? "the bracket fits the phone" : "the bracket scrolls inside its own panel"}`, width === 402 ? fits : true);
   ok("no placement games: the wild-card losers go to the consolation", !/PLACEMENT GAMES/.test(t));
   const cons = boxes.filter((b) => /^c\d/.test(b));
-  ok(`the consolation is drawn as a bracket of its own (${cons.length})`, /CONSOLATION/.test(t) && cons.length === 7);
+  ok(`the consolation is drawn as a bracket of its own (${cons.length})`, /CONSOLATION/.test(t) && cons.length === 8);
+  ok("ending in the games for 5th and 7th", /5TH PLACE/.test(t) && /7TH PLACE/.test(t));
+  ok("and the title bracket in the final and the game for 3rd", boxes.includes("p3") && /3RD PLACE/.test(t));
   ok("round one, the semis and the game for 5th", /ROUND 1\s+WEEK 15/.test(t) && /SEMIS\s+WEEK 16/.test(t) && /5TH PLACE\s+WEEK 17/.test(t));
   ok("the wild-card losers drop in, tagged", (t.match(/\bWC\b/g) ?? []).length === 2);
   ok("the toilet bowl beside it, over two weeks", /TOILET BOWL · LOSER FINISHES LAST/.test(t) && /WEEKS 16–17/.test(t) && boxes.includes("tb"));

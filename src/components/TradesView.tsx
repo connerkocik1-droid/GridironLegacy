@@ -327,7 +327,10 @@ function Desk_() {
         body: JSON.stringify({ action }),
       });
       const body = await res.json().catch(() => ({}));
-      setError(res.ok ? null : (body.error ?? "That did not go through."));
+      if (res.ok && action === "decline") {
+        const them = franchiseOf(t.incoming ? t.from_manager : t.to_manager) || "them";
+        setNotice({ tag: "DECLINED", text: `You turned down ${them}'s ${t.incoming ? "offer" : "counter"}.` });
+      }
       if (res.ok && action === "accept") {
         const them = franchiseOf(t.incoming ? t.from_manager : t.to_manager) || "them";
         if (body.status === "executed") setNotice({ tag: "DONE", text: `Trade with ${them} complete.` });
@@ -338,7 +341,11 @@ function Desk_() {
           });
       }
       setArmed(null);
+      // Reloaded first: a successful load clears the page's error, so setting
+      // it before would wipe the reason a decline or accept was refused the
+      // moment it appeared, and the button would look like it did nothing.
       await load();
+      setError(res.ok ? null : (body.error ?? "That did not go through."));
     } finally {
       setBusy(false);
     }
