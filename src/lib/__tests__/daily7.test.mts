@@ -1,7 +1,7 @@
 import { COACHES, PLAYERS } from "../../data/daily7-data";
 import {
   CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
-  fitCount, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, type Slot,
+  fitCount, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
 } from "../daily7";
 import { faceKey, faceOf } from "../daily7-faces";
 import { headshot } from "../../data/league-data";
@@ -137,6 +137,7 @@ eq("but not the 2010 Texan", faceOf(cardOf("Jacoby Jones", 2010), {}, 2026), "")
 eq("nor the 2013 Bill", faceOf(cardOf("Kyle Williams", 2013), {}, 2026), "");
 eq("a man it does have keeps his", faceOf(cardOf("Jared Goff", 2019), {}, 2026), headshot("Jared Goff"));
 eq("a suffix does not lose a man his picture", faceOf(cardOf("James Cook", 2025), {}, 2026), headshot("James Cook III"));
+eq("nor does a nickname", Boolean(faceOf(cardOf("Marquise Brown", 2021), {}, 2026)), Boolean(headshot("Hollywood Brown") || headshot("Marquise Brown")));
 eq("nor give a father his son's", ["Frank Gore", "Marvin Harrison", "Michael Pittman"].map((n) => faceOf(Object.values(pool.players).flat().find((x) => x.name === n && x.season < 2010)!, {}, 2026)), ["", "", ""]);
 const texan = cardOf("Jacoby Jones", 2010);
 eq("a picture filed under his own id comes first", faceOf(texan, { [faceKey(texan)]: "/his.png" }, 2026), "/his.png");
@@ -159,7 +160,16 @@ eq("a coach's own row is his", got.found["HC:Andy Reid"], "https://example.com/c
 eq("anything but a picture address is refused", got.unusable, 1);
 
 console.log("\n--- the text ---");
-eq("score, theme and date", shareText(589, 1), "I just scored 589 on Daily 7's. Today's theme: Modern (2000+) (December 24, 2026)\nhttps://www.pylonn.app/Daily7");
+const picks = [0, 1, 2, 3, 4, 5, 0];
+const mine = replay(d1, picks);
+const grades = gradesOf(d1, mine);
+eq("a square for every pick", grades.length, 7);
+eq("the best lineup is not all misses", gradesOf(d1, { ...mine, players: mine.boards.map((b) => [...b.cards].sort((x, y) => worth(y, mine.coach!) - worth(x, mine.coach!))[0]) }).slice(1), Array(6).fill("best"));
+eq("what gets texted", shareText({ score: 606, best: 643, grades: ["best", "close", "off", "best", "best", "close", "off"], theme: themeOf(1), day: 1, streak: 3 }), [
+  "I scored 606 on Daily 7's 🏈", "94% of a perfect lineup, 3-day streak", "", "🟩🟨⬜🟩🟩🟨⬜", "", "Theme: Modern (2000+), Dec 24", "Can you beat it?", "https://www.pylonn.app/Daily7",
+].join("\n"));
+ok("and it names nobody", ![mine.coach!, ...mine.players].some((x) => shareText({ score: 1, best: 2, grades, theme: themeOf(1), day: 1 }).includes(x.name)));
+ok("a practice round has no link to follow", !shareText({ score: 1, best: 2, grades, theme: "All NFL" }).includes("http"));
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

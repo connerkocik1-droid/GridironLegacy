@@ -9,6 +9,8 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Daily 7's · Pylon Fantasy",
   description: "A head coach and six players, one shot a day.",
+  // What a texted link shows, rather than the league it lives beside.
+  openGraph: { title: "Daily 7's", description: "Seven spins, one lineup. Same cards for everybody, new ones every day." },
 };
 
 /**

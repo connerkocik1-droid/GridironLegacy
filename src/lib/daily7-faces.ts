@@ -10,6 +10,8 @@
  */
 
 import { HEADSHOTS, expOf, find, headshot } from "@/data/league-data";
+import aliases from "@/data/name-aliases.json";
+import { normalizeName } from "./player-names";
 import type { Coach, Player } from "./daily7";
 
 /** Key to a picture: an https address, or a path under public/. */
@@ -24,17 +26,15 @@ const inLeague = (name: string, season: number, year: number) => {
   return experience == null || season >= year - experience - SLACK;
 };
 
-/** A name without its accents, points and suffix: James Cook III is James Cook. */
-const plain = (name: string) =>
-  name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, "").replace(/[^a-z]/g, "");
 let spelled: Map<string, string[]> | null = null;
 /** The league's own spellings of a name, for when the two feeds disagree. */
 function spellings(name: string): string[] {
   if (!spelled) {
     spelled = new Map();
-    for (const n of Object.keys(HEADSHOTS)) spelled.set(plain(n), [...(spelled.get(plain(n)) ?? []), n]);
+    for (const n of Object.keys(HEADSHOTS)) spelled.set(normalizeName(n), [...(spelled.get(normalizeName(n)) ?? []), n]);
   }
-  return spelled.get(plain(name)) ?? [];
+  const known = aliases.groups.find((group) => group.includes(name)) ?? [name];
+  return known.flatMap((n) => spelled!.get(normalizeName(n)) ?? []);
 }
 
 export function faceOf(x: Coach | Player, faces: Faces, year = new Date().getFullYear()): string {
