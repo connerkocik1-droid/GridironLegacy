@@ -1,7 +1,7 @@
 import { COACHES, PLAYERS } from "../../data/daily7-data";
 import {
   CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
-  fitCount, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
+  fitCount, fits, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
 } from "../daily7";
 import { faceKey, faceOf } from "../daily7-faces";
 import { headshot } from "../../data/league-data";
@@ -162,11 +162,22 @@ eq("anything but a picture address is refused", got.unusable, 1);
 console.log("\n--- the text ---");
 const picks = [0, 1, 2, 3, 4, 5, 0];
 const mine = replay(d1, picks);
-const grades = gradesOf(d1, mine);
-eq("a square for every pick", grades.length, 7);
-eq("the best lineup is not all misses", gradesOf(d1, { ...mine, players: mine.boards.map((b) => [...b.cards].sort((x, y) => worth(y, mine.coach!) - worth(x, mine.coach!))[0]) }).slice(1), Array(6).fill("best"));
-eq("what gets texted", shareText({ score: 606, best: 643, grades: ["best", "close", "off", "best", "best", "close", "off"], theme: themeOf(1), day: 1, streak: 3 }), [
-  "I scored 606 on Daily 7's 🏈", "94% of a perfect lineup, 3-day streak", "", "🟩🟨⬜🟩🟩🟨⬜", "", "Theme: Modern (2000+), Dec 24", "Can you beat it?", "https://www.pylonn.app/Daily7",
+const grades = gradesOf(mine);
+eq("a square for every player", grades.length, 6);
+// Whatever the day dealt, a square has to agree with the card it stands for.
+const wrong: string[] = [];
+for (let i = 0; i < 300; i++) {
+  const r = replay(deal(1 + (i % 23)), [0, 1, 2, 3, 4, 5, 6].map((k) => (i * (k + 3) + k * k) % 6));
+  gradesOf(r).forEach((g, k) => {
+    const x = r.players[k];
+    const top = r.boards[k].cards.every((c) => worth(c, r.coach!) <= worth(x, r.coach!));
+    const want = !fits(r.coach!, x) ? "normal" : top ? "both" : "fit";
+    if (g !== want) wrong.push(`${x.name}: ${g}, not ${want}`);
+  });
+}
+eq("purple fits and is the best, gold fits, white is neither", wrong, []);
+eq("what gets texted", shareText({ score: 606, best: 643, grades: ["both", "fit", "normal", "normal", "both", "fit"], theme: themeOf(1), day: 1, streak: 3 }), [
+  "I scored 606 on Daily 7's 🏈", "94% of a perfect lineup, 3-day streak", "", "🟪🟨⬜⬜🟪🟨", "", "Theme: Modern (2000+), Dec 24", "Can you beat it?", "https://www.pylonn.app/Daily7",
 ].join("\n"));
 ok("and it names nobody", ![mine.coach!, ...mine.players].some((x) => shareText({ score: 1, best: 2, grades, theme: themeOf(1), day: 1 }).includes(x.name)));
 ok("a practice round has no link to follow", !shareText({ score: 1, best: 2, grades, theme: "All NFL" }).includes("http"));

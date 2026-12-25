@@ -510,29 +510,26 @@ export const seasonOf = (x: Player) =>
 export const dateOf = (day: number, month: "short" | "long" = "long") =>
   new Date(Date.parse(DAY_ONE) + (day - 1) * 864e5).toLocaleDateString("en-US", { timeZone: "UTC", month, day: "numeric" });
 
-/** How a pick compared with the best card on its board. */
-export type Grade = "best" | "close" | "off";
-/** Points off the best that still count as close. */
-export const CLOSE = 4;
-
-/** All seven, in the order they were picked, with the coach first. */
-export function gradesOf(deal: Deal, run: Run): Grade[] {
-  const coach = run.coach;
-  if (!coach) return [];
-  const grade = (mine: number, board: number[]): Grade => {
-    const short = Math.max(...board) - mine;
-    return short <= 0 ? "best" : short <= CLOSE ? "close" : "off";
-  };
-  return [
-    grade(coach.overall, deal.coaches.map((c) => c.overall)),
-    ...run.players.map((x, i) => grade(worth(x, coach), run.boards[i].cards.map((c) => worth(c, coach)))),
-  ];
-}
-
-export const SQUARE: Record<Grade, string> = { best: "\u{1F7E9}", close: "\u{1F7E8}", off: "\u2B1C" };
+/** What a pick was worth saying about: it fit the scheme, it fit and was the best on its board, or neither. */
+export type Grade = "both" | "fit" | "normal";
 
 /**
- * What goes into the group chat. The squares say how good each pick was and
+ * The six players in the order they were picked. The coach has no square: the
+ * scheme is his own, so there is nothing for him to fit.
+ */
+export function gradesOf(run: Run): Grade[] {
+  const coach = run.coach;
+  if (!coach) return [];
+  return run.players.map((x, i) => {
+    if (!fits(coach, x)) return "normal";
+    return worth(x, coach) >= Math.max(...run.boards[i].cards.map((c) => worth(c, coach))) ? "both" : "fit";
+  });
+}
+
+export const SQUARE: Record<Grade, string> = { both: "\u{1F7EA}", fit: "\u{1F7E8}", normal: "\u2B1C" };
+
+/**
+ * What goes into the group chat. The squares say which picks fit and
  * nothing says who, so it can be sent to somebody who has yet to play. The
  * link is last and alone on its line, which is where Messages draws a preview.
  */

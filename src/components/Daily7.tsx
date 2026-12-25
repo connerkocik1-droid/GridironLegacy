@@ -2,7 +2,7 @@
 
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  CALENDAR, CLOSE, FIT_POINTS, LABEL, SLOTS, SPOT, SQUARE, bestLineup, boardFor, clubColor, dailySeed, dateOf,
+  CALENDAR, FIT_POINTS, LABEL, SLOTS, SPOT, SQUARE, bestLineup, boardFor, clubColor, dailySeed, dateOf,
   dayNumber, dealFor, defenseName, fitCount, fits, gradesOf, inHall, lastName, nameParts, offenseName, openPositions, plural,
   poolFrom, record, replay, scoreOf, seasonOf, shareText, slotFor, slotsOf, themeOf, validPicks, wants, worth,
   type Coach, type Lineup, type Player, type Pool, type Position, type Run,
@@ -434,7 +434,7 @@ export default function Daily7() {
   const division = deal.divisions?.[game.picks.length];
   const score = coach && finished ? scoreOf(coach, players) : 0;
   const pct = Math.floor((100 * score) / best.score);
-  const text = finished ? shareText({ score, best: best.score, grades: gradesOf(deal, run), theme: game.theme, ...(daily ? { day: game.day, streak: streakTo(game.day) } : {}) }) : "";
+  const text = finished ? shareText({ score, best: best.score, grades: gradesOf(run), theme: game.theme, ...(daily ? { day: game.day, streak: streakTo(game.day) } : {}) }) : "";
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setCopied("Copied, ready to paste"); }
     catch { setCopied("Select the text below"); }
@@ -470,7 +470,7 @@ export default function Daily7() {
           </div>
           <div className={`${s.panel} ${s.share}`}>
             <p>{text}</p>
-            <small>{SQUARE.best} best on the board, {SQUARE.close} within {CLOSE} points, {SQUARE.off} further off</small>
+            <small>{SQUARE.both} scheme fit and best pick, {SQUARE.fit} scheme fit, {SQUARE.normal} normal pick</small>
           </div>
 
           <section className={s.section}>
