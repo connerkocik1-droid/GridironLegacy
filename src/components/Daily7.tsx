@@ -7,7 +7,7 @@ import {
   poolFrom, record, replay, scoreOf, seasonOf, shareText, slotFor, slotsOf, themeOf, validPicks, wants, worth,
   type Coach, type Lineup, type Player, type Pool, type Position, type Run,
 } from "@/lib/daily7";
-import { faceOf, type Faces } from "@/lib/daily7-faces";
+import { faceOf, sized, type Faces } from "@/lib/daily7-faces";
 import Headshot from "./Headshot";
 import Portrait from "./Daily7Portrait";
 import s from "./Daily7.module.css";
@@ -97,8 +97,8 @@ const practice = (theme: string): Game => ({
 });
 
 /** His photograph if there is one that loads, and otherwise a portrait in his number. */
-function Photo({ x, plain, small }: { x: Card; /** Skip the photograph, for cards rolling past. */ plain?: boolean; /** A round one, for the lineup and the results. */ small?: boolean }) {
-  const src = useFace(x);
+function Photo({ x, plain, small, large }: { x: Card; /** For the wrap-up, where it fills the stage. */ large?: boolean; /** Skip the photograph, for cards rolling past. */ plain?: boolean; /** A round one, for the lineup and the results. */ small?: boolean }) {
+  const src = sized(useFace(x), small ? 200 : large ? 1200 : 600);
   const [broken, setBroken] = useState("");
   return (
     <span className={small ? s.face : s.photo} style={small ? vars(lit(x)) : undefined}>
@@ -280,7 +280,7 @@ function Reveal({ run, coaches, theme, onDone }: { run: Run; coaches: Coach[]; t
       <button type="button" className={`${s.panel} ${s.stage}`} onClick={() => skip.current()} aria-label="Next player">
         <span className={s.segments}>{rows.map((r, i) => <i key={r} className={i <= at ? s.done : undefined} />)}</span>
         <span key={at} className={s.scene} style={vars({ ...lit(x), "--w": Math.max(last.length, 6) })}>
-          <Photo x={x} />
+          <Photo x={x} large />
           <span className={s.body} aria-live="polite">
             <span className={s.keys}>
               <b>{x.kind === "coach" ? "Coach" : LABEL[x.pos]}{rows[at] === "FX" ? " Flex" : ""}</b>

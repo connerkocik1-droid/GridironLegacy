@@ -3,10 +3,10 @@ import {
   CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
   fitCount, fits, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
 } from "../daily7";
-import { faceKey, faceOf } from "../daily7-faces";
+import { faceKey, faceOf, sized } from "../daily7-faces";
 import { headshot } from "../../data/league-data";
 // @ts-expect-error a plain script, with no types of its own
-import { everybody, match, parseCsv } from "../../../scripts/daily7-headshots.mjs";
+import { everybody, match, parseCsv, standIns } from "../../../scripts/daily7-headshots.mjs";
 
 let failed = 0;
 const ok = (label: string, got: boolean, detail = "") => {
@@ -158,6 +158,9 @@ eq("matched by name, in the years he played", men.filter((m) => m.name === "Cham
 eq("a coach is not given his playing photo", got.found["HC:Dan Campbell"], undefined);
 eq("a coach's own row is his", got.found["HC:Andy Reid"], "https://example.com/c.png");
 eq("anything but a picture address is refused", got.unusable, 1);
+eq("a picture several men share is nobody's", standIns({ a: "helmet", b: "helmet", c: "helmet", d: "his", e: null, f: null, g: null }), ["a", "b", "c"]);
+eq("asked for at the width it is drawn", sized("https://static.www.nfl.com/image/private/f_auto,q_auto/league/x", 600), "https://static.www.nfl.com/image/private/f_auto,q_auto,w_600/league/x");
+eq("other addresses are left alone", sized("/his.png", 600), "/his.png");
 
 console.log("\n--- the text ---");
 const picks = [0, 1, 2, 3, 4, 5, 0];

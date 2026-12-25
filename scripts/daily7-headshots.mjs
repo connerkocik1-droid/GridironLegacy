@@ -16,6 +16,11 @@
  * Coaches are matched by key, or by name in a row whose position says coach:
  * plenty of them played, and a player file would give their playing photo.
  *
+ * A source with no photo of a man often sends the same stand-in for all of
+ * them, each under an address of its own. So every web picture is asked for its
+ * fingerprint, which takes a few minutes, and one that several men share is
+ * dropped: a real photo belongs to one man.
+ *
  * Only use pictures you have the right to show. /Daily7 is a public page.
  */
 import fs from "node:fs";
@@ -94,7 +99,32 @@ export function match(men, rows) {
   return { found, unsure, unusable };
 }
 
-function main() {
+/** Everybody whose picture is the same file as somebody else's. Two could be a father and son mixed up; three is a stand-in. */
+export function standIns(prints) {
+  const sharing = new Map();
+  for (const [key, print] of Object.entries(prints)) if (print) sharing.set(print, [...(sharing.get(print) ?? []), key]);
+  return [...sharing.values()].filter((keys) => keys.length >= 3).flat();
+}
+
+/** The server's fingerprint of each picture, without fetching the picture. */
+async function fingerprints(found) {
+  const queue = Object.keys(found).filter((k) => found[k].startsWith("https:"));
+  const prints = {};
+  const worker = async () => {
+    for (let key = queue.shift(); key; key = queue.shift()) {
+      try {
+        const res = await fetch(found[key], { method: "HEAD", signal: AbortSignal.timeout(20_000) });
+        prints[key] = res.ok ? res.headers.get("etag") : null;
+      } catch {
+        prints[key] = null; // Not answering is not the same as being a stand-in.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return prints;
+}
+
+async function main() {
   const args = process.argv.slice(2);
   const men = everybody();
   const have = JSON.parse(fs.readFileSync(OUT, "utf8"));
@@ -106,12 +136,16 @@ function main() {
   }
   if (source) {
     const { found, unsure, unusable } = match(men, parseCsv(fs.readFileSync(source, "utf8")));
+    console.log("Checking the pictures. This can take a few minutes.");
+    const dropped = standIns(await fingerprints(found));
+    for (const key of dropped) delete found[key];
     Object.assign(have, found);
     const players = men.filter((m) => m.position !== "HC"), coaches = men.filter((m) => m.position === "HC");
     const got = (l) => `${l.filter((m) => have[m.key]).length} of ${l.length}`;
     console.log(`Players with their own picture: ${got(players)}`);
     console.log(`Coaches with their own picture: ${got(coaches)}`);
     if (unusable) console.log(`Rows skipped, not an https address or a file under public/: ${unusable}`);
+    if (dropped.length) console.log(`Left out, the same stand-in picture for all of them: ${dropped.length}`);
     if (unsure.length) console.log(`More than one man of that name, left alone: ${unsure.join(", ")}`);
     if (args.includes("--check")) console.log("Nothing written.");
     else fs.writeFileSync(OUT, `${JSON.stringify(Object.fromEntries(Object.entries(have).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
@@ -124,4 +158,4 @@ function main() {
     console.log(`${need.length} still need a picture: ${args[list + 1]}`);
   }
 }
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

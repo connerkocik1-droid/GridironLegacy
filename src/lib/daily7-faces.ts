@@ -17,6 +17,13 @@ import type { Coach, Player } from "./daily7";
 /** Key to a picture: an https address, or a path under public/. */
 export type Faces = Record<string, string>;
 
+/**
+ * The same picture at the width it is drawn. NFL.com keeps its originals up to
+ * 3400px wide and will send any size asked for; a card needs a few hundred.
+ */
+export const sized = (src: string, width: number) =>
+  src.startsWith("https://static.www.nfl.com/") ? src.replace("/f_auto,q_auto/", `/f_auto,q_auto,w_${width}/`) : src;
+
 export const faceKey = (x: Coach | Player) => (x.kind === "coach" ? `HC:${x.name}` : x.id);
 
 /** The feed's experience is a year out for some men, so allow it two. */
