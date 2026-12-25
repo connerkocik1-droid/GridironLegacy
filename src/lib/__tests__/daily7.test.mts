@@ -4,6 +4,7 @@ import {
   fitCount, fits, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
 } from "../daily7";
 import { faceKey, faceOf, sized } from "../daily7-faces";
+import { facesFrom } from "../daily7-sheet";
 import { headshot } from "../../data/league-data";
 // @ts-expect-error a plain script, with no types of its own
 import { everybody, match, parseCsv, standIns } from "../../../scripts/daily7-headshots.mjs";
@@ -161,6 +162,21 @@ eq("anything but a picture address is refused", got.unusable, 1);
 eq("a picture several men share is nobody's", standIns({ a: "helmet", b: "helmet", c: "helmet", d: "his", e: null, f: null, g: null }), ["a", "b", "c"]);
 eq("asked for at the width it is drawn", sized("https://static.www.nfl.com/image/private/f_auto,q_auto/league/x", 600), "https://static.www.nfl.com/image/private/f_auto,q_auto,w_600/league/x");
 eq("other addresses are left alone", sized("/his.png", 600), "/his.png");
+
+console.log("\n--- the photo sheet ---");
+const sheet = [
+  'Daily 7\'s headshots,,,,', '"Paste a link, in the yellow column",,,,', ",,,,",
+  "Player,Position,Photo link,Preview,ID",
+  `"Jones, Jacoby",WR,https://example.com/new.png,,${texan.id}`,
+  "Andy Reid,HC, https://example.com/reid.jpg ,,HC:Andy Reid",
+  "Mike Smith,HC,,,HC:Mike Smith",
+  "Tom Landry,HC,http://example.com/not-secure.jpg,,HC:Tom Landry",
+  "Jared Goff,QB,None,,goff",
+].join("\r\n");
+eq("reads the links, under notes and out of order", facesFrom(sheet), { [texan.id]: "https://example.com/new.png", "HC:Andy Reid": "https://example.com/reid.jpg", goff: "none" });
+eq("the sheet wins over a photo loaded earlier", faceOf(texan, { ...{ [texan.id]: "/old.png" }, ...facesFrom(sheet) }, 2026), "https://example.com/new.png");
+eq("none puts the portrait back", faceOf(cardOf("Jared Goff", 2019), { [cardOf("Jared Goff", 2019).id]: "none" }, 2026), "");
+ok("a page that is not the sheet is refused", (() => { try { facesFrom("<html>Sign in</html>"); return false; } catch { return true; } })());
 
 console.log("\n--- the text ---");
 const picks = [0, 1, 2, 3, 4, 5, 0];
