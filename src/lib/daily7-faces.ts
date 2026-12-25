@@ -1,9 +1,12 @@
 /**
  * Whose photograph goes on a Daily 7's card.
  *
- * Two places to look. daily7-headshots.json is keyed to the man himself, by
- * the id his row carries, and is filled by scripts/daily7-headshots.mjs. The
- * league's own lookup comes second, and it only knows names: it was built for
+ * Three places to look. First the commissioner's sheet (daily7-sheet.ts), then
+ * daily7-headshots.json, filled by scripts/daily7-headshots.mjs. Both are keyed
+ * to the man himself, by the id his row carries, and the caller lays the first
+ * over the second.
+ *
+ * The league's own lookup comes last, and it only knows names: it was built for
  * this season's pool, while the game deals men back to the 1950s. Jacoby Jones
  * of the 2010 Texans is not the rookie of that name, so a name only counts if
  * the man it belongs to was in the league the year the card shows.
@@ -11,6 +14,7 @@
 
 import { HEADSHOTS, expOf, find, headshot } from "@/data/league-data";
 import aliases from "@/data/name-aliases.json";
+import { NOBODY } from "./daily7-sheet";
 import { normalizeName } from "./player-names";
 import type { Coach, Player } from "./daily7";
 
@@ -46,7 +50,7 @@ function spellings(name: string): string[] {
 
 export function faceOf(x: Coach | Player, faces: Faces, year = new Date().getFullYear()): string {
   const own = faces[faceKey(x)];
-  if (own) return own;
+  if (own) return own === NOBODY ? "" : own;
   if (x.kind === "coach") return "";
   if (headshot(x.name)) return inLeague(x.name, x.season, year) ? headshot(x.name) : "";
   // A suffix is often the only thing between a father and his son, so a looser

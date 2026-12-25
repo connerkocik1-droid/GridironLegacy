@@ -354,13 +354,19 @@ export default function Daily7() {
         const [{ PLAYERS, COACHES }, own] = await Promise.all([import("@/data/daily7-data"), import("@/data/daily7-headshots.json")]);
         const start = today();
         if (!live) return;
-        setFaces(own.default as Faces);
+        setFaces((sheet) => ({ ...(own.default as Faces), ...sheet }));
         setPool(poolFrom(PLAYERS, COACHES));
         setGame(start);
       } catch {
         if (live) setFailed(true);
       }
     })();
+    // The commissioner's sheet goes over the top whenever it answers. The game
+    // does not wait for it.
+    fetch("/api/daily7/photos")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((got: { photos?: Faces } | null) => { if (live && got?.photos) setFaces((had) => ({ ...had, ...got.photos })); })
+      .catch(() => {});
     return () => { live = false; clearInterval(timer.current); };
   }, []);
 
