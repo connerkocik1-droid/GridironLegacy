@@ -164,7 +164,7 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 
 <sc-if value="{{ is.staff }}">
 <div class="row sp"><h1>Coaching staff</h1><span class="mu">{{ sf.x }}</span></div>
-<div class="g3"><sc-for list="{{ sf.cur }}" as="c"><div class="pan col"><h3>{{ c.role }}</h3><div class="row sp" style="flex-wrap: nowrap"><h2 class="nm">{{ c.n }}</h2><span class="rt {{ c.oc }}">{{ c.r }}</span></div><p class="mu">{{ c.x }}</p><sc-if value="{{ c.can }}"><button class="btn" onClick="{{ c.fire }}">{{ c.ft }}</button></sc-if></div></sc-for></div>
+<div class="g3"><sc-for list="{{ sf.cur }}" as="c"><div class="pan col"><h3>{{ c.role }}</h3><div class="row sp" style="flex-wrap: nowrap"><sc-if value="{{ c.ph }}"><img class="cpic" key="{{ c.ph }}" src="{{ c.ph }}" alt="" onError="{{ c.bad }}"/></sc-if><h2 class="nm" style="flex: 1 1 auto; min-width: 0">{{ c.n }}</h2><span class="rt {{ c.oc }}">{{ c.r }}</span></div><p class="mu">{{ c.x }}</p><sc-if value="{{ c.can }}"><button class="btn" onClick="{{ c.fire }}">{{ c.ft }}</button></sc-if></div></sc-for></div>
 <div class="pan ox"><h2 style="margin-bottom: 8px">Candidates</h2><table class="t"><thead><tr><th scope="col">Coach</th><th scope="col">Now</th><th scope="col" class="r">Rating</th><th scope="col">Brings</th><th scope="col" class="r">Fit with your roster</th><th scope="col">Hire as</th></tr></thead><tbody><sc-for list="{{ sf.rows }}" as="c"><tr><th scope="row">{{ c.n }}</th><td>{{ c.job }}</td><td class="r"><span class="rt {{ c.oc }}">{{ c.r }}</span></td><td>{{ c.s }}</td><td class="r">{{ c.f }}</td><td><div class="row" style="gap: 6px"><sc-for list="{{ c.b }}" as="b"><button class="btn sm" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></td></tr></sc-for></tbody></table></div>
 </sc-if>
 
@@ -201,7 +201,7 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 
 <sc-if value="{{ pl.on }}">
 <aside class="side" aria-label="Player card" style="--tc: {{ pl.tc }}; --pc: {{ pl.col }}; --w: {{ pl.w }}">
-<div class="face"><span class="in" aria-hidden="true">{{ pl.ini }}</span><span class="fp">{{ pl.p }}</span><button class="btn sm x" onClick="{{ pl.close }}">Close</button><div class="nn"><div style="min-width: 0"><div class="fn">{{ pl.fn }}</div><h2>{{ pl.ln }}</h2></div><span class="big">{{ pl.o }}</span></div></div>
+<div class="face"><sc-if value="{{ pl.ph }}"><img class="pic" key="{{ pl.ph }}" src="{{ pl.ph }}" alt="" onError="{{ pl.bad }}"/></sc-if><sc-if value="{{ pl.noph }}"><span class="in" aria-hidden="true">{{ pl.ini }}</span></sc-if><span class="fp">{{ pl.p }}</span><button class="btn sm x" onClick="{{ pl.close }}">Close</button><div class="nn"><div style="min-width: 0"><div class="fn">{{ pl.fn }}</div><h2>{{ pl.ln }}</h2></div><span class="big">{{ pl.o }}</span></div></div>
 <p class="mu">{{ pl.sub }}<sc-if value="{{ pl.pot }}">. <span class="acc">{{ pl.pot }}</span></sc-if></p>
 <sc-if value="{{ pl.inj }}"><p class="warn">{{ pl.inj }}</p></sc-if>
 <p>{{ pl.st }}</p>

@@ -3,6 +3,11 @@ const oc=o=>o>=90?'o9':o>=80?'o8':'';
 // Tabs grouped the way Pylon groups its own; on a phone the groups are the bottom bar
 const GROUPS=[['Home',['office'],'M4 11l8-7 8 7v9h-5v-6H9v6H4z'],['Team',['roster','depth','staff'],'M8 4l4 2 4-2 5 4-3 4v8H6v-8L3 8z'],['GM',['con','cap','trade','fa'],'M4 8h16v11H4zM9 8V5h6v3M4 13h16'],['Draft',['draft'],'M4 5h16v14H4zM9.3 5v14M14.6 5v14M4 10h16'],['Games',['game','league'],'M4 20C3 11 11 3 20 4c1 9-7 17-16 16zM9 15l6-6M10 11l3 3']];
 const TABS=[['office','War room'],['roster','Roster'],['depth','Depth and scheme'],['staff','Staff'],['con','Contracts'],['cap','Salary cap'],['trade','Trade desk'],['fa','Free agents'],['draft','Draft board'],['game','Game day'],['league','League']];
+// Photos. data/faces.json keys players by name, side of the ball and birth year, because names repeat.
+// A number is an ESPN id, "~" stands for nfl.com's image host. No photo, or one that fails, shows initials.
+let FACES={p:{},c:{}};const SIDE={QB:'QB',RB:'RB',WR:'WR',TE:'TE',OT:'OL',IOL:'OL',EDGE:'F',IDL:'F',LB:'F',CB:'DB',S:'DB',K:'SPEC',P:'SPEC'},noPic=new Set;
+const pic=v=>{if(!v)return'';const u=typeof v==='number'?'https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/'+v+'.png&w=400&h=291':v.replace(/^~/,'https://static.www.nfl.com/image/').replace('/f_auto,q_auto/','/f_auto,q_auto,w_400/');return noPic.has(u)?'':u};
+const faceOf=(p,year)=>{const k=p.n+'|'+SIDE[p.p]+'|',b=year-p.a;return pic(FACES.p[k+b]||FACES.p[k+(b-1)]||FACES.p[k+(b+1)])};
 const who=n=>{const ln=last(n),fn=n.split(' ')[0];return{fn,ln,ini:fn[0]+ln[0],w:String(Math.max(ln.length,8))}};
 const nf=n=>Math.round(n).toLocaleString('en-US');
 const pl=(n,w)=>n+' '+w+(n===1?'':'s');
@@ -21,6 +26,7 @@ class App extends React.Component{
   if(await BE.connect())await show();else this.setState({local:true});
   const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot){hot.snapshot(()=>({id:this.S?this.id:null,tab:this.state.tab}));const go=d=>{const m=d&&d.id&&this.state.saves.find(x=>x.id===d.id);if(m&&!this.S)this.resume(m,d.tab)};hot.ready?hot.ready(go):go(hot.data)}}
  componentWillUnmount(){clearInterval(this.tm);clearTimeout(this.sv)}
+ photo(u){return{ph:u,noph:!u,bad:()=>{noPic.add(u);this.forceUpdate()}}}
  componentDidUpdate(){document.documentElement.dataset.skin=this.state.set.skin||'dark'}
  render(){return VIEW(this.renderVals())}
  // ---- saving
@@ -220,7 +226,7 @@ class App extends React.Component{
  r_staff(V,S,s,R,T,ix){
   const t=S.t[T],op=S.phase==='STAFF',N={hc:'Head coach',oc:'Offensive coordinator',dc:'Defensive coordinator'};
   const fit=c=>c.k==='D'?(DSC[c.s]?G.side(R,T,DW,DSC[c.s][1]):null):OSC[c.s]?G.side(R,T,OW,OSC[c.s][1]):DSC[c.s]?G.side(R,T,DW,DSC[c.s][1]):null;
-  V.sf={x:op?'Open now. Fire first, then hire.':'You can make changes right after the season.',cur:['hc','oc','dc'].map(k=>{const c=t[k];return{role:N[k],n:c.n||'Open',r:c.n?c.r:'',oc:oc(c.n?c.r:0),x:!c.n?'Pick a candidate below.':k==='oc'?'Runs '+OSC[t.os][0]:k==='dc'?'Runs '+DSC[t.ds][0]:'Lifts the whole roster and how fast it develops',can:op&&!!c.n,ft:s.cf===k?'Fire him for sure?':'Fire',fire:()=>{if(s.cf!==k)return this.setState({cf:k});G.fire(S,k);this.up({cf:''})}}}),
+  V.sf={x:op?'Open now. Fire first, then hire.':'You can make changes right after the season.',cur:['hc','oc','dc'].map(k=>{const c=t[k];return{...this.photo(c.n?pic(FACES.c[c.n]):''),role:N[k],n:c.n||'Open',r:c.n?c.r:'',oc:oc(c.n?c.r:0),x:!c.n?'Pick a candidate below.':k==='oc'?'Runs '+OSC[t.os][0]:k==='dc'?'Runs '+DSC[t.ds][0]:'Lifts the whole roster and how fast it develops',can:op&&!!c.n,ft:s.cf===k?'Fire him for sure?':'Fire',fire:()=>{if(s.cf!==k)return this.setState({cf:k});G.fire(S,k);this.up({cf:''})}}}),
    rows:S.pool.filter(c=>!c.me).slice(0,60).map(c=>{const f=fit(c),at=G.sitting(S,c.n)>=0,b=[];if(op){if(!t.hc.n)b.push({t:'HC',go:()=>{G.hire(S,'hc',c.n);this.up({note:c.n+' is your head coach.'})}});if(!at&&c.k==='O'&&!t.oc.n)b.push({t:'OC',go:()=>{G.hire(S,'oc',c.n);this.up({note:c.n+' is your offensive coordinator.'})}});if(!at&&c.k==='D'&&!t.dc.n)b.push({t:'DC',go:()=>{G.hire(S,'dc',c.n);this.up({note:c.n+' is your defensive coordinator.'})}})}return{n:c.n,job:c.job,r:c.r,oc:oc(c.r),s:(OSC[c.s]||DSC[c.s]||[''])[0],f:f?rtf(f).toFixed(1):'',b}}).sort((a,b)=>b.b.length-a.b.length)}}
 
  r_league(V,S,s,R,T,ix){
@@ -248,7 +254,7 @@ class App extends React.Component{
  card(V,S,s,R,T,ix){
   const close=()=>this.setState({sel:null,cf:'',deals:null});
   if(s.sel.k==='c'){const c=S.cls.find(x=>x.i===s.sel.i);if(!c||c.gone)return;const k=S.phase==='DRAFT'?G.pk(S):null,mine=k&&k.t===T;
-   V.pl={on:true,close,...who(c.n),tc:'var(--a6)',n:c.n,sub:c.sc+', age '+c.a+', board rank '+c.rk,p:c.p,col:COL[c.p],o:c.sct?rt(c.o,c.p):'?',pot:c.sct?'today, ceiling '+rt(c.q,c.p):'Ceiling '+rt(c.lo,c.p)+' to '+rt(c.hi,c.p),st:'You rate '+rt(G.avg(R,T,c.p),c.p)+' at '+c.p+' now. '+(G.needOf(R,T,c.p)>.5?'This is a need.':G.needOf(R,T,c.p)<0?'You are set here.':'He would push for snaps.'),scout:!c.sct,vt:S.scout>0?'Private workout ('+S.scout+' left)':'No workouts left',visit:()=>{if(S.scout<1)return;S.scout--;c.sct=1;this.up({})},canDraft:mine,dt:k?'Draft him at No. '+k.n:'',draft:()=>{G.take(S,k,c,null);this.offK=null;this.up({sel:null,note:c.n+' is yours.',tab:S.phase==='CAMP'?'roster':'draft'})}};return}
+   V.pl={on:true,close,...who(c.n),...this.photo(''),tc:'var(--a6)',n:c.n,sub:c.sc+', age '+c.a+', board rank '+c.rk,p:c.p,col:COL[c.p],o:c.sct?rt(c.o,c.p):'?',pot:c.sct?'today, ceiling '+rt(c.q,c.p):'Ceiling '+rt(c.lo,c.p)+' to '+rt(c.hi,c.p),st:'You rate '+rt(G.avg(R,T,c.p),c.p)+' at '+c.p+' now. '+(G.needOf(R,T,c.p)>.5?'This is a need.':G.needOf(R,T,c.p)<0?'You are set here.':'He would push for snaps.'),scout:!c.sct,vt:S.scout>0?'Private workout ('+S.scout+' left)':'No workouts left',visit:()=>{if(S.scout<1)return;S.scout--;c.sct=1;this.up({})},canDraft:mine,dt:k?'Draft him at No. '+k.n:'',draft:()=>{G.take(S,k,c,null);this.offK=null;this.up({sel:null,note:c.n+' is yours.',tab:S.phase==='CAMP'?'roster':'draft'})}};return}
   const p=S.p[s.sel.i];if(!p||p.t===-2)return;const mine=p.t===T,free=p.t===-1,d=G.deadIf(p,ix),mx=Math.max(1,...p.c.slice(ix).map(c=>c[0])),cy=G.capY(S),fa=S.phase==='FA',n=p.c.length-ix;
   const can=!s.re&&(mine&&n<=2&&(S.tries[p.i]||0)<4&&S.phase!=='PO')||(free&&S.phase!=='PO'&&S.phase!=='RESIGN'&&S.phase!=='STAFF'),O={s:s.ps,g:s.pg},w=can?G.will(S,p,s.pr,s.po,O):0,act=[],A=(t,go)=>act.push({t,go});
   if(mine){
@@ -258,7 +264,7 @@ class App extends React.Component{
     A('Add to a trade',()=>this.go('trade',{ma:s.ma.includes(p.i)?s.ma:s.ma.concat([p.i])}));
     A(s.cf==='cut'?'Confirm release, '+$M(d.all)+' dead':'Release',()=>s.cf==='cut'?this.cutP(p.i):this.setState({cf:'cut'}))}}
   else if(!free&&n>0)A('Trade for him',()=>this.go('trade',{tt:p.t,th:[p.i]}));
-  V.pl={on:true,close,...who(p.n),tc:p.t>=0?TM[p.t].col:'var(--a6)',n:p.n,sub:(free?'Free agent':TM[p.t].full)+', age '+p.a+(p.dr?', No. '+p.dr+' pick in '+p.dy:''),p:p.p,col:COL[p.p],o:rt(p.o,p.p),pot:p.a<26&&rt(p.q,p.p)>rt(p.o,p.p)?'Ceiling '+rt(p.q,p.p):'',inj:inj(p),st:stat(p)?this.ly()+': '+stat(p):'',why:!!p.k&&s.tab!=='con',k:p.k?[{n:'Production',v:p.k[0]},{n:'Playing time',v:p.k[1]},{n:'Pay and pedigree',v:p.k[2]}]:[],
+  V.pl={on:true,close,...who(p.n),...this.photo(faceOf(p,S.year)),tc:p.t>=0?TM[p.t].col:'var(--a6)',n:p.n,sub:(free?'Free agent':TM[p.t].full)+', age '+p.a+(p.dr?', No. '+p.dr+' pick in '+p.dy:''),p:p.p,col:COL[p.p],o:rt(p.o,p.p),pot:p.a<26&&rt(p.q,p.p)>rt(p.o,p.p)?'Ceiling '+rt(p.q,p.p):'',inj:inj(p),st:stat(p)?this.ly()+': '+stat(p):'',why:!!p.k&&s.tab!=='con',k:p.k?[{n:'Production',v:p.k[0]},{n:'Playing time',v:p.k[1]},{n:'Pay and pedigree',v:p.k[2]}]:[],
    hasC:!free,c:p.c.slice(ix).map((c,i)=>({y:cy+i,w:Math.max(3,c[0]/mx*100),v:$M(c[0])})),dead:n<=0?'His deal expires when free agency opens.':'Cut him now: '+$M(d.all)+' dead money.',
    ...this.terms(S,s,p,mine,can,O,ix),offer:can,ot:mine?(n<=0?'Re-sign him':'Extend him'):fa?'Make an offer':'Sign him',av:$M(s.pr),yv:s.po,am:()=>this.step(-1),ap:()=>this.step(1),ym:()=>this.setState({po:Math.max(1,s.po-1)}),yp:()=>this.setState({po:Math.min(5,s.po+1)}),mood:w>=1.08?'Loves it.':w>=.985?'Likes it.':w>=.92?'Close.':'Far apart.',moodx:'He is asking '+$M(G.ask(S,p))+' for '+pl(G.yrs(p),'year')+'. '+['He follows the money.','He wants security: years and guarantees.',G.pct(S.t[T])>=.5?'He wants to win, and you do.':'He wants to win, so losing costs you extra.'][G.cares(p)],sendT:mine?(n<=0?'Offer the deal':'Offer the extension'):fa?(S.offers[p.i]?'Update offer':'Put in offer'):'Sign him',send:()=>this.send(),has:!!S.offers[p.i],pull:()=>{delete S.offers[p.i];this.up({note:'Offer withdrawn.'})},
    acts:act.length>0,act,shop:!!s.deals,nodeal:!!s.deals&&!s.deals.length,deals:(s.deals||[]).map(o=>({t:TM[o.t].full,x:o.g.map(k=>k.y+' round '+k.r+(k.n?' (No. '+k.n+')':'')).join(', '),go:()=>this.doTrade(o.t,[p],o.g)}))}}
