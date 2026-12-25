@@ -136,6 +136,8 @@ ok("the league does have a Jacoby Jones and a Kyle Williams", Boolean(headshot("
 eq("but not the 2010 Texan", faceOf(cardOf("Jacoby Jones", 2010), {}, 2026), "");
 eq("nor the 2013 Bill", faceOf(cardOf("Kyle Williams", 2013), {}, 2026), "");
 eq("a man it does have keeps his", faceOf(cardOf("Jared Goff", 2019), {}, 2026), headshot("Jared Goff"));
+eq("a suffix does not lose a man his picture", faceOf(cardOf("James Cook", 2025), {}, 2026), headshot("James Cook III"));
+eq("nor give a father his son's", ["Frank Gore", "Marvin Harrison", "Michael Pittman"].map((n) => faceOf(Object.values(pool.players).flat().find((x) => x.name === n && x.season < 2010)!, {}, 2026)), ["", "", ""]);
 const texan = cardOf("Jacoby Jones", 2010);
 eq("a picture filed under his own id comes first", faceOf(texan, { [faceKey(texan)]: "/his.png" }, 2026), "/his.png");
 const men = everybody() as { key: string; name: string; position: string }[];
