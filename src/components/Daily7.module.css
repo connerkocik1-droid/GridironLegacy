@@ -26,6 +26,7 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
 .slots li > * { display: block; }
 .slots .key { font-size: 11px; font-weight: 600; color: var(--pc); }
 .slots .big { font-size: 24px; height: 24px; margin: 5px 0 3px; }
+.slots .face { width: 28px; height: 28px; margin: 3px 0 1px; }
 .slots .who { white-space: nowrap; overflow: hidden; letter-spacing: -.03em; }
 .fit::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--ap-accent); box-shadow: 0 0 12px var(--ap-accent); }
 .fresh { animation: lit .7s ease-out; }
@@ -81,7 +82,7 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
 .keys { display: flex; gap: 7px; align-items: center; color: var(--ap-n400); }
 .keys b { padding: 3px 7px; border-radius: 3px; background: var(--ink7); color: var(--pc); font-size: 12px; font-weight: 600; line-height: 1.2; }
 .scene .first { display: block; font-size: 20px; margin-top: 10px; color: var(--text); animation: wipe .4s cubic-bezier(.7, 0, .2, 1) .15s both; }
-.scene .last { display: block; font-size: min(68px, calc(146cqi / var(--w))); line-height: 1; margin: 0; animation: wipe .5s cubic-bezier(.7, 0, .2, 1) .25s both; }
+.scene .last { display: block; font-size: min(68px, calc(136cqi / var(--w))); line-height: 1; margin: 0; animation: wipe .5s cubic-bezier(.7, 0, .2, 1) .25s both; }
 .numbers { display: flex; align-items: center; gap: 16px; margin-top: 10px; min-height: 92px; }
 .numbers .big { flex: none; font-size: 86px; min-width: 1.12em; }
 .numbers .hit { animation: hit .45s cubic-bezier(.2, 1.6, .4, 1); }
@@ -100,20 +101,25 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
 .bar i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--ap-a700), var(--ap-a300)); }
 .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
 .acts .quiet { width: 100%; min-height: 48px; }
-.share { white-space: pre-wrap; overflow-wrap: anywhere; text-align: center; color: var(--ap-n400); margin: 11px 0 0; user-select: all; }
+.share { margin-top: 12px; padding: 14px 16px 12px; }
+.share p { margin: 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.share small { display: block; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--ink7); font-size: 12px; color: var(--ap-n500); }
 .section { margin-top: 20px; }
 .section > .panel { margin-top: 7px; }
 .versus { display: grid; grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr); align-items: center; min-height: 62px; padding: 8px 12px; border-top: 1px solid var(--ink7); }
 .versus:first-child { min-height: 36px; border: 0; color: var(--ap-n500); font-size: 12px; font-style: italic; font-weight: 500; letter-spacing: .08em; }
 .versus > :last-child { text-align: right; }
 .versus .key { text-align: center; font-size: 11px; font-weight: 600; color: var(--pc); }
-.side { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-.right { grid-template-columns: auto minmax(0, 1fr) 34px; }
+.side { display: grid; grid-template: "face who num" auto / 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.side .face { grid-area: face; }
+.side .who { grid-area: who; }
+.right { grid-template: "num who face" auto / auto minmax(0, 1fr) 34px; }
 .face { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; position: relative; display: grid; place-items: center; background: color-mix(in srgb, var(--tc) 72%, var(--ap-accent)); color: #fff; font-style: italic; letter-spacing: -.04em; }
+.face .portrait { inset: auto; left: -42%; top: -20%; width: 184%; height: 184%; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .side .who { font-size: 14px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
 .side small { display: block; font-size: 12px; font-weight: 400; color: var(--ap-n500); }
-.side .big { font-size: 26px; }
+.side .big { grid-area: num; font-size: 26px; }
 .side .low { background: none; color: var(--ap-n500); }
 .how { margin-top: 14px; color: var(--ap-n400); }
 .how summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -134,7 +140,7 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
   .sum .big { font-size: 36px; }
   .slots li { padding: 7px 2px 8px 5px; min-height: 68px; }
   .slots .big { font-size: 20px; height: 20px; margin: 4px 0 2px; }
-  .slots .who { font-size: min(11px, calc(88px / var(--l, 8))); letter-spacing: -.045em; }
+  .slots .who { font-size: min(11px, calc(80px / var(--l, 8))); letter-spacing: -.045em; }
   .game { padding-top: 12px; }
   .sub { margin: 3px 0 8px; font-size: 12px; line-height: 1.4; }
   .board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -149,9 +155,10 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
   .notes { font-size: 13px; }
   .result { padding: 15px 14px; gap: 4px 16px; }
   .versus { grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr); padding: 8px; }
-  .side { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
-  .right { grid-template-columns: auto minmax(0, 1fr); }
-  .side .face { display: none; }
+  .side { grid-template: "who face" auto "who num" auto / minmax(0, 1fr) auto; gap: 2px 8px; justify-items: center; }
+  .right { grid-template: "face who" auto "num who" auto / auto minmax(0, 1fr); }
+  .side .face { width: 32px; height: 32px; }
+  .side .who { justify-self: stretch; }
   .side .who { font-size: 13px; letter-spacing: -.02em; }
   .side small { font-size: 11px; }
   .side .big { font-size: 23px; }

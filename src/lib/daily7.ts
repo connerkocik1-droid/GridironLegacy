@@ -506,12 +506,49 @@ export const clubColor = (team: string) => CLUBS[team]?.[1] ?? "#262a60";
 export const seasonOf = (x: Player) =>
   `${x.season} ${x.team === "WAS" && x.season > 2021 ? "Commanders" : (CLUBS[x.team]?.[0] ?? x.team)}`;
 
-/** "December 24, 2026", from the day's number rather than from a clock. */
-export const dateOf = (day: number) =>
-  new Date(Date.parse(DAY_ONE) + (day - 1) * 864e5).toLocaleDateString("en-US", {
-    timeZone: "UTC", year: "numeric", month: "long", day: "numeric",
-  });
+/** "Dec 24", from the day's number rather than from a clock. */
+export const dateOf = (day: number, month: "short" | "long" = "long") =>
+  new Date(Date.parse(DAY_ONE) + (day - 1) * 864e5).toLocaleDateString("en-US", { timeZone: "UTC", month, day: "numeric" });
 
-/** What goes into the group chat. Says nothing about who was on the cards. */
-export const shareText = (score: number, day: number) =>
-  `I just scored ${score} on Daily 7's. Today's theme: ${themeOf(day)} (${dateOf(day)})\nhttps://www.pylonn.app/Daily7`;
+/** How a pick compared with the best card on its board. */
+export type Grade = "best" | "close" | "off";
+/** Points off the best that still count as close. */
+export const CLOSE = 4;
+
+/** All seven, in the order they were picked, with the coach first. */
+export function gradesOf(deal: Deal, run: Run): Grade[] {
+  const coach = run.coach;
+  if (!coach) return [];
+  const grade = (mine: number, board: number[]): Grade => {
+    const short = Math.max(...board) - mine;
+    return short <= 0 ? "best" : short <= CLOSE ? "close" : "off";
+  };
+  return [
+    grade(coach.overall, deal.coaches.map((c) => c.overall)),
+    ...run.players.map((x, i) => grade(worth(x, coach), run.boards[i].cards.map((c) => worth(c, coach)))),
+  ];
+}
+
+export const SQUARE: Record<Grade, string> = { best: "\u{1F7E9}", close: "\u{1F7E8}", off: "\u2B1C" };
+
+/**
+ * What goes into the group chat. The squares say how good each pick was and
+ * nothing says who, so it can be sent to somebody who has yet to play. The
+ * link is last and alone on its line, which is where Messages draws a preview.
+ */
+export function shareText({ score, best, grades, theme, day, streak }: {
+  score: number; best: number; grades: Grade[]; theme: string;
+  /** Left out of a practice round, which nobody else can play. */
+  day?: number; streak?: number;
+}): string {
+  const share = score >= best ? "A perfect lineup" : `${Math.floor((100 * score) / best)}% of a perfect lineup`;
+  return [
+    `I scored ${score} ${day ? "on Daily 7's" : "in Daily 7's practice"} \u{1F3C8}`,
+    streak && streak > 1 ? `${share}, ${streak}-day streak` : share,
+    "",
+    grades.map((g) => SQUARE[g]).join(""),
+    "",
+    day ? `Theme: ${theme}, ${dateOf(day, "short")}` : `Theme: ${theme}`,
+    ...(day ? ["Can you beat it?", "https://www.pylonn.app/Daily7"] : []),
+  ].join("\n");
+}

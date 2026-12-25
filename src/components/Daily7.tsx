@@ -2,8 +2,8 @@
 
 import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  CALENDAR, FIT_POINTS, LABEL, SLOTS, SPOT, bestLineup, boardFor, clubColor, dailySeed, dateOf,
-  dayNumber, dealFor, defenseName, fitCount, fits, inHall, initials, lastName, nameParts, offenseName, openPositions, plural,
+  CALENDAR, CLOSE, FIT_POINTS, LABEL, SLOTS, SPOT, SQUARE, bestLineup, boardFor, clubColor, dailySeed, dateOf,
+  dayNumber, dealFor, defenseName, fitCount, fits, gradesOf, inHall, lastName, nameParts, offenseName, openPositions, plural,
   poolFrom, record, replay, scoreOf, seasonOf, shareText, slotFor, slotsOf, themeOf, validPicks, wants, worth,
   type Coach, type Lineup, type Player, type Pool, type Position, type Run,
 } from "@/lib/daily7";
@@ -97,14 +97,14 @@ const practice = (theme: string): Game => ({
 });
 
 /** His photograph if there is one that loads, and otherwise a portrait in his number. */
-function Photo({ x, plain }: { x: Card; /** Skip the photograph, for cards rolling past. */ plain?: boolean }) {
+function Photo({ x, plain, small }: { x: Card; /** Skip the photograph, for cards rolling past. */ plain?: boolean; /** A round one, for the lineup and the results. */ small?: boolean }) {
   const src = useFace(x);
   const [broken, setBroken] = useState("");
   return (
-    <span className={s.photo}>
+    <span className={small ? s.face : s.photo} style={small ? vars(lit(x)) : undefined}>
       {src && src !== broken && !plain
         ? <Headshot name={x.name} photo={src} loading="lazy" onError={() => setBroken(src)} />
-        : <Portrait coach={x.kind === "coach"} number={x.kind === "player" ? x.jersey : undefined} />}
+        : <Portrait coach={x.kind === "coach"} number={x.kind === "player" && !small ? x.jersey : undefined} />}
     </span>
   );
 }
@@ -169,7 +169,7 @@ function Slots({ run, shown, fresh }: { run: Run; shown: Row[] | "all"; fresh?: 
             <span className={s.key}>{SPOT[p]}</span>
             {x ? (
               <>
-                <span className={s.big}>{open ? (x.kind === "coach" ? x.overall : x.rating) : initials(x.name)}</span>
+                {open ? <span className={s.big}>{x.kind === "coach" ? x.overall : x.rating}</span> : <Photo x={x} small />}
                 <span className={s.who}>{lastName(x.name)}</span>
               </>
             ) : null}
@@ -311,7 +311,7 @@ function Reveal({ run, coaches, theme, onDone }: { run: Run; coaches: Coach[]; t
 
 function Side({ x, line, other, right, tag }: { x: Card; line: Pick<Lineup, "coach" | "players">; other: number; right?: boolean; /** Say his position, when the spot takes several. */ tag: boolean }) {
   const points = x.kind === "coach" ? x.overall : worth(x, line.coach);
-  const face = <span key="f" className={s.face} style={vars(lit(x))}>{initials(x.name)}<Headshot name={x.name} photo={useFace(x)} loading="lazy" /></span>;
+  const face = <Photo key="f" x={x} small />;
   const who = (
     <span key="w" className={s.who}>
       {x.name}
@@ -418,7 +418,7 @@ export default function Daily7() {
   };
 
   const theme = (
-    <div className={s.theme}><span>{daily ? `Day ${game.day}, ${dateOf(game.day).replace(/, \d+$/, "")}` : "Practice round"}</span><b>{game.theme}</b></div>
+    <div className={s.theme}><span>{daily ? `Day ${game.day}, ${dateOf(game.day)}` : "Practice round"}</span><b>{game.theme}</b></div>
   );
   if (finished && !game.seen) {
     return (
@@ -434,9 +434,9 @@ export default function Daily7() {
   const division = deal.divisions?.[game.picks.length];
   const score = coach && finished ? scoreOf(coach, players) : 0;
   const pct = Math.floor((100 * score) / best.score);
-  const text = daily ? shareText(score, game.day) : `I just scored ${score} in a Daily 7's practice round. Theme: ${game.theme}`;
+  const text = finished ? shareText({ score, best: best.score, grades: gradesOf(deal, run), theme: game.theme, ...(daily ? { day: game.day, streak: streakTo(game.day) } : {}) }) : "";
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setCopied("Copied. Paste it in a text"); }
+    try { await navigator.clipboard.writeText(text); setCopied("Copied, ready to paste"); }
     catch { setCopied("Select the text below"); }
   };
 
@@ -468,7 +468,10 @@ export default function Daily7() {
             <button type="button" className={s.go} onClick={copy}>{copied || "Copy score to text"}</button>
             <button type="button" className={s.quiet} onClick={() => begin(practice(game.theme))}>{daily ? "Practice round" : "New practice round"}</button>
           </div>
-          <p className={s.share}>{text}</p>
+          <div className={`${s.panel} ${s.share}`}>
+            <p>{text}</p>
+            <small>{SQUARE.best} best on the board, {SQUARE.close} within {CLOSE} points, {SQUARE.off} further off</small>
+          </div>
 
           <section className={s.section}>
             <h3 className={s.label}><b>You vs. best</b><span>{score === best.score ? "" : `${best.score - score} points short`}</span></h3>
