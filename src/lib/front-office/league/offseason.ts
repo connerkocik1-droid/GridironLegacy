@@ -36,6 +36,7 @@ import {
   MARKET_ROUNDS, aiBids, compPicks, decayAsks, decide, newEntry, serviceClass, tenderAmount, tenderContract,
 } from "./market";
 import { closeDraft, holdCombine, openDraft } from "./draft";
+import { aiTradeRound, pickOwner } from "./trades";
 import { inventName } from "./names";
 import {
   POSITION_MINIMUMS, addEvent, capSheetOf, capSpace, firstToCut, indexByTeam, keepValue, releasePlayer,
@@ -227,8 +228,7 @@ export function draftSlots(state: LeagueState, order: string[]): Array<{ round: 
   const out: Array<{ round: number; team: string; comp: boolean }> = [];
   for (let round = 1; round <= 7; round++) {
     for (const abbr of order) {
-      const moved = state.pickMoves.find((m) => m.season === season && m.round === round && m.from === abbr);
-      out.push({ round, team: moved ? moved.to : abbr, comp: false });
+      out.push({ round, team: pickOwner(state, season, round, abbr), comp: false });
     }
     for (const c of state.compPicks.filter((c) => c.season === season && c.round === round).sort((a, b) => b.apy - a.apy)) {
       if (state.teams[c.team]) out.push({ round, team: c.team, comp: true });
@@ -421,6 +421,7 @@ export function openFreeAgency(state: LeagueState): void {
   }
   off.stage = "free-agency";
   off.round = 0;
+  aiTradeRound(state, rng, 4);
   aiBids(state, rng);
 }
 
@@ -433,6 +434,7 @@ export function advanceMarket(state: LeagueState): void {
   decide(state);
   decayAsks(state);
   off.round += 1;
+  aiTradeRound(state, rng, 1);
   aiBids(state, rng);
 }
 
@@ -458,6 +460,7 @@ export function finishFreeAgency(state: LeagueState): void {
   for (const c of comps) {
     addEvent(state, { kind: "comp-pick", team: c.team, player: c.player, text: `${c.team} get a round ${c.round} compensatory pick for ${c.season}.` });
   }
+  aiTradeRound(state, rng, 4);
   openDraft(state, draftSlots(state, off.draftOrder));
   off.stage = "draft";
 }

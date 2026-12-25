@@ -245,11 +245,13 @@ export function decide(state: LeagueState): void {
   if (!off) return;
   const ids = Object.keys(off.market).filter((id) => off.market[id].bids.length)
     .sort((a, b) => state.players[b].ovr - state.players[a].ovr);
+  // Rosters only change when someone signs, so the index is rebuilt then and not for every player.
+  let cached: TeamIndex | null = null;
   for (const id of ids) {
     const e = off.market[id];
     const p = state.players[id];
     if (!p || !(p.status === "FA" || e.rfa)) { delete off.market[id]; continue; }
-    const index = indexByTeam(state);
+    const index = (cached ??= indexByTeam(state));
     const ranked = e.bids
       .map((b) => ({ b, worth: offerWorth(p as Player, state.season, b.offer, pitchFor(state, b.team, p, e.from, index), e.personality) }))
       .sort((x, y) => y.worth - x.worth);
@@ -262,6 +264,7 @@ export function decide(state: LeagueState): void {
       } else {
         signOffer(state, b.team, id, b.offer);
       }
+      cached = null;
       break;
     }
   }
