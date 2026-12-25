@@ -9,6 +9,7 @@ import {
 } from "@/lib/daily7";
 import { faceOf, type Faces } from "@/lib/daily7-faces";
 import Headshot from "./Headshot";
+import Portrait from "./Daily7Portrait";
 import s from "./Daily7.module.css";
 
 /**
@@ -95,11 +96,15 @@ const practice = (theme: string): Game => ({
   mode: "practice", day: dayNumber(), seed: `p${Math.random()}`, theme, picks: [], started: false, seen: false,
 });
 
-function Photo({ x }: { x: Card }) {
+/** His photograph if there is one that loads, and otherwise a portrait in his number. */
+function Photo({ x, plain }: { x: Card; /** Skip the photograph, for cards rolling past. */ plain?: boolean }) {
+  const src = useFace(x);
+  const [broken, setBroken] = useState("");
   return (
     <span className={s.photo}>
-      <span>{initials(x.name)}</span>
-      <Headshot name={x.name} photo={useFace(x)} loading="lazy" />
+      {src && src !== broken && !plain
+        ? <Headshot name={x.name} photo={src} loading="lazy" onError={() => setBroken(src)} />
+        : <Portrait coach={x.kind === "coach"} number={x.kind === "player" ? x.jersey : undefined} />}
     </span>
   );
 }
@@ -108,6 +113,8 @@ function CardButton({ x, coach, flex, picked, onPick, state }: {
   /** He would line up at Flex, his own spot being taken. */
   flex?: boolean; x: Card; coach: Coach | null; picked: boolean; onPick?: () => void; state?: "rolling" | "landed";
 }) {
+  /** The portrait wears his number, so only a photograph needs it in the corner. */
+  const src = useFace(x);
   const [first, last] = nameParts(x.name);
   const match = x.kind === "player" && coach != null && fits(coach, x);
   return (
@@ -119,11 +126,11 @@ function CardButton({ x, coach, flex, picked, onPick, state }: {
       disabled={!onPick}
       onClick={onPick}
     >
-      {state === "rolling" ? <span className={s.photo}><span>{initials(x.name)}</span></span> : <Photo x={x} />}
+      <Photo x={x} plain={state === "rolling"} />
       {x.kind === "player" ? (
         <>
           <span className={s.chip}>{LABEL[x.pos]}{flex ? " Flex" : ""}</span>
-          <span className={s.jersey}>{inHall(x) ? "HOF" : x.jersey || ""}</span>
+          <span className={s.jersey}>{inHall(x) ? "HOF" : (src && x.jersey) || ""}</span>
         </>
       ) : null}
       <span className={s.text}>
