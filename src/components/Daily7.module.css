@@ -139,7 +139,7 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
   .numbers .big { font-size: 72px; }
   .notes { font-size: 13px; }
   .result { padding: 15px 14px; gap: 4px 16px; }
-  .versus { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); padding: 8px; }
+  .versus { grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr); padding: 8px; }
   .side { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
   .right { grid-template-columns: auto minmax(0, 1fr); }
   .side .face { display: none; }

@@ -1,12 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
-  CALENDAR, FIT_POINTS, LABEL, POSITIONS, SHORT, bestLineup, boardFor, clubColor, dailySeed, dateOf,
-  dayNumber, dealFor, defenseName, fitCount, fits, inHall, initials, lastName, nameParts, offenseName, plural,
-  poolFrom, record, replay, scoreOf, seasonOf, shareText, themeOf, validPicks, wants, worth,
+  CALENDAR, FIT_POINTS, LABEL, SLOTS, SPOT, bestLineup, boardFor, clubColor, dailySeed, dateOf,
+  dayNumber, dealFor, defenseName, fitCount, fits, inHall, initials, lastName, nameParts, offenseName, openPositions, plural,
+  poolFrom, record, replay, scoreOf, seasonOf, shareText, slotFor, slotsOf, themeOf, validPicks, wants, worth,
   type Coach, type Lineup, type Player, type Pool, type Position, type Run,
 } from "@/lib/daily7";
+import { faceOf, type Faces } from "@/lib/daily7-faces";
 import Headshot from "./Headshot";
 import s from "./Daily7.module.css";
 
@@ -31,7 +32,11 @@ interface Game {
   seen: boolean;
 }
 
-const KEY = "pylon:daily7";
+const FacesContext = createContext<Faces>({});
+const useFace = (x: Card) => faceOf(x, useContext(FacesContext));
+
+/** Numbered, because picks are card positions: a new way of dealing makes old ones mean other men. */
+const KEY = "pylon:daily7:2";
 /** The days finished on this device, for the streak. */
 const DAYS_KEY = "pylon:daily7:days";
 const POS_COLOR: Record<Position | "HC", string> = {
@@ -39,6 +44,16 @@ const POS_COLOR: Record<Position | "HC", string> = {
   FR: "var(--pos-k)", DB: "var(--pos-dst)",
 };
 const posOf = (x: Card) => (x.kind === "coach" ? "HC" : x.pos);
+const ROWS = ["HC", ...SLOTS] as const;
+type Row = (typeof ROWS)[number];
+const SPOT_COLOR: Record<Row, string> = {
+  HC: POS_COLOR.HC, QB: POS_COLOR.QB, RB: POS_COLOR.RB, WT: POS_COLOR.WR, FX: POS_COLOR.TE, FR: POS_COLOR.FR, DB: POS_COLOR.DB,
+};
+/** The lineup by spot. */
+const spotted = (coach: Coach | null, players: Player[]): Partial<Record<Row, Card>> => ({
+  ...(coach ? { HC: coach } : {}),
+  ...Object.fromEntries(slotsOf(players).map((slot, i) => [slot, players[i]])),
+});
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 const lit = (x: Card) => ({ "--tc": clubColor(x.team), "--pc": POS_COLOR[posOf(x)] });
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -84,13 +99,14 @@ function Photo({ x }: { x: Card }) {
   return (
     <span className={s.photo}>
       <span>{initials(x.name)}</span>
-      <Headshot name={x.name} loading="lazy" />
+      <Headshot name={x.name} photo={useFace(x)} loading="lazy" />
     </span>
   );
 }
 
-function CardButton({ x, coach, picked, onPick, state }: {
-  x: Card; coach: Coach | null; picked: boolean; onPick?: () => void; state?: "rolling" | "landed";
+function CardButton({ x, coach, flex, picked, onPick, state }: {
+  /** He would line up at Flex, his own spot being taken. */
+  flex?: boolean; x: Card; coach: Coach | null; picked: boolean; onPick?: () => void; state?: "rolling" | "landed";
 }) {
   const [first, last] = nameParts(x.name);
   const match = x.kind === "player" && coach != null && fits(coach, x);
@@ -106,7 +122,7 @@ function CardButton({ x, coach, picked, onPick, state }: {
       {state === "rolling" ? <span className={s.photo}><span>{initials(x.name)}</span></span> : <Photo x={x} />}
       {x.kind === "player" ? (
         <>
-          <span className={s.chip}>{LABEL[x.pos]}</span>
+          <span className={s.chip}>{LABEL[x.pos]}{flex ? " Flex" : ""}</span>
           <span className={s.jersey}>{inHall(x) ? "HOF" : x.jersey || ""}</span>
         </>
       ) : null}
@@ -133,16 +149,17 @@ function CardButton({ x, coach, picked, onPick, state }: {
 }
 
 /** The seven spots. Initials until a rating has been revealed. */
-function Slots({ run, shown, fresh }: { run: Run; shown: (Position | "HC")[] | "all"; fresh?: Position | "HC" | null }) {
+function Slots({ run, shown, fresh }: { run: Run; shown: Row[] | "all"; fresh?: Row | null }) {
+  const at = spotted(run.coach, run.players);
   return (
     <ol className={s.slots} aria-label="Your lineup">
-      {(["HC", ...POSITIONS] as const).map((p) => {
-        const x: Card | null = p === "HC" ? run.coach : (run.players.find((m) => m.pos === p) ?? null);
+      {ROWS.map((p) => {
+        const x = at[p] ?? null;
         const match = x?.kind === "player" && run.coach != null && fits(run.coach, x);
         const open = shown === "all" || shown.includes(p);
         return (
-          <li key={p} className={[match ? s.fit : "", fresh === p ? s.fresh : ""].join(" ")} style={vars({ "--pc": POS_COLOR[p], "--l": x ? lastName(x.name).length : 8 })}>
-            <span className={s.key}>{SHORT[p]}</span>
+          <li key={p} className={[match ? s.fit : "", fresh === p ? s.fresh : ""].join(" ")} style={vars({ "--pc": SPOT_COLOR[p], "--l": x ? lastName(x.name).length : 8 })}>
+            <span className={s.key}>{SPOT[p]}</span>
             {x ? (
               <>
                 <span className={s.big}>{open ? (x.kind === "coach" ? x.overall : x.rating) : initials(x.name)}</span>
@@ -163,7 +180,8 @@ function HowToPlay() {
       <p>Seven spins. Build the best lineup you can.</p>
       <dl>
         <dt>Coach</dt><dd>Your first spin offers six head coaches. His scheme decides which players fit.</dd>
-        <dt>Players</dt><dd>Six more spins, six cards each. Take one a spin to fill QB, RB, WR, TE, front seven and DB.</dd>
+        <dt>Players</dt><dd>Six more spins, six cards each. Take one a spin to fill QB, RB, WR/TE, Flex, front seven and DB.</dd>
+        <dt>Flex</dt><dd>One more RB, WR or TE. He goes here once his own spot is full.</dd>
         <dt>Season</dt><dd>Players are rated on the one season shown, not their career. Watch for stars in a down year.</dd>
         <dt>Fit</dt><dd>A player whose style matches the scheme is worth {FIT_POINTS} extra points.</dd>
         <dt>Score</dt><dd>Ratings stay hidden until your seventh pick. Then every score is revealed.</dd>
@@ -243,21 +261,22 @@ function Reveal({ run, coaches, theme, onDone }: { run: Run; coaches: Coach[]; t
   const value0 = (c: Card) => (c.kind === "coach" ? c.overall : worth(c, coach));
   const top = board.reduce((a, b) => (value0(b) > value0(a) ? b : a));
   const isTop = value0(x) === value0(top);
-  const shown = order.slice(0, settled ? at + 1 : at).map(posOf);
+  const rows: Row[] = [...slotsOf(run.players), "HC"];
+  const shown = rows.slice(0, settled ? at + 1 : at);
   return (
     <>
       <div className={s.hero}>
         {theme}
         <div className={s.sum}><div><span className={s.big}>{sum}</span>points</div><div>Scheme fits<b>{matched.length} / 6</b></div></div>
-        <Slots run={run} shown={shown} fresh={x.kind === "coach" && bonus ? matched[bonus - 1].pos : settled ? posOf(x) : null} />
+        <Slots run={run} shown={shown} fresh={x.kind === "coach" && bonus ? rows[order.indexOf(matched[bonus - 1])] : settled ? rows[at] : null} />
       </div>
       <button type="button" className={`${s.panel} ${s.stage}`} onClick={() => skip.current()} aria-label="Next player">
-        <span className={s.segments}>{order.map((c, i) => <i key={posOf(c)} className={i <= at ? s.done : undefined} />)}</span>
+        <span className={s.segments}>{rows.map((r, i) => <i key={r} className={i <= at ? s.done : undefined} />)}</span>
         <span key={at} className={s.scene} style={vars({ ...lit(x), "--w": Math.max(last.length, 6) })}>
           <Photo x={x} />
           <span className={s.body} aria-live="polite">
             <span className={s.keys}>
-              <b>{LABEL[posOf(x)]}</b>
+              <b>{x.kind === "coach" ? "Coach" : LABEL[x.pos]}{rows[at] === "FX" ? " Flex" : ""}</b>
               {x.kind === "player" && inHall(x) ? <b style={{ color: "var(--ap-claim-text)" }}>Hall of Fame</b> : null}
               <span>{x.kind === "coach" ? record(x) : seasonOf(x)}</span>
             </span>
@@ -283,25 +302,38 @@ function Reveal({ run, coaches, theme, onDone }: { run: Run; coaches: Coach[]; t
   );
 }
 
-function Side({ x, line, other, right }: { x: Card; line: Pick<Lineup, "coach" | "players">; other: number; right?: boolean }) {
+function Side({ x, line, other, right, tag }: { x: Card; line: Pick<Lineup, "coach" | "players">; other: number; right?: boolean; /** Say his position, when the spot takes several. */ tag: boolean }) {
   const points = x.kind === "coach" ? x.overall : worth(x, line.coach);
-  const face = <span key="f" className={s.face} style={vars(lit(x))}>{initials(x.name)}<Headshot name={x.name} loading="lazy" /></span>;
+  const face = <span key="f" className={s.face} style={vars(lit(x))}>{initials(x.name)}<Headshot name={x.name} photo={useFace(x)} loading="lazy" /></span>;
   const who = (
     <span key="w" className={s.who}>
       {x.name}
-      <small>{x.kind === "coach" ? `${fitCount(x, line.players)} of 6 fit` : seasonOf(x)}{x.kind === "player" && fits(line.coach, x) ? <span className={s.hot}> +{FIT_POINTS} fit</span> : null}</small>
+      <small>{x.kind === "coach" ? `${fitCount(x, line.players)} of 6 fit` : `${seasonOf(x)}${tag ? ` ${x.pos}` : ""}`}{x.kind === "player" && fits(line.coach, x) ? <span className={s.hot}> +{FIT_POINTS} fit</span> : null}</small>
     </span>
   );
   const number = <span key="n" className={`${s.big} ${points < other ? s.low : ""}`}>{points}</span>;
   return <div className={`${s.side} ${right ? s.right : ""}`}>{right ? [number, who, face] : [face, who, number]}</div>;
 }
 
+/** Calls back every 75ms with how many of the six cards have landed, until all have. */
+function roll(show: (landed: number) => void) {
+  const t0 = performance.now();
+  const timer = setInterval(() => {
+    const landed = Math.max(0, Math.floor((performance.now() - t0 - 370) / 150));
+    if (landed >= 6) clearInterval(timer);
+    show(Math.min(6, landed));
+  }, 75);
+  show(0);
+  return timer;
+}
+
 export default function Daily7() {
   const [pool, setPool] = useState<Pool | null>(null);
+  const [faces, setFaces] = useState<Faces>({});
   const [game, setGame] = useState<Game | null>(null);
   const [failed, setFailed] = useState(false);
   const [picked, setPicked] = useState(-1);
-  const [fresh, setFresh] = useState<Position | "HC" | null>(null);
+  const [fresh, setFresh] = useState<Row | null>(null);
   /** While a board is spinning: how many cards have landed, and what is rolling past the rest. */
   const [reel, setReel] = useState<{ landed: number; passing: Card[] } | null>(null);
   const [copied, setCopied] = useState("");
@@ -312,9 +344,10 @@ export default function Daily7() {
     let live = true;
     (async () => {
       try {
-        const { PLAYERS, COACHES } = await import("@/data/daily7-data");
+        const [{ PLAYERS, COACHES }, own] = await Promise.all([import("@/data/daily7-data"), import("@/data/daily7-headshots.json")]);
         const start = today();
         if (!live) return;
+        setFaces(own.default as Faces);
         setPool(poolFrom(PLAYERS, COACHES));
         setGame(start);
       } catch {
@@ -347,34 +380,31 @@ export default function Daily7() {
 
   const daily = game.mode === "daily";
   const { coach, players } = run;
-  const next = coach && !finished ? boardFor(deal, players.map((x) => x.pos)) : null;
+  const filled = slotsOf(players);
+  const next = coach && !finished ? boardFor(deal, filled) : null;
   const board: Card[] = finished ? [] : (next?.cards ?? deal.coaches);
 
   /** Roll the board that these picks lead to. */
   const spin = (picks: number[]) => {
     if (still()) return;
     const at = replay(deal, picks);
-    const cards: Card[] = at.coach ? boardFor(deal, at.players.map((x) => x.pos)).cards : deal.coaches;
+    const cards: Card[] = at.coach ? boardFor(deal, slotsOf(at.players)).cards : deal.coaches;
     // Only men who could really be on this board roll past.
     const passers: Card[] = at.coach
-      ? [...new Set(cards.map(posOf))].flatMap((p) => deal.cards[p as Position].flat())
+      ? Object.values(deal.cards).flat(2).filter((x) => cards.some((c) => posOf(c) === x.pos))
       : deal.coaches;
-    const t0 = performance.now();
-    const tick = () => {
-      const landed = Math.max(0, Math.floor((performance.now() - t0 - 370) / 150));
-      if (landed >= 6) { clearInterval(timer.current); setReel(null); return; }
-      setReel({ landed, passing: cards.map(() => passers[Math.floor(Math.random() * passers.length)]) });
-    };
     clearInterval(timer.current);
-    timer.current = setInterval(tick, 75);
-    tick();
+    timer.current = roll((landed) => {
+      setReel(landed < 6 ? { landed, passing: cards.map(() => passers[Math.floor(Math.random() * passers.length)]) } : null);
+    });
   };
   const begin = (to: Game) => { clearInterval(timer.current); setReel(null); setPicked(-1); setFresh(null); setCopied(""); setGame(to); window.scrollTo(0, 0); };
   const act = () => {
     if (!game.started) { setGame({ ...game, started: true }); spin([]); return; }
     if (picked < 0) return;
     const picks = [...game.picks, picked];
-    setFresh(posOf(board[picked]));
+    const x = board[picked];
+    setFresh(x.kind === "coach" ? "HC" : slotFor(x.pos, filled));
     setPicked(-1);
     setGame({ ...game, picks, seen: picks.length === 7 && still() });
     if (picks.length < 7) spin(picks); else window.scrollTo(0, 0);
@@ -385,13 +415,14 @@ export default function Daily7() {
   );
   if (finished && !game.seen) {
     return (
-      <div className={s.wrap}>
+      <FacesContext.Provider value={faces}><div className={s.wrap}>
         <Reveal run={run} coaches={deal.coaches} theme={theme} onDone={() => { setGame({ ...game, seen: true }); window.scrollTo(0, 0); }} />
-      </div>
+      </div></FacesContext.Provider>
     );
   }
 
-  const open = POSITIONS.filter((p) => !players.some((x) => x.pos === p));
+  const open = openPositions(filled);
+  const left = SLOTS.length - filled.length;
   const spinNumber = game.picks.length + 1;
   const division = deal.divisions?.[game.picks.length];
   const score = coach && finished ? scoreOf(coach, players) : 0;
@@ -403,7 +434,7 @@ export default function Daily7() {
   };
 
   return (
-    <div className={s.wrap}>
+    <FacesContext.Provider value={faces}><div className={s.wrap}>
       <h1 className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>Daily 7&rsquo;s</h1>
       <div className={s.hero}>
         {theme}
@@ -436,15 +467,15 @@ export default function Daily7() {
             <h3 className={s.label}><b>You vs. best</b><span>{score === best.score ? "" : `${best.score - score} points short`}</span></h3>
             <div className={s.panel}>
               <div className={s.versus}><span>Your seven</span><span /><span>Best</span></div>
-              {(["HC", ...POSITIONS] as const).map((p) => {
-                const a: Card = p === "HC" ? coach : players.find((x) => x.pos === p)!;
-                const b: Card = p === "HC" ? best.coach : best.players.find((x) => x.pos === p)!;
+              {ROWS.map((p) => {
+                const a = spotted(coach, players)[p] as Card;
+                const b = spotted(best.coach, best.players)[p] as Card;
                 const points = (x: Card, c: Coach) => (x.kind === "coach" ? x.overall : worth(x, c));
                 return (
-                  <div key={p} className={s.versus} style={vars({ "--pc": POS_COLOR[p] })}>
-                    <Side x={a} line={{ coach, players }} other={points(b, best.coach)} />
-                    <span className={s.key}>{SHORT[p]}</span>
-                    <Side x={b} line={best} other={points(a, coach)} right />
+                  <div key={p} className={s.versus} style={vars({ "--pc": SPOT_COLOR[p] })}>
+                    <Side tag={p === "WT" || p === "FX"} x={a} line={{ coach, players }} other={points(b, best.coach)} />
+                    <span className={s.key}>{SPOT[p]}</span>
+                    <Side tag={p === "WT" || p === "FX"} x={b} line={best} other={points(a, coach)} right />
                   </div>
                 );
               })}
@@ -455,7 +486,7 @@ export default function Daily7() {
         <section className={s.game}>
           <h2 className={s.label}>
             <b>{!game.started ? "How to play" : `${!coach ? "Head coach" : next?.hall ? "Hall of Fame spin" : `Spin ${spinNumber}`}${division ? `, ${division}` : ""}`}</b>
-            <span>{!game.started ? "" : !coach ? "Pick one of six" : open.length === 1 ? "Last spot" : `${open.length} spots left`}</span>
+            <span>{!game.started ? "" : !coach ? "Pick one of six" : left === 1 ? "Last spot" : `${left} spots left`}</span>
           </h2>
           <p className={s.sub}>
             {!game.started
@@ -472,6 +503,7 @@ export default function Daily7() {
                       key={rolling ? `r${i}` : `${spinNumber}-${i}`}
                       x={rolling ? reel.passing[i] : x}
                       coach={coach}
+                      flex={!rolling && x.kind === "player" && slotFor(x.pos, filled) === "FX"}
                       picked={!reel && picked === i}
                       onPick={reel ? undefined : () => setPicked(i)}
                       state={rolling ? "rolling" : reel ? "landed" : undefined}
@@ -508,6 +540,6 @@ export default function Daily7() {
           <p>Ratings come from regular-season stats since 2000 (nflverse), measured against others at the position that year. Hall of Fame seasons before 2000 are set by hand, and schemes are a judgment call. Not affiliated with the NFL or its players.</p>
         </div>
       </details>
-    </div>
+    </div></FacesContext.Provider>
   );
 }

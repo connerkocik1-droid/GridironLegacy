@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The GM | Pylon Fantasy</title>
+<base href="/assets/the-gm/">
+<meta name="description" content="Run an NFL front office from 2014 to 2027.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#161826">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css">
+<script>(function(){var d=document.documentElement,s="dark",g=function(k){try{return localStorage.getItem(k)}catch(e){return null}};
+try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"light":"dark")}catch(e){}d.dataset.skin=s})()</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><p style="margin:0;padding:40px;color:#e9e9ed;font:15px Inter,Arial,sans-serif">Loading the league</p></div>
+<script type="text/plain" id="view">
+<div class="gm">
+<sc-if value="{{ mn.boot }}"><div class="main" style="display: grid; place-content: center"><p role="status" style="font-size: 18px">{{ mn.bootT }}</p></div></sc-if>
+
+<sc-if value="{{ mn.home }}">
+<div class="main menu"><div class="mwrap">
+<div><a class="btn" style="display: inline-flex; align-items: center; text-decoration: none" href="/minigames">Back to Pylon</a></div>
+<div class="row sp" style="align-items: flex-end; gap: 20px"><div class="wm"><svg class="mk" viewBox="28 6 44 108" aria-hidden="true"><path d="M32 20l18 10v80l-18-10zM50 30l18-10v80l-18 10zM50 10l18 10-18 10-18-10z"></path></svg><h1 class="ttl">NFL GM simulator</h1></div><p class="mu" style="max-width: 420px">Take any franchise from 2014 to 2027 and run its real roster, contracts and salary cap.</p></div>
+<div class="mcols">
+<div class="col" style="gap: 14px">
+<sc-if value="{{ mn.last }}"><button class="go hero" onClick="{{ mn.cont }}"><span>Continue</span><small>{{ mn.lastT }}</small></button></sc-if>
+<button class="{{ mn.newC }}" onClick="{{ mn.fresh }}"><span>New franchise</span><small>Pick a year, a starting point and a team</small></button>
+<div class="pan col" style="gap: 16px"><h2>Settings</h2>
+<div class="row sp"><span id="sp">Game day speed</span><div class="row" role="group" aria-labelledby="sp"><sc-for list="{{ mn.speeds }}" as="s"><button class="{{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.go }}">{{ s.t }}</button></sc-for></div></div>
+<div class="row sp"><span id="lk">Look</span><div class="row" role="group" aria-labelledby="lk"><sc-for list="{{ mn.looks }}" as="s"><button class="{{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.go }}">{{ s.t }}</button></sc-for></div></div>
+<p class="mu" style="font-size: 13px">{{ mn.where }}</p></div>
+</div>
+<div class="pan col"><div class="row sp"><h2>Saved franchises</h2><span class="mu">{{ mn.count }}</span></div>
+<sc-if value="{{ mn.none }}"><p class="mu">Nothing saved yet. Your first franchise saves by itself after every move.</p></sc-if>
+<sc-for list="{{ mn.saves }}" as="s"><div class="sv"><span class="chip big" style="--tc: {{ s.col }}">{{ s.tid }}</span><div style="flex: 1 1 170px"><b>{{ s.t }}</b><br><span class="mu">{{ s.x }}</span><br><span class="mu" style="font-size: 13px">{{ s.at }}</span></div><div class="row"><button class="btn" onClick="{{ s.load }}">Play</button><button class="btn" onClick="{{ s.del }}">{{ s.delT }}</button></div></div></sc-for>
+</div></div></div></div>
+</sc-if>
+
+<sc-if value="{{ mn.year }}">
+<div class="main menu"><div class="mwrap">
+<div class="row sp"><h1>Pick your year</h1><button class="btn" onClick="{{ mn.back }}">Back to menu</button></div>
+<div class="yrs"><sc-for list="{{ mn.years }}" as="y"><button class="{{ y.cls }}" aria-pressed="{{ y.on }}" onClick="{{ y.go }}"><b>{{ y.y }}</b><span>{{ y.cap }} cap</span><small>Draft: {{ y.d }}</small></button></sc-for></div>
+<div class="g3">
+<div class="pan col"><h2>Where to start in {{ mn.y }}</h2><sc-for list="{{ mn.modes }}" as="m"><button class="{{ m.cls }}" aria-pressed="{{ m.on }}" onClick="{{ m.go }}"><b>{{ m.t }}</b><span class="mu">{{ m.x }}</span></button></sc-for></div>
+<div class="pan col"><h2>How careers play out</h2><sc-for list="{{ mn.careers }}" as="m"><button class="{{ m.cls }}" aria-pressed="{{ m.on }}" onClick="{{ m.go }}"><b>{{ m.t }}</b><span class="mu">{{ m.x }}</span></button></sc-for></div>
+<div class="pan hp col"><h2 class="nm">{{ mn.sum }}</h2><p>{{ mn.sumx }}</p><button class="go" onClick="{{ mn.toTeam }}">{{ mn.goT }}</button><sc-if value="{{ mn.err }}"><p class="led">{{ mn.err }}</p></sc-if></div>
+</div></div></div>
+</sc-if>
+
+<sc-if value="{{ mn.team }}">
+<div class="main menu"><div class="mwrap">
+<div class="row sp"><div class="col" style="gap: 4px"><h1>{{ mn.teamH }}</h1><p class="mu">{{ mn.teamX }}</p></div><button class="btn" onClick="{{ mn.backY }}">Back</button></div>
+<div class="g4">
+<sc-for list="{{ divs }}" as="d"><div class="col" style="gap: 6px"><h2>{{ d.n }}</h2><sc-for list="{{ d.t }}" as="t"><button class="tm" onClick="{{ t.go }}"><span class="chip" style="--tc: {{ t.col }}">{{ t.id }}</span><span><b>{{ t.name }}</b><br><span class="mu" style="font-size: 13px">{{ t.sub }}</span></span><span class="rt {{ t.oc }}" title="Team rating">{{ t.o }}</span></button></sc-for></div></sc-for>
+</div>
+<p class="mu" style="font-size: 13px">Ratings run 66 to 99 within each position, from that season's production, snaps, pay and draft pedigree. A typical starter is about 80, and 90 or higher is a star.</p>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ on }}">
+<div class="top">
+<div class="row" style="flex-wrap: nowrap; gap: 11px"><svg class="mk" viewBox="28 6 44 108" aria-hidden="true"><path d="M32 20l18 10v80l-18-10zM50 30l18-10v80l-18 10zM50 10l18 10-18 10-18-10z"></path></svg><span class="chip big" style="--tc: {{ me.col }}">{{ me.id }}</span><div><div class="cd tn">{{ me.full }}</div><div class="mu num">{{ me.sub }}</div></div></div>
+<div class="ph" style="flex: 1 1 320px"><sc-for list="{{ phases }}" as="p"><span class="{{ p.cls }}">{{ p.t }}</span></sc-for></div>
+<div><div class="mu" style="font-size: 13px">{{ me.capL }}</div><div class="cd capn num {{ me.capC }}">{{ me.cap }}</div></div>
+<div class="ot"><div class="row sp mu" style="font-size: 13px"><span>Owner trust</span><span class="num">{{ me.own }}</span></div><div class="bar"><i class="{{ me.ownC }}" style="width: {{ me.own }}%"></i></div></div>
+<button class="{{ adv.cls }}" onClick="{{ adv.go }}">{{ adv.t }}</button>
+<div class="row" style="flex-wrap: nowrap"><sc-if value="{{ sim.can }}"><button class="btn" aria-expanded="{{ sim.open }}" onClick="{{ sim.tog }}">Sim</button></sc-if><button class="btn" aria-expanded="{{ gm.open }}" onClick="{{ gm.tog }}">Menu</button></div>
+</div>
+<sc-if value="{{ sim.on }}"><div class="gmenu"><div style="flex: 1 1 200px"><b>{{ sim.t }}</b><br><span class="mu">{{ sim.x }}</span></div><div class="row"><sc-for list="{{ sim.a }}" as="a"><button class="btn" onClick="{{ a.go }}">{{ a.t }}</button></sc-for><sc-if value="{{ sim.wk }}"><label for="simwk" class="mu">Sim to</label><select id="simwk" class="btn" value="{{ sim.v }}" onChange="{{ sim.set }}"><sc-for list="{{ sim.weeks }}" as="o"><option value="{{ o.v }}">{{ o.n }}</option></sc-for></select><button class="btn" onClick="{{ sim.go }}">Go</button></sc-if></div></div></sc-if>
+<sc-if value="{{ gm.on }}"><div class="gmenu"><div class="row sp" style="flex: 1 1 240px"><div><b>{{ gm.t }}</b><br><span class="mu">{{ gm.s }}</span></div></div><div class="row"><sc-for list="{{ gm.a }}" as="a"><button class="btn" onClick="{{ a.go }}">{{ a.t }}</button></sc-for></div></div></sc-if>
+<nav class="tabs" aria-label="Rooms"><sc-for list="{{ tabs }}" as="t"><button class="{{ t.cls }}" aria-current="{{ t.cur }}" onClick="{{ t.go }}">{{ t.t }}</button></sc-for></nav>
+<nav class="bb" aria-label="Sections"><sc-for list="{{ groups }}" as="g"><button class="{{ g.cls }}" onClick="{{ g.go }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ g.d }}"></path></svg>{{ g.t }}</button></sc-for></nav>
+<div role="status"><sc-if value="{{ note }}"><div class="ntc row sp"><span>{{ note }}</span><span class="row"><sc-if value="{{ canUndo }}"><button class="lk" onClick="{{ undo }}">Undo</button></sc-if><button class="lk" onClick="{{ clear }}">Dismiss</button></span></div></sc-if></div>
+<div class="main" ref="{{ mainRef }}"><div class="wrap"><div class="scr">
+
+<sc-if value="{{ is.office }}">
+<div class="row sp"><h1>{{ of.h }}</h1><div class="row"><sc-if value="{{ of.skip }}"><button class="btn" onClick="{{ of.skipGo }}">Sim to the offseason</button></sc-if></div></div>
+<div class="g3">
+<div class="col" style="gap: 18px">
+<div class="pan hp col"><h2 class="nm">{{ of.t }}</h2><p>{{ of.x }}</p><sc-for list="{{ of.todo }}" as="d"><button class="btn lft" onClick="{{ d.go }}">{{ d.t }}</button></sc-for></div>
+<div class="pan col"><h2>Owner's read</h2><p>{{ of.owner }}</p><sc-for list="{{ of.hist }}" as="h"><div class="row sp num"><span>{{ h.y }} {{ h.t }}, {{ h.r }}</span><span class="mu">{{ h.x }}</span></div></sc-for></div>
+</div>
+<div class="pan col"><div class="row sp"><h2>How your roster ranks</h2><span class="mu">Starters, of 32</span></div>
+<sc-for list="{{ of.need }}" as="n"><div style="display: grid; grid-template-columns: 48px minmax(0,1fr) 30px 44px; gap: 10px; align-items: center"><span class="pp" style="--pc: {{ n.col }}">{{ n.p }}</span><div class="bar"><i class="{{ n.c }}" style="width: {{ n.w }}%"></i></div><span class="num" style="text-align: right">{{ n.a }}</span><span class="num mu" style="text-align: right">{{ n.r }}</span></div></sc-for>
+<p class="mu" style="font-size: 13px">Amber groups sit in the bottom quarter of the league.</p></div>
+<div class="col" style="gap: 18px">
+<div class="pan"><h2 style="margin-bottom: 8px">Wire</h2><sc-for list="{{ of.news }}" as="n"><div class="nw"><span class="mu num" style="font-size: 13px">{{ n.w }}</span><span class="{{ n.c }}">{{ n.x }}</span></div></sc-for></div>
+<div class="pan col"><h2>Hurt</h2><sc-if value="{{ of.noInj }}"><p class="mu">Everyone is available.</p></sc-if><sc-for list="{{ of.inj }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.j }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ is.roster }}">
+<div class="row sp"><h1>Roster</h1><span class="mu num">{{ ro.n }}</span></div>
+<div class="row" role="group" aria-label="Filter by position"><sc-for list="{{ posF }}" as="f"><button class="{{ f.cls }}" aria-pressed="{{ f.on }}" onClick="{{ f.go }}">{{ f.t }}</button></sc-for><sc-if value="{{ ro.camp }}"><button class="btn" onClick="{{ ro.auto }}">{{ ro.autoT }}</button></sc-if></div>
+<div class="pan ox"><table class="t"><thead><tr><sc-for list="{{ ro.cols }}" as="c"><th scope="col" class="{{ c.r }}"><button onClick="{{ c.go }}">{{ c.t }}</button></th></sc-for></tr></thead><tbody><sc-for list="{{ ro.rows }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.go }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r">{{ p.a }}</td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td class="r">{{ p.q }}</td><td>{{ p.st }}</td><td class="r">{{ p.hit }}</td><td class="r">{{ p.thru }}</td><td class="led">{{ p.j }}</td></tr></sc-for></tbody></table></div>
+</sc-if>
+
+<sc-if value="{{ is.depth }}">
+<div class="row sp"><h1>Depth chart and scheme</h1><div class="row"><button class="{{ dc.oc }}" onClick="{{ dc.og }}">Offense {{ dc.or }}</button><button class="{{ dc.dcl }}" onClick="{{ dc.dg }}">Defense {{ dc.dr }}</button></div></div>
+<div class="fld"><sc-for list="{{ dc.lines }}" as="l"><div class="ln"><sc-for list="{{ l.s }}" as="s"><div class="{{ s.gc }}"><sc-if value="{{ s.on }}"><button class="mg {{ s.sel }}" onClick="{{ s.go }}"><span class="mp" style="--pc: {{ s.col }}">{{ s.p }}</span><span class="mn">{{ s.n }}</span><span class="mo {{ s.oc }}">{{ s.o }}</span></button></sc-if></div></sc-for></div></sc-for></div>
+<div class="g3">
+<div class="pan col"><h2>{{ dc.bt }}</h2><p class="mu">First healthy names start. Move a player up to change who plays.</p><sc-for list="{{ dc.bench }}" as="b"><div style="display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px"><button class="mg" onClick="{{ b.go }}"><span class="mp" style="--pc: {{ b.col }}">{{ b.k }}</span><span class="mn">{{ b.n }}<small>{{ b.sub }}</small></span><span class="mo {{ b.oc }}">{{ b.o }}</span></button><button class="btn sm" onClick="{{ b.up }}" aria-label="{{ b.lab }}">Move up</button></div></sc-for></div>
+<div class="pan col"><h2>{{ dc.st }}</h2><p class="mu">Fit is what this roster is worth in each scheme. A switch costs you for six games while it installs.</p><sc-for list="{{ dc.sch }}" as="s"><button class="{{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.go }}"><span class="row sp"><b>{{ s.n }}</b><b class="num">{{ s.f }}</b></span><span class="mu">{{ s.x }}</span><span class="mu">Leans on {{ s.e }}</span></button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ is.con }}">
+<div class="row sp"><div class="row" style="gap: 18px; align-items: baseline"><h1>Contracts</h1><b class="num {{ con.rc }}">{{ con.room }}</b></div><div class="row"><sc-for list="{{ con.sub }}" as="s"><button class="{{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.go }}">{{ s.t }}</button></sc-for></div></div>
+<sc-if value="{{ con.sign }}">
+<div class="row sp"><p style="max-width: 820px">{{ con.x }}</p><sc-if value="{{ con.lw }}"><button class="btn" onClick="{{ con.lgo }}">Let the extras walk</button></sc-if></div>
+<sc-if value="{{ con.now.length }}"><h2>{{ con.nt }}</h2><div class="pan ox"><table class="t"><thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col" class="r">Age</th><th scope="col" class="r">Rating</th><th scope="col" class="r">Asking a year</th><th scope="col" class="r">For</th><th scope="col">Our read</th><th scope="col"><br></th></tr></thead><tbody><sc-for list="{{ con.now }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.talk }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r">{{ p.a }}</td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td class="r">{{ p.ask }}</td><td class="r">{{ p.y }}</td><td class="wr"><b class="{{ p.ac }}">{{ p.ad }}</b><br><span class="mu" style="font-size: 13px">{{ p.ax }}</span></td><td><div class="row" style="gap: 6px; flex-wrap: nowrap; justify-content: flex-end"><sc-if value="{{ p.can }}"><button class="btn sm" onClick="{{ p.talk }}">Negotiate</button><button class="btn sm" onClick="{{ p.meet }}">Meet his price</button></sc-if><sc-if value="{{ p.tag }}"><button class="btn sm" onClick="{{ p.tgo }}">{{ p.tt }}</button></sc-if><sc-if value="{{ p.wk }}"><button class="btn sm" onClick="{{ p.wgo }}">{{ p.wt }}</button></sc-if></div></td></tr></sc-for></tbody></table></div></sc-if>
+<sc-if value="{{ con.hasE }}"><h2>{{ con.et }}</h2><p class="mu">Extend early and he never reaches the open market. The new years go on after the one he has.</p><div class="pan ox"><table class="t"><thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col" class="r">Age</th><th scope="col" class="r">Rating</th><th scope="col" class="r">Asking a year</th><th scope="col" class="r">For</th><th scope="col">Our read</th><th scope="col"><br></th></tr></thead><tbody><sc-for list="{{ con.early }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.talk }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r">{{ p.a }}</td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td class="r">{{ p.ask }}</td><td class="r">{{ p.y }}</td><td class="wr"><b class="{{ p.ac }}">{{ p.ad }}</b><br><span class="mu" style="font-size: 13px">{{ p.ax }}</span></td><td><div class="row" style="gap: 6px; flex-wrap: nowrap; justify-content: flex-end"><sc-if value="{{ p.can }}"><button class="btn sm" onClick="{{ p.talk }}">Negotiate</button><button class="btn sm" onClick="{{ p.meet }}">Meet his price</button></sc-if><sc-if value="{{ p.tag }}"><button class="btn sm" onClick="{{ p.tgo }}">{{ p.tt }}</button></sc-if><sc-if value="{{ p.wk }}"><button class="btn sm" onClick="{{ p.wgo }}">{{ p.wt }}</button></sc-if></div></td></tr></sc-for></tbody></table></div></sc-if>
+</sc-if>
+<sc-if value="{{ con.re }}">
+<p style="max-width: 820px">{{ con.rx }}</p>
+<sc-if value="{{ con.noRe }}"><div class="pan"><p class="mu">Nobody on the roster has enough salary left to move this year.</p></div></sc-if>
+<sc-if value="{{ con.rows.length }}"><div class="pan ox"><table class="t"><thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col" class="r">Age</th><th scope="col" class="r">Rating</th><th scope="col" class="r">{{ con.yy }} cap hit</th><th scope="col" class="r">Frees up to</th><th scope="col" class="r">Each later year</th><th scope="col" class="r">Through</th><th scope="col">Our read</th><th scope="col"><br></th></tr></thead><tbody><sc-for list="{{ con.rows }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.go2 }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r">{{ p.a }}</td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td class="r">{{ p.hit }}</td><td class="r"><b>{{ p.sv }}</b></td><td class="r">{{ p.lt }}</td><td class="r">{{ p.thru }}</td><td class="wr"><b class="{{ p.kc }}">{{ p.k }}</b><br><span class="mu" style="font-size: 13px">{{ p.kx }}</span></td><td><button class="btn sm" onClick="{{ p.go2 }}">Preview</button></td></tr></sc-for></tbody></table></div></sc-if>
+</sc-if>
+<sc-if value="{{ con.cap }}">
+<div class="g3"><div class="pan col"><h2>How much room do you want?</h2><div class="row"><sc-for list="{{ con.goals }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div>
+<div class="pan col"><h2>How should we get there?</h2><div class="row"><sc-for list="{{ con.modes }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div><p class="mu">{{ con.mx }}</p></div></div>
+<div class="pan col"><div class="row sp"><h2 class="nm">{{ con.pt }}</h2><div class="row"><sc-if value="{{ con.sk }}"><button class="btn" onClick="{{ con.skgo }}">{{ con.skT }}</button></sc-if><sc-if value="{{ con.has }}"><button class="go" onClick="{{ con.go }}">{{ con.gt }}</button></sc-if></div></div>
+<sc-for list="{{ con.st }}" as="p"><div class="cs"><b class="{{ p.wc }}">{{ p.w }}</b><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}</span><span class="mo {{ p.oc }}">{{ p.o }}</span></button><span><b class="num">{{ p.sv }} freed</b><br><span class="mu" style="font-size: 13px">{{ p.x }}</span></span><button class="btn sm" onClick="{{ p.no }}">Skip</button></div></sc-for></div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ is.cap }}">
+<div class="row sp"><h1>Salary cap</h1><span class="mu">{{ ca.note }}</span></div>
+<div class="pan col"><sc-for list="{{ ca.yrs }}" as="y"><div style="display: grid; grid-template-columns: 48px minmax(0,1fr) 190px; gap: 14px; align-items: center"><b class="num">{{ y.y }}</b><div class="bar" style="height: 24px; display: flex"><i style="width: {{ y.w }}%"></i><i class="l" style="width: {{ y.d }}%"></i></div><span class="num {{ y.c }}" style="text-align: right">{{ y.t }}</span></div></sc-for><div class="row mu" style="font-size: 14px; gap: 18px"><span class="row" style="gap: 6px"><i style="width: 14px; height: 10px; background: var(--a5)"></i>Players</span><span class="row" style="gap: 6px"><i style="width: 14px; height: 10px; background: var(--warn)"></i>Dead money</span><span>Full bar is that year's cap. Offseason counts the top 51 deals.</span></div></div>
+<div class="pan ox"><h2 style="margin-bottom: 8px">Biggest hits, {{ ca.y }}</h2><table class="t"><thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col" class="r">Rating</th><th scope="col" class="r">Cap hit</th><th scope="col" class="r">Dead if cut</th><th scope="col" class="r">Cut saves</th><th scope="col" class="r">Restructure saves</th><th scope="col"><br></th></tr></thead><tbody><sc-for list="{{ ca.rows }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.go }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td class="r">{{ p.hit }}</td><td class="r">{{ p.dead }}</td><td class="r {{ p.sc }}">{{ p.save }}</td><td class="r">{{ p.rsv }}</td><td><sc-if value="{{ p.can }}"><button class="btn sm" onClick="{{ p.rs }}">Preview</button></sc-if></td></tr></sc-for></tbody></table></div>
+</sc-if>
+
+<sc-if value="{{ is.trade }}">
+<div class="row sp"><h1>Trade desk</h1><div class="row"><label for="tt" class="mu">Trading with</label><select id="tt" class="btn" value="{{ tr.t }}" onChange="{{ tr.set }}"><sc-for list="{{ tr.teams }}" as="o"><option value="{{ o.v }}">{{ o.n }}</option></sc-for></select></div></div>
+<sc-if value="{{ tr.closed }}"><div class="pan"><p>The deadline has passed. Trades reopen when the season ends. You can still build a deal here to see what it would take.</p></div></sc-if>
+<div class="g3">
+<div class="pan col"><h2>{{ tr.mt }}</h2><div class="col" style="gap: 6px; max-height: 560px; overflow-y: auto; padding: 4px"><sc-for list="{{ tr.mine }}" as="p"><button class="mg {{ p.sel }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for></div></div>
+<div class="pan hp col"><h2>On the table</h2><h3>You send</h3><sc-for list="{{ tr.a }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for><h3>You get</h3><sc-for list="{{ tr.b }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for>
+<div class="bar" style="height: 8px"><i class="{{ tr.mc }}" style="width: {{ tr.w }}%"></i></div><p>{{ tr.say }}</p><p class="mu num" style="font-size: 13px">{{ tr.cap }}</p>
+<div class="row"><button class="{{ tr.pc }}" onClick="{{ tr.go }}">Propose trade</button><button class="btn" onClick="{{ tr.ask }}">What would it take?</button><button class="btn" onClick="{{ tr.clr }}">Clear</button></div></div>
+<div class="pan col"><h2>{{ tr.tt }}</h2><p class="mu" style="font-size: 13px">{{ tr.needs }}</p><div class="col" style="gap: 6px; max-height: 530px; overflow-y: auto; padding: 4px"><sc-for list="{{ tr.their }}" as="p"><button class="mg {{ p.sel }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for></div></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ is.fa }}">
+<div class="row sp"><h1>{{ fa.h }}</h1><span class="mu num">{{ fa.sub }}</span></div>
+<p style="max-width: 760px">{{ fa.x }}</p>
+<sc-if value="{{ fa.hasOut }}"><div class="pan col"><h2>{{ fa.ot }}</h2><sc-for list="{{ fa.out }}" as="o"><div class="row"><span class="{{ o.c }}" style="font-weight: 600; min-width: 64px">{{ o.k }}</span><span>{{ o.n }} {{ o.x }}</span></div></sc-for></div></sc-if>
+<div class="row" role="group" aria-label="Filter by position"><sc-for list="{{ posF }}" as="f"><button class="{{ f.cls }}" aria-pressed="{{ f.on }}" onClick="{{ f.go }}">{{ f.t }}</button></sc-for></div>
+<div class="pan ox"><sc-if value="{{ fa.none }}"><p class="mu">Nobody left at this position. Try another filter.</p></sc-if><table class="t"><thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col" class="r">Age</th><th scope="col" class="r">Rating</th><th scope="col">Last season</th><th scope="col">From</th><th scope="col" class="r">Asking a year</th><th scope="col">{{ fa.bh }}</th><th scope="col">Your offer</th></tr></thead><tbody><sc-for list="{{ fa.rows }}" as="p"><tr><th scope="row"><button class="lk" onClick="{{ p.go }}">{{ p.n }}</button></th><td><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span></td><td class="r">{{ p.a }}</td><td class="r"><span class="rt {{ p.oc }}">{{ p.o }}</span></td><td>{{ p.st }}</td><td>{{ p.from }}</td><td class="r">{{ p.ask }}</td><td>{{ p.bid }}</td><td class="ok">{{ p.of }}</td></tr></sc-for></tbody></table></div>
+</sc-if>
+
+<sc-if value="{{ is.draft }}">
+<div class="row sp"><h1>{{ dr.h }}</h1><div class="row"><sc-if value="{{ dr.live }}"><button class="btn" onClick="{{ dr.one }}">Next pick</button><button class="btn" onClick="{{ dr.all }}">Sim to my pick</button></sc-if></div></div>
+<sc-if value="{{ dr.on }}"><div class="pan hp row" style="gap: 18px"><span class="big num">{{ dr.no }}</span><span class="chip big" style="--tc: {{ dr.col }}">{{ dr.id }}</span><div style="flex: 1 1 240px"><h2 class="nm">{{ dr.who }}</h2><p class="mu">{{ dr.sub }}</p></div><sc-for list="{{ dr.next }}" as="n"><div style="text-align: center"><span class="chip {{ n.ring }}" style="--tc: {{ n.col }}">{{ n.id }}</span><div class="mu num" style="font-size: 12px; margin-top: 5px">{{ n.n }}</div></div></sc-for></div></sc-if>
+<sc-if value="{{ dr.hasOff }}"><div class="g3"><sc-for list="{{ dr.off }}" as="o"><div class="pan row sp"><div style="flex: 1 1 200px"><b>{{ o.t }} want to move up</b><p class="mu">{{ o.x }}</p></div><button class="btn" onClick="{{ o.go }}">Trade down</button></div></sc-for></div></sc-if>
+<div class="row sp"><p class="mu">{{ dr.x }}</p><span class="num">{{ dr.visits }}</span></div>
+<div class="wbx"><div class="wall"><sc-for list="{{ dr.wall }}" as="c"><div class="wc"><div class="wh" style="--pc: {{ c.col }}">{{ c.p }}</div><sc-for list="{{ c.l }}" as="p"><button class="{{ p.cls }}" onClick="{{ p.go }}">{{ p.n }}<small class="cl"><span>{{ p.s }}</span><span>{{ p.v }}</span></small></button></sc-for></div></sc-for></div></div>
+</sc-if>
+
+<sc-if value="{{ is.staff }}">
+<div class="row sp"><h1>Coaching staff</h1><span class="mu">{{ sf.x }}</span></div>
+<div class="g3"><sc-for list="{{ sf.cur }}" as="c"><div class="pan col"><h3>{{ c.role }}</h3><div class="row sp" style="flex-wrap: nowrap"><h2 class="nm">{{ c.n }}</h2><span class="rt {{ c.oc }}">{{ c.r }}</span></div><p class="mu">{{ c.x }}</p><sc-if value="{{ c.can }}"><button class="btn" onClick="{{ c.fire }}">{{ c.ft }}</button></sc-if></div></sc-for></div>
+<div class="pan ox"><h2 style="margin-bottom: 8px">Candidates</h2><table class="t"><thead><tr><th scope="col">Coach</th><th scope="col">Now</th><th scope="col" class="r">Rating</th><th scope="col">Brings</th><th scope="col" class="r">Fit with your roster</th><th scope="col">Hire as</th></tr></thead><tbody><sc-for list="{{ sf.rows }}" as="c"><tr><th scope="row">{{ c.n }}</th><td>{{ c.job }}</td><td class="r"><span class="rt {{ c.oc }}">{{ c.r }}</span></td><td>{{ c.s }}</td><td class="r">{{ c.f }}</td><td><div class="row" style="gap: 6px"><sc-for list="{{ c.b }}" as="b"><button class="btn sm" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></td></tr></sc-for></tbody></table></div>
+</sc-if>
+
+<sc-if value="{{ is.league }}">
+<div class="row sp"><h1>League</h1><div class="row"><sc-for list="{{ lg.sub }}" as="s"><button class="{{ s.cls }}" aria-pressed="{{ s.on }}" onClick="{{ s.go }}">{{ s.t }}</button></sc-for></div></div>
+<sc-if value="{{ lg.st }}"><div class="g3"><sc-for list="{{ lg.div }}" as="d"><div class="pan ox"><h2 style="margin-bottom: 6px">{{ d.n }}</h2><table class="t tc"><thead><tr><th scope="col">Team</th><th scope="col" class="r">Record</th><th scope="col" class="r">Pts +/-</th><th scope="col" class="r">Seed</th></tr></thead><tbody><sc-for list="{{ d.t }}" as="t"><tr><th scope="row"><span class="row" style="gap: 8px; flex-wrap: nowrap"><span class="chip" style="--tc: {{ t.col }}">{{ t.id }}</span><span class="{{ t.c }}">{{ t.n }}</span></span></th><td class="r">{{ t.r }}</td><td class="r">{{ t.pd }}</td><td class="r">{{ t.s }}</td></tr></sc-for></tbody></table></div></sc-for></div></sc-if>
+<sc-if value="{{ lg.sc }}"><div class="row"><button class="btn" onClick="{{ lg.prev }}">Previous week</button><h2 class="nm">{{ lg.wt }}</h2><button class="btn" onClick="{{ lg.nxt }}">Next week</button></div><div class="g4"><sc-for list="{{ lg.games }}" as="g"><div class="pan" style="padding: 12px 14px"><div class="row sp"><span class="row"><span class="chip" style="--tc: {{ g.ac }}">{{ g.a }}</span><span>{{ g.an }}</span></span><b class="num">{{ g.as }}</b></div><div class="row sp" style="margin-top: 6px"><span class="row"><span class="chip" style="--tc: {{ g.hc }}">{{ g.h }}</span><span>{{ g.hn }}</span></span><b class="num">{{ g.hs }}</b></div></div></sc-for></div></sc-if>
+<sc-if value="{{ lg.br }}"><p class="mu">{{ lg.brx }}</p><div class="g4"><sc-for list="{{ lg.rounds }}" as="r"><div class="col"><h2>{{ r.n }}</h2><sc-for list="{{ r.g }}" as="g"><div class="pan" style="padding: 12px 14px"><div class="row sp"><span class="row"><span class="chip" style="--tc: {{ g.ac }}">{{ g.a }}</span><span class="{{ g.aw }}">{{ g.an }}</span></span><b class="num">{{ g.as }}</b></div><div class="row sp" style="margin-top: 6px"><span class="row"><span class="chip" style="--tc: {{ g.hc }}">{{ g.h }}</span><span class="{{ g.hw }}">{{ g.hn }}</span></span><b class="num">{{ g.hs }}</b></div></div></sc-for></div></sc-for></div></sc-if>
+<sc-if value="{{ lg.ld }}"><div class="g3"><sc-for list="{{ lg.lead }}" as="l"><div class="pan col" style="gap: 6px"><h2>{{ l.n }}</h2><sc-for list="{{ l.p }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp tc">{{ p.t }}</span><span class="mn">{{ p.n }}</span><span class="mo num" style="min-width: 48px">{{ p.v }}</span></button></sc-for></div></sc-for></div></sc-if>
+</sc-if>
+
+<sc-if value="{{ is.game }}">
+<sc-if value="{{ ga.none }}"><h1>Game day</h1><div class="pan"><p>{{ ga.nx }}</p></div></sc-if>
+<sc-if value="{{ ga.pre }}">
+<div class="row sp"><h1>{{ ga.h }}</h1><button class="go" onClick="{{ ga.kick }}">Kick off</button></div>
+<div class="g3">
+<div class="pan col"><h2>The matchup</h2><sc-for list="{{ ga.cmp }}" as="c"><div class="col" style="gap: 4px"><div class="row sp"><span>{{ c.a }}</span><b class="{{ c.c }}">{{ c.v }}</b></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px"><div class="bar" style="transform: scaleX(-1)"><i style="width: {{ c.x }}%"></i></div><div class="bar"><i class="b" style="width: {{ c.y }}%"></i></div></div></div></sc-for><p class="mu" style="font-size: 13px">Your side is on the left of each bar. {{ ga.odds }}</p></div>
+<div class="pan col"><h2>When you have the ball</h2><p>{{ ga.oh }}</p><sc-for list="{{ ga.op }}" as="p"><button class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}"><b>{{ p.t }}</b><span class="mu">{{ p.x }}</span></button></sc-for></div>
+<div class="pan col"><h2>When they have it</h2><p>{{ ga.dh }}</p><sc-for list="{{ ga.dp }}" as="p"><button class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}"><b>{{ p.t }}</b><span class="mu">{{ p.x }}</span></button></sc-for></div>
+</div>
+</sc-if>
+<sc-if value="{{ ga.live }}">
+<h1>{{ ga.lab }}</h1>
+<div class="pan hp sb">
+<div class="sc"><span class="chip big" style="--tc: {{ ga.ac }}">{{ ga.a }}</span><span class="big num">{{ ga.as }}</span><span class="mu">at</span><span class="big num">{{ ga.hs }}</span><span class="chip big" style="--tc: {{ ga.hc }}">{{ ga.hh }}</span></div>
+<div><div class="row sp" style="font-size: 13px"><span class="mu">Your chance to win</span><b class="num">{{ ga.wp }}</b></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" style="width: 100%; height: 56px; display: block" role="img" aria-label="Win chance through the game"><line x1="0" y1="30" x2="300" y2="30" stroke="var(--n7)" stroke-width="1"></line><polyline points="{{ ga.pts }}" fill="none" stroke="var(--a4)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline></svg></div>
+<div class="col" style="gap: 6px"><div class="nm2 num">{{ ga.clk }}</div><div class="mu num" style="font-size: 13px">{{ ga.line }}</div><sc-if value="{{ ga.run }}"><div class="row"><button class="btn" onClick="{{ ga.pause }}">{{ ga.pt }}</button><button class="btn" onClick="{{ ga.skip }}">Skip to final</button></div></sc-if></div>
+</div>
+<sc-if value="{{ ga.done }}"><div class="g3"><div class="pan col"><h2>Your top performers</h2><sc-for list="{{ ga.top }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span></button></sc-for></div><div class="pan col"><h2>Theirs</h2><sc-for list="{{ ga.top2 }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span></button></sc-for></div><div class="pan col"><h2>Training room</h2><sc-if value="{{ ga.ok }}"><p class="mu">No new injuries.</p></sc-if><sc-for list="{{ ga.hurt }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.sub }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for></div></div></sc-if>
+<div class="pan"><h2 style="margin-bottom: 6px">Drive chart</h2><sc-for list="{{ ga.dr }}" as="d"><div class="dv"><span class="num mu">{{ d.c }}</span><span class="chip" style="--tc: {{ d.col }}">{{ d.t }}</span><div class="trk"><i class="{{ d.k }}" style="left: {{ d.l }}%; width: {{ d.w }}%"></i></div><span><span class="{{ d.tc }}">{{ d.x }}</span> <span class="mu" style="font-size: 13px">{{ d.n }}</span></span><b class="num" style="text-align: right">{{ d.s }}</b></div></sc-for></div>
+</sc-if>
+</sc-if>
+</div>
+
+<sc-if value="{{ pl.on }}">
+<aside class="side" aria-label="Player card" style="--tc: {{ pl.tc }}; --pc: {{ pl.col }}; --w: {{ pl.w }}">
+<div class="face"><span class="in" aria-hidden="true">{{ pl.ini }}</span><span class="fp">{{ pl.p }}</span><button class="btn sm x" onClick="{{ pl.close }}">Close</button><div class="nn"><div style="min-width: 0"><div class="fn">{{ pl.fn }}</div><h2>{{ pl.ln }}</h2></div><span class="big">{{ pl.o }}</span></div></div>
+<p class="mu">{{ pl.sub }}<sc-if value="{{ pl.pot }}">. <span class="acc">{{ pl.pot }}</span></sc-if></p>
+<sc-if value="{{ pl.inj }}"><p class="warn">{{ pl.inj }}</p></sc-if>
+<p>{{ pl.st }}</p>
+<sc-if value="{{ pl.offer }}"><div class="col" style="gap: 8px"><h3>{{ pl.ot }}</h3><div class="stp"><span style="width: 62px">Per year</span><button class="btn" aria-label="Lower salary" onClick="{{ pl.am }}">−</button><b>{{ pl.av }}</b><button class="btn" aria-label="Raise salary" onClick="{{ pl.ap }}">+</button></div><div class="stp"><span style="width: 62px">Years</span><button class="btn" aria-label="Fewer years" onClick="{{ pl.ym }}">−</button><b>{{ pl.yv }}</b><button class="btn" aria-label="More years" onClick="{{ pl.yp }}">+</button></div><div class="stp"><span style="width: 62px">Pay</span><div class="row" style="gap: 6px"><sc-for list="{{ pl.shapes }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div><div class="stp"><span style="width: 62px" title="Guaranteed money">Guarantee</span><div class="row" style="gap: 6px; margin-left: 8px"><sc-for list="{{ pl.gts }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div>
+<div class="col" style="gap: 5px; padding: 6px 0"><sc-for list="{{ pl.prev }}" as="c"><div style="display: grid; grid-template-columns: 44px minmax(0,1fr) 66px; gap: 8px; align-items: center"><span class="num">{{ c.y }}</span><div class="bar"><i class="{{ c.c }}" style="width: {{ c.w }}%"></i></div><span class="num" style="text-align: right">{{ c.v }}</span></div></sc-for><p class="{{ pl.roomC }}" style="font-size: 13px">{{ pl.room }}</p></div>
+<p><b>{{ pl.mood }}</b> {{ pl.moodx }}</p><sc-if value="{{ pl.left }}"><p class="warn">{{ pl.left }}</p></sc-if><sc-if value="{{ pl.hasK }}"><div class="ctr"><span>He'd sign today for <b>{{ pl.kt }}</b></span><button class="btn sm" onClick="{{ pl.takeK }}">Accept</button></div></sc-if><button class="go" onClick="{{ pl.send }}">{{ pl.sendT }}</button><button class="btn" onClick="{{ pl.match }}">Reset to his ask</button><sc-if value="{{ pl.has }}"><button class="btn" onClick="{{ pl.pull }}">Withdraw offer</button></sc-if></div></sc-if>
+<sc-if value="{{ pl.re }}"><div class="col" style="gap: 8px"><h3>Restructure</h3><p>{{ pl.reT }}</p><div class="row" style="gap: 6px"><sc-for list="{{ pl.fs }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div><sc-for list="{{ pl.rows }}" as="c"><div style="display: grid; grid-template-columns: 40px minmax(0,1fr) 58px 64px; gap: 8px; align-items: center"><span class="num">{{ c.y }}</span><div class="col" style="gap: 2px"><div class="bar" style="height: 5px"><i class="was" style="width: {{ c.a }}%"></i></div><div class="bar" style="height: 8px"><i style="width: {{ c.b }}%"></i></div></div><span class="num" style="text-align: right">{{ c.v }}</span><span class="num {{ c.dc }}" style="text-align: right; font-size: 13px">{{ c.d }}</span></div></sc-for><p class="mu" style="font-size: 13px">Thin bar is his cap hit today, thick bar is after. {{ pl.tail }}</p><p>Frees <b>{{ pl.save }}</b>, leaving {{ pl.reRoom }}.</p><button class="go" onClick="{{ pl.reGo }}">Restructure him</button><button class="btn" onClick="{{ pl.reNo }}">Never mind</button></div></sc-if>
+<sc-if value="{{ pl.why }}"><div class="col" style="gap: 6px"><h3>What's behind the rating</h3><sc-for list="{{ pl.k }}" as="k"><div style="display: grid; grid-template-columns: 128px minmax(0,1fr) 30px; gap: 8px; align-items: center"><span style="font-size: 13px">{{ k.n }}</span><div class="bar"><i style="width: {{ k.v }}%"></i></div><span class="num" style="text-align: right; font-size: 13px">{{ k.v }}</span></div></sc-for><p class="mu" style="font-size: 13px">Percentile at his position</p></div></sc-if>
+<sc-if value="{{ pl.hasC }}"><div class="col" style="gap: 6px"><h3>Contract</h3><sc-for list="{{ pl.c }}" as="c"><div style="display: grid; grid-template-columns: 44px minmax(0,1fr) 66px; gap: 8px; align-items: center"><span class="num">{{ c.y }}</span><div class="bar"><i style="width: {{ c.w }}%"></i></div><span class="num" style="text-align: right">{{ c.v }}</span></div></sc-for><p class="mu" style="font-size: 13px">{{ pl.dead }}</p></div></sc-if>
+<sc-if value="{{ pl.scout }}"><div class="col"><button class="btn" onClick="{{ pl.visit }}">{{ pl.vt }}</button></div></sc-if>
+<sc-if value="{{ pl.canDraft }}"><button class="go" onClick="{{ pl.draft }}">{{ pl.dt }}</button></sc-if>
+<sc-if value="{{ pl.acts }}"><div class="row"><sc-for list="{{ pl.act }}" as="a"><button class="btn" onClick="{{ a.go }}">{{ a.t }}</button></sc-for></div></sc-if>
+<sc-if value="{{ pl.shop }}"><div class="col" style="gap: 8px"><h3>Calls on him</h3><sc-for list="{{ pl.deals }}" as="d"><div class="row sp dl"><span style="flex: 1 1 170px"><b>{{ d.t }}</b><br>{{ d.x }}</span><button class="btn sm" onClick="{{ d.go }}">Take it</button></div></sc-for><sc-if value="{{ pl.nodeal }}"><p class="mu">Nobody is offering picks for him at this price.</p></sc-if></div></sc-if>
+</aside>
+</sc-if>
+</div></div>
+</sc-if>
+<sc-if value="{{ over.on }}"><div style="position: fixed; inset: 0; background: var(--bg); z-index: 9; display: flex; overflow-y: auto; padding: 24px"><div class="col" style="width: min(560px, 100%); margin: auto; gap: 18px"><h1 class="ttl">You're fired</h1><p style="font-size: 18px">{{ over.x }}</p><sc-for list="{{ over.h }}" as="h"><div class="row sp num" style="border-bottom: 1px solid var(--i7); padding-bottom: 8px"><span>{{ h.y }} {{ h.t }}, {{ h.r }}</span><span class="mu">{{ h.x }}</span></div></sc-for><div class="row"><button class="go" onClick="{{ over.go }}">Take another team in this league</button><button class="btn" onClick="{{ over.stay }}">Keep the job anyway</button><button class="btn" onClick="{{ over.menu }}">Main menu</button></div></div></div></sc-if>
+</div>
+</script>
+<script src="react.production.min.js"></script>
+<script src="react-dom.production.min.js"></script>
+<script src="template.js"></script>
+<script src="engine.js"></script>
+<script src="backend.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

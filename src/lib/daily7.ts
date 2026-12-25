@@ -2,7 +2,7 @@
  * Daily 7's: the rules, with no screen attached.
  *
  * Seven spins a day. The first offers six head coaches, the next six offer
- * players, and the day's score is the coach's overall, the six season ratings
+ * players for QB, RB, WR/TE, Flex, the front seven and DB, and the day's score is the coach's overall, the six season ratings
  * and three points for every player whose style fits the coach's scheme.
  *
  * Everything dealt comes from the day number through a seeded generator, so
@@ -14,13 +14,39 @@ import type { CoachRow, PlayerRow } from "@/data/daily7-data";
 
 export const POSITIONS = ["QB", "RB", "WR", "TE", "FR", "DB"] as const;
 export type Position = (typeof POSITIONS)[number];
-export const LABEL: Record<Position | "HC", string> = {
-  HC: "Coach", QB: "QB", RB: "RB", WR: "WR", TE: "TE", FR: "Front", DB: "DB",
+export const LABEL: Record<Position, string> = { QB: "QB", RB: "RB", WR: "WR", TE: "TE", FR: "Front", DB: "DB" };
+
+/**
+ * The six spots the players fill. A receiver or tight end goes to WR/TE and a
+ * back to RB while those are open; after that any of them goes to Flex.
+ */
+export const SLOTS = ["QB", "RB", "WT", "FX", "FR", "DB"] as const;
+export type Slot = (typeof SLOTS)[number];
+export const SPOT: Record<Slot | "HC", string> = {
+  HC: "HC", QB: "QB", RB: "RB", WT: "WR/TE", FX: "Flex", FR: "F7", DB: "DB",
 };
-/** The two-letter form, for the narrow columns. */
-export const SHORT: Record<Position | "HC", string> = {
-  HC: "HC", QB: "QB", RB: "RB", WR: "WR", TE: "TE", FR: "F7", DB: "DB",
+export const TAKES: Record<Slot, readonly Position[]> = {
+  QB: ["QB"], RB: ["RB"], WT: ["WR", "TE"], FX: ["RB", "WR", "TE"], FR: ["FR"], DB: ["DB"],
 };
+
+/** Where a player at this position would line up, or null when he has no spot. */
+export function slotFor(pos: Position, filled: readonly Slot[]): Slot | null {
+  // SLOTS lists the spots of his own before Flex, so he takes those first.
+  return SLOTS.find((slot) => TAKES[slot].includes(pos) && !filled.includes(slot)) ?? null;
+}
+
+/** The spot each player went to, in the order they were picked. */
+export function slotsOf(players: readonly Player[]): Slot[] {
+  const filled: Slot[] = [];
+  for (const x of players) {
+    const slot = slotFor(x.pos, filled);
+    if (slot) filled.push(slot);
+  }
+  return filled;
+}
+
+/** Every position that still has somewhere to go. */
+export const openPositions = (filled: readonly Slot[]) => POSITIONS.filter((p) => slotFor(p, filled));
 
 export interface Player {
   kind: "player";
@@ -229,9 +255,9 @@ function wait(id: string, day: number | undefined): number {
 
 export interface Deal {
   coaches: Coach[];
-  /** cards[position][spin 1-6] is what that position would offer on that spin. */
-  cards: Record<Position, Player[][]>;
-  order: Position[][];
+  /** cards[spot][spin 1-6] is what that spot would offer on that spin. */
+  cards: Record<Slot, Player[][]>;
+  order: Slot[][];
   hallSpins: number[];
   hallCards: Record<Position, [Player[], Player[]]>;
   /** One per spin, coach first, on a division-per-spin day. */
@@ -299,49 +325,68 @@ export function dealFor(pool: Pool, seed: string, themeName: string, day?: numbe
       ? []
       : shuffled(deep > 4 ? [1, 2, 3, 4, 5, 6] : [1, 2, 3], seeded(`${seed}hof`)).slice(0, 2).sort();
 
-  const cards = {} as Record<Position, Player[][]>;
-  for (const pos of POSITIONS) {
-    const roll = seeded(`${seed}${pos}`);
-    // A man on the day's Hall of Fame spin is not also on an ordinary one.
-    const used = new Set(hallSpins.length ? hallCards[pos].flat().map((x) => x.id) : []);
-    const when = new Map(pool.players[pos].map((x) => [x.id, wait(x.id, day)]));
-    const due = (x: Player) => when.get(x.id) as number;
-    cards[pos] = [[]];
+  // Flex means a second back or a second receiver, so nobody may come round
+  // twice where he could be picked twice. A back is only ever offered for the
+  // RB spot before a back has been taken, so it is the Flex cards that have to
+  // be new: they are dealt first, and kept off the RB and WR/TE cards of that
+  // spin and every one before it.
+  const cards = {} as Record<Slot, Player[][]>;
+  const used = new Set<string>();
+  const barred = new Set(
+    hallSpins.length ? POSITIONS.flatMap((p) => hallCards[p].filter((l) => l.length >= 3).flat()).map((x) => x.id) : [],
+  );
+  const flexed: Set<string>[] = [];
+  const when = new Map(POSITIONS.flatMap((p) => pool.players[p]).map((x) => [x.id, wait(x.id, day)]));
+  const due = (x: Player) => when.get(x.id) as number;
+  for (const slot of ["FX", "QB", "RB", "WT", "FR", "DB"] as const) {
+    const roll = seeded(`${seed}${slot}`);
+    const mix = seeded(`${seed}${slot}mix`);
+    cards[slot] = [[]];
     for (let spin = 1; spin <= 6; spin++) {
       const half = 6.5 - 0.4 * spin;
       const target = Math.min(targets[spin], 99 - half);
-      const from = (divisions ? only(spin) : base)[pos];
-      const band = from.filter((x) => Math.abs(x.rating - target) <= half);
-      const down = band.filter((x) => x.peak);
+      const all = divisions ? only(spin) : base;
       const here = new Set<string>();
       const board: Player[] = [];
+      // Two receivers to a tight end at WR/TE, and one of each at Flex.
+      const third: Position[] = slot === "WT" ? ["WR", "WR", "TE"] : slot === "FX" ? ["RB", "WR", "TE"] : [slot, slot, slot];
+      const turns = [...shuffled(third, mix), ...shuffled(third, mix)];
+      const allowedHere = (x: Player) =>
+        !barred.has(x.id) && !here.has(x.id) &&
+        !(slot === "FX" ? flexed : flexed.slice(spin)).some((men) => men.has(x.id));
       // Six cards over the spots still open is the most one spot can be asked
       // for, and dealing no more leaves more men for the other days.
       for (let i = 0; i < Math.ceil(6 / (7 - spin)); i++) {
+        const near = (l: Player[]) => l.filter((x) => Math.abs(x.rating - target) <= half);
         const free = (l: Player[]) => {
           const left = l.filter((x) => !used.has(x.id));
           const soonest = Math.min(...left.map(due));
           return left.filter((x) => due(x) === soonest);
         };
-        // Now and then a star in a down year, on purpose.
-        const traps = roll() < 0.3 ? free(down).filter((x) => due(x) === 0) : [];
-        const picks = traps.length ? traps : free(band);
-        const u = roll();
         const distance = (x: Player) => Math.abs(x.rating - target) + due(x) + (used.has(x.id) ? 5 : 0);
-        const card = picks.length
+        // His own position's turn first. When it has nobody new near the
+        // rating, a spot that takes several positions tries the others.
+        const own = near(all[turns[i]].filter(allowedHere));
+        // Now and then a star in a down year, on purpose.
+        const traps = roll() < 0.3 ? free(own.filter((x) => x.peak)).filter((x) => due(x) === 0) : [];
+        const anybody = TAKES[slot].flatMap((p) => all[p]);
+        const picks = [traps, free(own), free(near(anybody.filter(allowedHere)))].find((l) => l.length);
+        const u = roll();
+        const spare = anybody.filter(allowedHere);
+        const card = picks
           ? picks[Math.floor(u * picks.length)]
-          : ([...from].sort((a, b) => distance(a) - distance(b)).find((x) => !here.has(x.id)) ??
-            from[Math.floor(u * from.length)]);
+          : (spare.length ? spare : anybody).reduce((a, b) => (distance(b) < distance(a) ? b : a));
         used.add(card.id);
         here.add(card.id);
         board.push(card);
       }
-      cards[pos].push(board);
+      cards[slot].push(board);
+      if (slot === "FX") flexed[spin] = here;
     }
   }
 
-  const order: Position[][] = [[]];
-  for (let spin = 1; spin <= 6; spin++) order.push(shuffled(POSITIONS, seeded(`${seed}mix${spin}`)));
+  const order: Slot[][] = [[]];
+  for (let spin = 1; spin <= 6; spin++) order.push(shuffled(SLOTS, seeded(`${seed}mix${spin}`)));
   return { coaches, cards, order, hallSpins, hallCards, divisions };
 }
 
@@ -351,25 +396,19 @@ export interface Board {
 }
 
 /** The six cards on the next player spin, given the spots already filled. */
-export function boardFor(deal: Deal, filled: Position[]): Board {
+export function boardFor(deal: Deal, filled: readonly Slot[]): Board {
   const spin = filled.length + 1;
-  const open = deal.order[spin].filter((p) => !filled.includes(p));
+  const open = deal.order[spin].filter((slot) => !filled.includes(slot));
   const hall = deal.hallSpins.indexOf(spin);
   if (hall >= 0) {
-    // Two positions at most.
-    const pair = open.filter((p) => deal.hallCards[p][hall].length >= 3).slice(0, 2);
-    const single = open.find((p) => deal.hallCards[p][hall].length >= 6);
+    // Two positions at most, from different spots when there are two.
+    const reach = [...new Set([0, 1, 2].flatMap((i) => open.map((slot) => TAKES[slot][i])).filter(Boolean))];
+    const pair = reach.filter((p) => deal.hallCards[p][hall].length >= 3).slice(0, 2);
+    const single = reach.find((p) => deal.hallCards[p][hall].length >= 6);
     if (pair.length === 2) return { hall: true, cards: [0, 1, 2].flatMap((i) => pair.map((p) => deal.hallCards[p][hall][i])) };
     if (single) return { hall: true, cards: deal.hallCards[single][hall] };
   }
-  const taken: Partial<Record<Position, number>> = {};
-  const cards: Player[] = [];
-  for (let i = 0; i < 6; i++) {
-    const p = open[i % open.length];
-    const n = taken[p] ?? 0;
-    cards.push(deal.cards[p][spin][n]);
-    taken[p] = n + 1;
-  }
+  const cards = [0, 1, 2, 3, 4, 5].map((i) => deal.cards[open[i % open.length]][spin][Math.floor(i / open.length)]);
   return { hall: false, cards };
 }
 
@@ -393,7 +432,7 @@ export function replay(deal: Deal, picks: number[]): Run {
       run.coach = deal.coaches[pick];
       return;
     }
-    const board = boardFor(deal, run.players.map((x) => x.pos));
+    const board = boardFor(deal, slotsOf(run.players));
     run.boards.push(board);
     run.players.push(board.cards[pick]);
   });
@@ -414,19 +453,20 @@ export function bestLineup(deal: Deal): Lineup {
   let best: Lineup | null = null;
   for (const coach of deal.coaches) {
     const memo = new Map<string, { score: number; players: Player[] }>();
-    const from = (filled: Position[]): { score: number; players: Player[] } => {
+    const from = (filled: Slot[]): { score: number; players: Player[] } => {
       if (filled.length === 6) return { score: 0, players: [] };
       const key = [...filled].sort().join();
       const known = memo.get(key);
       if (known) return known;
-      const top = new Map<Position, Player>();
+      const top = new Map<Slot, Player>();
       for (const x of boardFor(deal, filled).cards) {
-        const now = top.get(x.pos);
-        if (!now || worth(x, coach) > worth(now, coach)) top.set(x.pos, x);
+        const slot = slotFor(x.pos, filled) as Slot;
+        const now = top.get(slot);
+        if (!now || worth(x, coach) > worth(now, coach)) top.set(slot, x);
       }
       let found = { score: -1, players: [] as Player[] };
-      for (const x of top.values()) {
-        const rest = from([...filled, x.pos]);
+      for (const [slot, x] of top) {
+        const rest = from([...filled, slot]);
         const score = rest.score + worth(x, coach);
         if (score > found.score) found = { score, players: [x, ...rest.players] };
       }

@@ -1,8 +1,12 @@
 import { COACHES, PLAYERS } from "../../data/daily7-data";
 import {
-  CALENDAR, DAY_ONE, POSITIONS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
-  fitCount, inHall, poolFrom, replay, scoreOf, shareText, themeOf, validPicks, type Position,
+  CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
+  fitCount, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, type Slot,
 } from "../daily7";
+import { faceKey, faceOf } from "../daily7-faces";
+import { headshot } from "../../data/league-data";
+// @ts-expect-error a plain script, with no types of its own
+import { everybody, match, parseCsv } from "../../../scripts/daily7-headshots.mjs";
 
 let failed = 0;
 const ok = (label: string, got: boolean, detail = "") => {
@@ -33,11 +37,11 @@ console.log("\n--- a new pool every day ---");
 const seenOn = (day: number) => {
   const d = deal(day);
   const seen = new Set<string>();
-  const filled: Position[] = [];
+  const filled: Slot[] = [];
   while (filled.length < 6) {
     const board = boardFor(d, filled);
     board.cards.forEach((x) => seen.add(x.id));
-    filled.push(board.cards[(day + filled.length) % 6].pos);
+    filled.push(slotFor(board.cards[(day + filled.length) % 6].pos, filled)!);
   }
   return seen;
 };
@@ -62,14 +66,14 @@ for (let day = 1; day <= 92; day++) {
   const name = themeOf(day);
   const theme = THEMES[name];
   if (new Set(d.coaches.map((c) => c.name)).size !== 6) problems.push(`day ${day}: coaches repeat`);
-  const filled: Position[] = [];
+  const filled: Slot[] = [];
   let hall = 0;
   while (filled.length < 6) {
     const board = boardFor(d, filled);
     const spots = new Set(board.cards.map((x) => x.pos));
     if (board.cards.length !== 6 || board.cards.some((x) => !x)) problems.push(`day ${day}: short board`);
     if (new Set(board.cards.map((x) => x.id)).size !== 6) problems.push(`day ${day}: a man twice`);
-    if ([...spots].some((p) => filled.includes(p))) problems.push(`day ${day}: a spot already filled`);
+    if ([...spots].some((p) => !slotFor(p, filled))) problems.push(`day ${day}: a spot already filled`);
     if (!d.divisions && board.cards.some((x) => !theme.player(x))) problems.push(`day ${day}: off theme`);
     if (board.hall) {
       hall++;
@@ -78,12 +82,30 @@ for (let day = 1; day <= 92; day++) {
       const r = board.cards.map((x) => x.rating);
       widest = Math.max(widest, Math.max(...r) - Math.min(...r));
     }
-    filled.push(board.cards[(day * 7 + filled.length) % 6].pos);
+    filled.push(slotFor(board.cards[(day * 7 + filled.length) % 6].pos, filled)!);
   }
   if (hall > 2) problems.push(`day ${day}: ${hall} hall spins`);
 }
 eq("no problems in 92 days", problems, []);
 ok("nobody on a board is a giveaway", widest <= 18, `widest gap ${widest}`);
+
+console.log("\n--- nobody can be picked twice ---");
+// Every order the spots can fill in, on every theme and then some.
+const twice: string[] = [];
+for (let day = 1; day <= 69; day++) {
+  const d = deal(day);
+  const walk = (filled: Slot[], offered: Map<string, string>) => {
+    if (filled.length === 6) return;
+    const cards = boardFor(d, filled).cards;
+    for (const x of cards) if (offered.get(x.id)) twice.push(`day ${day}: ${x.name}`);
+    const bySlot = new Map<Slot, typeof cards>();
+    for (const x of cards) { const slot = slotFor(x.pos, filled)!; bySlot.set(slot, [...(bySlot.get(slot) ?? []), x]); }
+    // Any one of these could be the man taken here, so none may be offered again.
+    for (const [slot, men] of bySlot) walk([...filled, slot], new Map([...offered, ...men.map((x) => [x.id, x.name] as const)]));
+  };
+  walk([], new Map());
+}
+eq("in any order, in 69 days", [...new Set(twice)], []);
 
 console.log("\n--- coaches and players share a scale ---");
 ok("every overall is 66 to 99", pool.coaches.every((c) => c.overall >= 66 && c.overall <= 99));
@@ -94,7 +116,9 @@ ok("a board of coaches is of one calibre", Math.max(...spreads) <= 12, `widest $
 console.log("\n--- scoring ---");
 const d1 = deal(1);
 const run = replay(d1, [0, 0, 0, 0, 0, 0, 0]);
-eq("seven picks fill every spot once", run.players.map((x) => x.pos).sort(), [...POSITIONS].sort());
+eq("seven picks fill every spot once", slotsOf(run.players).sort(), [...SLOTS].sort());
+eq("a back takes RB, then Flex, then nothing", [slotFor("RB", []), slotFor("RB", ["RB"]), slotFor("RB", ["RB", "FX"])], ["RB", "FX", null]);
+eq("a receiver or tight end takes WR/TE, then Flex", [slotFor("TE", []), slotFor("WR", ["WT"]), slotFor("TE", ["WT", "FX"])], ["WT", "FX", null]);
 const best = bestLineup(d1);
 eq("the best lineup adds up", scoreOf(best.coach, best.players), best.score);
 eq("a fit is worth three", scoreOf(run.coach!, run.players) - run.coach!.overall - run.players.reduce((n, x) => n + x.rating, 0), 3 * fitCount(run.coach!, run.players));
@@ -105,6 +129,32 @@ for (let i = 0; i < 400; i++) {
 }
 ok("and nothing beats it", !beaten);
 ok("picks from outside the game are refused", ![[6], [-1], [1.5], ["0"], Array(8).fill(0), "0", null].some(validPicks));
+
+console.log("\n--- the right man's face ---");
+const cardOf = (name: string, season: number) => Object.values(pool.players).flat().find((x) => x.name === name && x.season === season)!;
+ok("the league does have a Jacoby Jones and a Kyle Williams", Boolean(headshot("Jacoby Jones") && headshot("Kyle Williams")));
+eq("but not the 2010 Texan", faceOf(cardOf("Jacoby Jones", 2010), {}, 2026), "");
+eq("nor the 2013 Bill", faceOf(cardOf("Kyle Williams", 2013), {}, 2026), "");
+eq("a man it does have keeps his", faceOf(cardOf("Jared Goff", 2019), {}, 2026), headshot("Jared Goff"));
+const texan = cardOf("Jacoby Jones", 2010);
+eq("a picture filed under his own id comes first", faceOf(texan, { [faceKey(texan)]: "/his.png" }, 2026), "/his.png");
+const men = everybody() as { key: string; name: string; position: string }[];
+eq("everybody has a key of his own", new Set(men.map((m) => m.key)).size, men.length);
+const csv = [
+  "gsis_id,display_name,position,rookie_season,last_season,headshot",
+  `${texan.id},"Jones, Jacoby",WR,2007,2015,https://example.com/a.png`,
+  ",Champ Bailey,CB,1999,2013,https://example.com/b.png",
+  ",Champ Bailey,LB,2019,2020,https://example.com/wrong.png",
+  ",Dan Campbell,TE,1999,2009,https://example.com/playing-days.png",
+  ",Andy Reid,HC,,,https://example.com/c.png",
+  ",Jared Goff,QB,2016,2026,javascript:alert(1)",
+].join("\r\n");
+const got = match(men, parseCsv(csv)) as { found: Record<string, string>; unusable: number };
+eq("matched by id", got.found[texan.id], "https://example.com/a.png");
+eq("matched by name, in the years he played", men.filter((m) => m.name === "Champ Bailey").map((m) => got.found[m.key]), men.filter((m) => m.name === "Champ Bailey").map(() => "https://example.com/b.png"));
+eq("a coach is not given his playing photo", got.found["HC:Dan Campbell"], undefined);
+eq("a coach's own row is his", got.found["HC:Andy Reid"], "https://example.com/c.png");
+eq("anything but a picture address is refused", got.unusable, 1);
 
 console.log("\n--- the text ---");
 eq("score, theme and date", shareText(589, 1), "I just scored 589 on Daily 7's. Today's theme: Modern (2000+) (December 24, 2026)\nhttps://www.pylonn.app/Daily7");
