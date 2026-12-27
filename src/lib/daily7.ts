@@ -2,8 +2,10 @@
  * Daily 7's: the rules, with no screen attached.
  *
  * Seven spins a day. The first offers six head coaches, the next six offer
- * players for QB, RB, WR/TE, Flex, the front seven and DB, and the day's score is the coach's overall, the six season ratings
- * and three points for every player whose style fits the coach's scheme.
+ * players for QB, RB, WR/TE, Flex, the front seven and DB. A lineup's points
+ * are the coach's overall, the six season ratings, and three for every player
+ * whose style fits the coach's scheme. The score is where those points fall
+ * between the worst lineup the day allows, 0, and the best, 100.
  *
  * Everything dealt comes from the day number through a seeded generator, so
  * everybody sees the same pool, and a run is only ever the list of which card
@@ -11,6 +13,7 @@
  */
 
 import type { CoachRow, PlayerRow } from "@/data/daily7-data";
+import type { Refresh } from "@/data/daily7-season";
 
 export const POSITIONS = ["QB", "RB", "WR", "TE", "FR", "DB"] as const;
 export type Position = (typeof POSITIONS)[number];
@@ -91,6 +94,16 @@ const ROOKIE = 1;
 const TEXAS = 2;
 const HALL = 4;
 export const inHall = (x: Player) => (x.flags & HALL) > 0;
+
+/**
+ * The player rows a day deals from. The season in progress is re-rated as it is
+ * played, and each refresh starts on a day of its own: a board already dealt has
+ * to come out the same for whoever opens it next, or opens it from a challenge.
+ */
+export function rowsFor(day: number, players: PlayerRow[], refreshes: Refresh[]): PlayerRow[] {
+  const latest = refreshes.filter((r) => r.from <= day).at(-1);
+  return latest ? [...players.filter((r) => r[3] !== latest.season), ...latest.players] : players;
+}
 
 export function poolFrom(players: PlayerRow[], coaches: CoachRow[]): Pool {
   const by = Object.fromEntries(POSITIONS.map((p) => [p, [] as Player[]])) as Record<Position, Player[]>;
@@ -421,9 +434,12 @@ export interface Run {
   boards: Board[];
 }
 
+/** A coach and six players. */
+export const PICKS = 7;
+
 /** Whether a list of picks could have come from the game at all. */
 export const validPicks = (picks: unknown): picks is number[] =>
-  Array.isArray(picks) && picks.length <= 7 && picks.every((n) => Number.isInteger(n) && n >= 0 && n < 6);
+  Array.isArray(picks) && picks.length <= PICKS && picks.every((n) => Number.isInteger(n) && n >= 0 && n < 6);
 
 export function replay(deal: Deal, picks: number[]): Run {
   const run: Run = { coach: null, players: [], boards: [] };
@@ -440,43 +456,129 @@ export function replay(deal: Deal, picks: number[]): Run {
 }
 
 export const fitCount = (c: Coach, players: Player[]) => players.filter((x) => fits(c, x)).length;
-export const scoreOf = (c: Coach, players: Player[]) => players.reduce((sum, x) => sum + worth(x, c), c.overall);
+export const totalOf = (c: Coach, players: Player[]) => players.reduce((sum, x) => sum + worth(x, c), c.overall);
 
 export interface Lineup {
   coach: Coach;
   players: Player[];
-  score: number;
+  total: number;
 }
 
-/** The highest score the day allows, over every coach and every order of spots. */
+/** The most points the day allows, over every coach and every order of spots. */
 export function bestLineup(deal: Deal): Lineup {
   let best: Lineup | null = null;
   for (const coach of deal.coaches) {
-    const memo = new Map<string, { score: number; players: Player[] }>();
-    const from = (filled: Slot[]): { score: number; players: Player[] } => {
-      if (filled.length === 6) return { score: 0, players: [] };
+    const memo = new Map<string, { total: number; players: Player[] }>();
+    const from = (filled: Slot[]): { total: number; players: Player[] } => {
+      if (filled.length === 6) return { total: 0, players: [] };
       const key = [...filled].sort().join();
       const known = memo.get(key);
       if (known) return known;
-      const top = new Map<Slot, Player>();
+      let found = { total: -1, players: [] as Player[] };
       for (const x of boardFor(deal, filled).cards) {
-        const slot = slotFor(x.pos, filled) as Slot;
-        const now = top.get(slot);
-        if (!now || worth(x, coach) > worth(now, coach)) top.set(slot, x);
-      }
-      let found = { score: -1, players: [] as Player[] };
-      for (const [slot, x] of top) {
-        const rest = from([...filled, slot]);
-        const score = rest.score + worth(x, coach);
-        if (score > found.score) found = { score, players: [x, ...rest.players] };
+        const rest = from([...filled, slotFor(x.pos, filled) as Slot]);
+        const total = rest.total + worth(x, coach);
+        if (total > found.total) found = { total, players: [x, ...rest.players] };
       }
       memo.set(key, found);
       return found;
     };
     const line = from([]);
-    if (!best || line.score + coach.overall > best.score) best = { coach, players: line.players, score: line.score + coach.overall };
+    if (!best || line.total + coach.overall > best.total) best = { coach, players: line.players, total: line.total + coach.overall };
   }
   return best as Lineup;
+}
+
+// -------------------------------------------------------- the 0 to 100 ---
+
+/** Every lineup the day could produce, by what it totals. */
+export interface Field {
+  worst: number;
+  best: number;
+  /** The share of them, 0 to 1, that total less than this. */
+  below: (total: number) => number;
+}
+
+/**
+ * Counted rather than sampled. Every board has six cards, so a day has 6^7 ways
+ * to play it, and the ways to finish from a given set of filled spots do not
+ * depend on how it was reached.
+ */
+export function fieldOf(deal: Deal): Field {
+  const SIZE = 900;
+  const counts = new Array<number>(SIZE).fill(0);
+  for (const coach of deal.coaches) {
+    const memo = new Map<string, number[]>();
+    const from = (filled: Slot[]): number[] => {
+      const key = [...filled].sort().join();
+      const known = memo.get(key);
+      if (known) return known;
+      const ways = new Array<number>(SIZE).fill(0);
+      if (filled.length === 6) ways[0] = 1;
+      else {
+        for (const x of boardFor(deal, filled).cards) {
+          const rest = from([...filled, slotFor(x.pos, filled) as Slot]);
+          for (let t = worth(x, coach); t < SIZE; t++) ways[t] += rest[t - worth(x, coach)];
+        }
+      }
+      memo.set(key, ways);
+      return ways;
+    };
+    const ways = from([]);
+    for (let t = coach.overall; t < SIZE; t++) counts[t] += ways[t - coach.overall];
+  }
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  const all = sum(counts);
+  let best = SIZE - 1;
+  while (!counts[best]) best--;
+  return { worst: counts.findIndex((n) => n > 0), best, below: (total) => sum(counts.slice(0, Math.max(0, total))) / all };
+}
+
+/** Points on the day's own scale. Only the best lineup is 100, and only the worst is 0. */
+export function scoreFrom(total: number, field: Field): number {
+  if (total >= field.best) return 100;
+  if (total <= field.worst) return 0;
+  return Math.min(99, Math.max(1, Math.round((100 * (total - field.worst)) / (field.best - field.worst))));
+}
+
+/** "Better than 84% of lineups", for a score and for the text. */
+export function standing(total: number, field: Field): string {
+  if (total >= field.best) return "The best lineup possible";
+  const pct = Math.floor(100 * field.below(total));
+  return pct < 1 ? "Worse than nearly every lineup" : `Better than ${pct}% of lineups`;
+}
+
+// ---------------------------------------------------------- challenges ---
+
+/**
+ * A finished day as a short code for a link. It holds the day and the picks
+ * and nothing about who made them; the score is worked out again by whoever
+ * opens it, so a doctored link can only claim a lineup the day really allowed.
+ */
+export function challengeCode(day: number, picks: number[]): string {
+  const v = picks.reduce((n, p) => n * 6 + p, day);
+  return (v * 31 + ((v * 7 + 11) % 31)).toString(36);
+}
+export function readChallenge(code: string | null | undefined): { day: number; picks: number[] } | null {
+  if (!code || !/^[0-9a-z]{5,10}$/.test(code)) return null;
+  const n = parseInt(code, 36);
+  let v = Math.floor(n / 31);
+  if (n % 31 !== (v * 7 + 11) % 31) return null;
+  const picks: number[] = [];
+  for (let i = 0; i < PICKS; i++) { picks.unshift(v % 6); v = Math.floor(v / 6); }
+  return v >= 1 ? { day: v, picks } : null;
+}
+
+/** When the next day's game opens, in milliseconds since the epoch. */
+export function nextGameAt(at: Date = new Date()): number {
+  const day = dayNumber(at);
+  let from = at.getTime();
+  let to = from + 26 * 36e5; // The day the clocks go back is 25 hours long.
+  while (to - from > 500) {
+    const mid = (from + to) / 2;
+    if (dayNumber(new Date(mid)) > day) to = mid; else from = mid;
+  }
+  return Math.round(to / 1000) * 1000;
 }
 
 // --------------------------------------------------------------- names ---
@@ -529,23 +631,23 @@ export function gradesOf(run: Run): Grade[] {
 export const SQUARE: Record<Grade, string> = { both: "\u{1F7EA}", fit: "\u{1F7E8}", normal: "\u2B1C" };
 
 /**
- * What goes into the group chat. The squares say which picks fit and
- * nothing says who, so it can be sent to somebody who has yet to play. The
- * link is last and alone on its line, which is where Messages draws a preview.
+ * What goes into the group chat. The squares say which picks fit and nothing
+ * says who, so it can be sent to somebody who has yet to play. The link carries
+ * the lineup as a challenge, and is last and alone on its line, which is where
+ * Messages draws a preview.
  */
-export function shareText({ score, best, grades, theme, day, streak }: {
-  score: number; best: number; grades: Grade[]; theme: string;
+export function shareText({ score, place, grades, theme, day, streak, code }: {
+  score: number; /** From standing(). */ place: string; grades: Grade[]; theme: string;
   /** Left out of a practice round, which nobody else can play. */
-  day?: number; streak?: number;
+  day?: number; streak?: number; code?: string;
 }): string {
-  const share = score >= best ? "A perfect lineup" : `${Math.floor((100 * score) / best)}% of a perfect lineup`;
   return [
-    `I scored ${score} ${day ? "on Daily 7's" : "in Daily 7's practice"} \u{1F3C8}`,
-    streak && streak > 1 ? `${share}, ${streak}-day streak` : share,
+    `I scored ${score}/100 ${day ? "on Daily 7's" : "in Daily 7's practice"} \u{1F3C8}`,
+    streak && streak > 1 ? `${place}, ${streak}-day streak` : place,
     "",
     grades.map((g) => SQUARE[g]).join(""),
     "",
     day ? `Theme: ${theme}, ${dateOf(day, "short")}` : `Theme: ${theme}`,
-    ...(day ? ["Can you beat it?", "https://www.pylonn.app/Daily7"] : []),
+    ...(day ? ["Can you beat it?", `https://www.pylonn.app/Daily7${code ? `?c=${code}` : ""}`] : []),
   ].join("\n");
 }

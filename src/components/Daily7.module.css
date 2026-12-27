@@ -91,12 +91,34 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
 .notes > span:first-child { color: var(--text); }
 .notes .hot { color: var(--ap-a300); }
 .notes .warn { color: var(--ap-warn-text); }
+.under > span:last-child { display: flex; gap: 8px; }
 .under { display: flex; justify-content: space-between; align-items: center; padding-top: 9px; color: var(--ap-n500); }
 
-.result { composes: hero; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 26px; align-items: center; padding: 20px 18px 18px; margin-top: 14px; }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 26px; align-items: center; padding: 18px 18px 16px; }
 .result .big { font-size: clamp(76px, 17vw, 132px); }
 .result h2 { margin: 0 0 5px; font-size: clamp(18px, 3.4vw, 25px); font-weight: 500; font-style: italic; letter-spacing: -.03em; line-height: 1.15; }
 .result p { margin: 0; color: var(--ap-n400); }
+.result .big small { font-size: .26em; font-style: normal; font-weight: 400; letter-spacing: -.02em; }
+.duel { display: flex; align-items: center; gap: 16px; padding: 11px 18px; border-top: 1px solid var(--ink7); font-size: 13px; color: var(--ap-n400); }
+.duel b { flex: 1; font-size: 16px; font-weight: 500; font-style: italic; letter-spacing: -.02em; color: var(--ap-a100); }
+.duel strong { font-size: 18px; font-weight: 500; font-style: italic; color: var(--text); margin-left: 3px; font-variant-numeric: tabular-nums; }
+.challenge { margin-top: 12px; padding: 13px 16px 14px; border-color: var(--ap-a600); background: color-mix(in srgb, var(--ap-accent) 14%, transparent); }
+.challenge b { font-size: 17px; font-weight: 500; font-style: italic; letter-spacing: -.02em; color: var(--ap-a100); }
+.challenge p { margin: 3px 0 0; color: var(--ap-n300); }
+.next { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-top: 8px; padding: 11px 16px 12px; }
+.next > :last-child { text-align: right; }
+.next small, .stats dt { display: block; font-size: 12px; color: var(--ap-n500); }
+.next b { font-size: 16px; font-weight: 500; font-style: italic; letter-spacing: -.02em; }
+.clock { font-variant-numeric: tabular-nums; color: var(--ap-a200); }
+.stats dl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; }
+.stats dl > div { padding: 11px 4px 12px 12px; border-left: 1px solid var(--ink7); }
+.stats dl > div:first-child { border-left: 0; }
+.stats dd { margin: 2px 0 0; font-size: 24px; line-height: 1.1; font-weight: 300; font-style: italic; letter-spacing: -.04em; color: var(--ap-a100); font-variant-numeric: tabular-nums; }
+.bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); align-items: end; gap: 4px; height: 82px; margin: 0; padding: 14px 12px 0; list-style: none; border-top: 1px solid var(--ink7); }
+.bars li { display: grid; justify-items: center; gap: 3px; font-size: 11px; line-height: 1; color: var(--ap-n400); font-variant-numeric: tabular-nums; }
+.bars i { display: block; width: 100%; max-width: 26px; border-radius: 3px 3px 0 0; background: linear-gradient(var(--ap-a300), var(--ap-a700)); }
+.stats p { display: flex; justify-content: space-between; margin: 0; padding: 6px 12px 10px; border-top: 1px solid var(--ink7); font-size: 11px; color: var(--ap-n500); }
+.swap { order: 2; padding: 6px 0; border: 0; background: none; font: inherit; color: var(--ap-a300); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .bar { grid-column: 1 / -1; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--ink7); }
 .bar i { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--ap-a700), var(--ap-a300)); }
 .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
@@ -153,7 +175,13 @@ select.quiet { background: var(--bg); font-size: 16px; max-width: 100%; }
   .numbers { min-height: 80px; gap: 12px; margin-top: 6px; }
   .numbers .big { font-size: 72px; }
   .notes { font-size: 13px; }
-  .result { padding: 15px 14px; gap: 4px 16px; }
+  .result { padding: 14px 14px 13px; gap: 4px 16px; }
+  .duel { padding: 10px 14px; gap: 12px; }
+  .stats dl > div { padding-left: 9px; }
+  .stats dd { font-size: 21px; }
+  .bars { gap: 2px; padding-inline: 8px; }
+  .under > span:first-child { display: none; }
+  .under { justify-content: flex-end; }
   .versus { grid-template-columns: minmax(0, 1fr) 42px minmax(0, 1fr); padding: 8px; }
   .side { grid-template: "who face" auto "who num" auto / minmax(0, 1fr) auto; gap: 2px 8px; justify-items: center; }
   .right { grid-template: "face who" auto "num who" auto / auto minmax(0, 1fr); }
