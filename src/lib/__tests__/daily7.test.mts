@@ -1,10 +1,13 @@
 import { COACHES, PLAYERS } from "../../data/daily7-data";
+import { REFRESHES } from "../../data/daily7-season";
 import {
-  CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, dailySeed, dayNumber, dealFor,
-  fitCount, fits, gradesOf, inHall, poolFrom, replay, scoreOf, shareText, slotFor, slotsOf, themeOf, validPicks, worth, type Slot,
+  CALENDAR, DAY_ONE, SLOTS, THEMES, bestLineup, boardFor, challengeCode, dailySeed, dayNumber, dealFor, fieldOf,
+  fitCount, fits, gradesOf, inHall, nextGameAt, poolFrom, readChallenge, replay, rowsFor, scoreFrom, shareText, slotFor, slotsOf,
+  standing, themeOf, totalOf, validPicks, worth, type Slot,
 } from "../daily7";
 import { faceKey, faceOf, sized } from "../daily7-faces";
 import { facesFrom } from "../daily7-sheet";
+import { streakTo, summarize, withDay, type History } from "../daily7-history";
 import { headshot } from "../../data/league-data";
 // @ts-expect-error a plain script, with no types of its own
 import { everybody, match, parseCsv, standIns } from "../../../scripts/daily7-headshots.mjs";
@@ -18,7 +21,13 @@ const eq = (label: string, got: unknown, want: unknown) =>
   ok(label, JSON.stringify(got) === JSON.stringify(want), `got ${JSON.stringify(got)}`);
 
 const pool = poolFrom(PLAYERS, COACHES);
-const deal = (day: number) => dealFor(pool, dailySeed(day), themeOf(day), day);
+/** Dealt once each: the same day comes up many times below. */
+const dealt = new Map<number, ReturnType<typeof dealFor>>();
+const deal = (day: number) => {
+  const known = dealt.get(day) ?? dealFor(pool, dailySeed(day), themeOf(day), day);
+  dealt.set(day, known);
+  return known;
+};
 
 console.log("\n--- the calendar ---");
 eq("twenty-three days", CALENDAR.length, 23);
@@ -30,8 +39,9 @@ eq("daylight saving does not skip or repeat a day", [dayNumber(new Date("2027-03
 eq("the calendar repeats", themeOf(24), CALENDAR[0]);
 
 console.log("\n--- everybody gets the same cards ---");
-eq("the same day deals the same coaches", deal(3).coaches, deal(3).coaches);
-eq("the same picks see the same boards", replay(deal(3), [1, 2, 3, 4, 5, 0, 1]), replay(deal(3), [1, 2, 3, 4, 5, 0, 1]));
+const again3 = dealFor(pool, dailySeed(3), themeOf(3), 3);
+eq("the same day deals the same coaches", deal(3).coaches, again3.coaches);
+eq("the same picks see the same boards", replay(deal(3), [1, 2, 3, 4, 5, 0, 1]), replay(again3, [1, 2, 3, 4, 5, 0, 1]));
 ok("the next day does not", JSON.stringify(deal(1).coaches) !== JSON.stringify(deal(24).coaches));
 
 console.log("\n--- a new pool every day ---");
@@ -121,14 +131,70 @@ eq("seven picks fill every spot once", slotsOf(run.players).sort(), [...SLOTS].s
 eq("a back takes RB, then Flex, then nothing", [slotFor("RB", []), slotFor("RB", ["RB"]), slotFor("RB", ["RB", "FX"])], ["RB", "FX", null]);
 eq("a receiver or tight end takes WR/TE, then Flex", [slotFor("TE", []), slotFor("WR", ["WT"]), slotFor("TE", ["WT", "FX"])], ["WT", "FX", null]);
 const best = bestLineup(d1);
-eq("the best lineup adds up", scoreOf(best.coach, best.players), best.score);
-eq("a fit is worth three", scoreOf(run.coach!, run.players) - run.coach!.overall - run.players.reduce((n, x) => n + x.rating, 0), 3 * fitCount(run.coach!, run.players));
+eq("the best lineup adds up", totalOf(best.coach, best.players), best.total);
+eq("a fit is worth three", totalOf(run.coach!, run.players) - run.coach!.overall - run.players.reduce((n, x) => n + x.rating, 0), 3 * fitCount(run.coach!, run.players));
 let beaten = false;
 for (let i = 0; i < 400; i++) {
   const r = replay(d1, [0, 1, 2, 3, 4, 5, 6].map((k) => (i * (k + 3) + k * k) % 6));
-  if (scoreOf(r.coach!, r.players) > best.score) beaten = true;
+  if (totalOf(r.coach!, r.players) > best.total) beaten = true;
 }
 ok("and nothing beats it", !beaten);
+
+console.log("\n--- 0 to 100 ---");
+const field = fieldOf(d1);
+eq("the top of the scale is the best lineup", field.best, best.total);
+// The long way round: play every one of the 6^7 lineups and count.
+const totals: number[] = [];
+for (const c of d1.coaches) {
+  const boards = new Map<string, ReturnType<typeof boardFor>["cards"]>();
+  const play = (filled: Slot[], sum: number) => {
+    if (filled.length === 6) { totals.push(sum); return; }
+    const key = [...filled].sort().join();
+    const cards = boards.get(key) ?? boardFor(d1, filled).cards;
+    boards.set(key, cards);
+    for (const x of cards) play([...filled, slotFor(x.pos, filled)!], sum + worth(x, c));
+  };
+  play([], c.overall);
+}
+eq("there are 279,936 of them", totals.length, 6 ** 7);
+eq("the worst is the bottom of the scale", totals.reduce((a, b) => Math.min(a, b)), field.worst);
+const middle = Math.round((field.best + field.worst) / 2);
+ok("and the comparison is the true share", Math.abs(field.below(middle) - totals.filter((t) => t < middle).length / totals.length) < 1e-9);
+eq("only the ends score 0 and 100", [field.worst, field.worst + 1, field.best - 1, field.best].map((t) => scoreFrom(t, field)), [0, 1, 99, 100]);
+eq("in words", [standing(field.worst, field), standing(field.best, field)], ["Worse than nearly every lineup", "The best lineup possible"]);
+let sum = 0;
+for (let day = 1; day <= 23; day++) {
+  const d = deal(day);
+  const f = fieldOf(d);
+  for (let i = 0; i < 40; i++) {
+    const r = replay(d, [0, 1, 2, 3, 4, 5, 6].map((k) => (Math.imul(day * 40 + i, 2654435761 + k * 40503) >>> 7) % 6));
+    sum += scoreFrom(totalOf(r.coach!, r.players), f);
+  }
+}
+ok("picking blind lands near the middle", sum / 920 > 38 && sum / 920 < 58, (sum / 920).toFixed(1));
+
+console.log("\n--- challenges ---");
+const sentPicks = [5, 0, 3, 2, 1, 4, 5];
+for (const day of [1, 4, 23, 400]) eq(`day ${day} survives the link`, readChallenge(challengeCode(day, sentPicks)), { day, picks: sentPicks });
+eq("leading zeros too", readChallenge(challengeCode(2, [0, 0, 0, 0, 0, 0, 0])), { day: 2, picks: [0, 0, 0, 0, 0, 0, 0] });
+eq("anything else is ignored", ["", "hello", "zzzzzzz", "../../x", null, undefined].map((c) => readChallenge(c)), Array(6).fill(null));
+
+console.log("\n--- the season in progress ---");
+eq("days already played deal from the rows they had", rowsFor(REFRESHES[0].from - 1, PLAYERS, REFRESHES), PLAYERS);
+const after = rowsFor(REFRESHES[0].from, PLAYERS, REFRESHES);
+eq("later days swap that season and nothing else", [after.filter((r) => r[3] === 2026).length, after.filter((r) => r[3] !== 2026).length], [REFRESHES[0].players.length, PLAYERS.filter((r) => r[3] !== 2026).length]);
+ok("refreshes are in order, and all of one season each", REFRESHES.every((r, i) => (!i || REFRESHES[i - 1].from < r.from) && r.players.every((p) => p[3] === r.season)));
+
+console.log("\n--- the clock and the record ---");
+eq("the next game opens at midnight Eastern", nextGameAt(new Date("2026-12-27T10:30:00Z")), Date.parse("2026-12-28T05:00:00Z"));
+eq("on the day the clocks go back too", nextGameAt(new Date("2027-11-07T05:30:00Z")), Date.parse("2027-11-08T05:00:00Z"));
+const played: History = { days: [1, 2, 3, 5, 6], results: { 5: { score: 40, picks: sentPicks }, 6: { score: 80, picks: sentPicks } } };
+eq("a streak runs to today", streakTo(6, played.days), 2);
+eq("and is not lost before today's game", streakTo(7, played.days), 2);
+eq("but is after a day missed", streakTo(8, played.days), 0);
+eq("the summary", (({ played: n, streak, longest, average, best: top }) => [n, streak, longest, average, top])(summarize(played, 6)), [5, 2, 3, 60, 80]);
+eq("the first score for a day stands", withDay(played, 6, { score: 99, picks: sentPicks }).results[6].score, 80);
+
 ok("picks from outside the game are refused", ![[6], [-1], [1.5], ["0"], Array(8).fill(0), "0", null].some(validPicks));
 
 console.log("\n--- the right man's face ---");
@@ -195,11 +261,12 @@ for (let i = 0; i < 300; i++) {
   });
 }
 eq("purple fits and is the best, gold fits, white is neither", wrong, []);
-eq("what gets texted", shareText({ score: 606, best: 643, grades: ["both", "fit", "normal", "normal", "both", "fit"], theme: themeOf(1), day: 1, streak: 3 }), [
-  "I scored 606 on Daily 7's 🏈", "94% of a perfect lineup, 3-day streak", "", "🟪🟨⬜⬜🟪🟨", "", "Theme: Modern (2000+), Dec 24", "Can you beat it?", "https://www.pylonn.app/Daily7",
+const code = challengeCode(1, picks);
+eq("what gets texted", shareText({ score: 72, place: "Better than 84% of lineups", grades: ["both", "fit", "normal", "normal", "both", "fit"], theme: themeOf(1), day: 1, streak: 3, code }), [
+  "I scored 72/100 on Daily 7's 🏈", "Better than 84% of lineups, 3-day streak", "", "🟪🟨⬜⬜🟪🟨", "", "Theme: Modern (2000+), Dec 24", "Can you beat it?", `https://www.pylonn.app/Daily7?c=${code}`,
 ].join("\n"));
-ok("and it names nobody", ![mine.coach!, ...mine.players].some((x) => shareText({ score: 1, best: 2, grades, theme: themeOf(1), day: 1 }).includes(x.name)));
-ok("a practice round has no link to follow", !shareText({ score: 1, best: 2, grades, theme: "All NFL" }).includes("http"));
+ok("and it names nobody", ![mine.coach!, ...mine.players].some((x) => shareText({ score: 1, place: "", grades, theme: themeOf(1), day: 1, code }).includes(x.name)));
+ok("a practice round has no link to follow", !shareText({ score: 1, place: "", grades, theme: "All NFL" }).includes("http"));
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
 process.exit(failed ? 1 : 0);

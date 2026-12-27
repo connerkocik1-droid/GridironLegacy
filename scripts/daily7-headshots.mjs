@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { COACHES, PLAYERS } from "../src/data/daily7-data.js";
+import { REFRESHES } from "../src/data/daily7-season.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "src/data/daily7-headshots.json");
@@ -59,7 +60,7 @@ export function parseCsv(text) {
 /** Everybody the game can deal, once each. */
 export function everybody() {
   const men = new Map();
-  for (const [pos, id, name, season, team] of PLAYERS) {
+  for (const [pos, id, name, season, team] of [...PLAYERS, ...REFRESHES.flatMap((r) => r.players)]) {
     const m = men.get(id) ?? { key: id, name, position: pos, first: season, last: season, teams: new Set() };
     m.first = Math.min(m.first, season);
     m.last = Math.max(m.last, season);
