@@ -9,7 +9,7 @@
  * two new fields rather than not at all.
  */
 
-import { mirrorSchedule } from "../live";
+import { mirrorLeagueWeek, mirrorSchedule } from "../live";
 import type { Game } from "../espn";
 
 let failed = 0;
@@ -82,6 +82,29 @@ console.log("\n--- and a failure that has nothing to do with it ---");
   await mirrorSchedule(db, [LIVE], 2026);
   console.error = quiet;
   eq("is not retried as if it were", calls.length, 1);
+}
+
+console.log("\n--- the league a week ahead of ESPN ---");
+{
+  // Tuesday: the league is on week 4, and ESPN's "now" is still week 3.
+  const calls: Record<string, unknown>[][] = [];
+  const asked: unknown[] = [];
+  const db = {
+    from: (table: string) =>
+      table === "leagues"
+        ? { select: () => ({ eq: () => ({ single: async () => ({ data: { season: 2026 } }) }) }) }
+        : { upsert: async (rows: Record<string, unknown>[]) => (calls.push(rows), { error: null }) },
+  } as unknown as Parameters<typeof mirrorSchedule>[0];
+  const ahead: Game = { ...LIVE, id: "501", week: 4, state: "pre", period: null, clock: null };
+  await mirrorLeagueWeek(db, "lg", 4, async (...args) => (asked.push(args), [ahead, DONE]));
+  eq("it asks for the league's week by number", asked, [[4, 2, 2026]]);
+  eq("and stores that week and no other", calls.flat().map((r) => [r.id, r.week]), [["501", 4]]);
+
+  const quiet = console.warn;
+  console.warn = () => {};
+  await mirrorLeagueWeek(db, "lg", 4, async () => { throw new Error("ESPN 403"); });
+  console.warn = quiet;
+  eq("a refusal costs nothing but the week", calls.length, 1);
 }
 
 console.log(failed ? `\n${failed} failed` : "\nall passed");
