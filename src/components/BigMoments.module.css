@@ -1,0 +1,80 @@
+/* Touchdowns and score marks (BigMomentLayer.tsx). Always on a dark scrim, in
+   the pylon's orange, whatever the theme underneath: a moment is a moment.
+   Sixteen-bit swaps the slab for a gold bar and the easing for steps. */
+.fx { position: fixed; inset: 0; z-index: 150; overflow: hidden; pointer-events: none; color: #f5f4ff; font-family: var(--font-heading); }
+.full { pointer-events: auto; cursor: pointer; }
+.out { animation: out .34s both; }
+@keyframes out { to { opacity: 0; transform: translateY(-22px); } }
+@keyframes in { from { opacity: 0; } }
+@keyframes up { from { opacity: 0; transform: translateY(14px); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.1); } 55% { opacity: 1; transform: scale(.95); } 78% { transform: scale(1.03); } 100% { transform: none; } }
+
+.fx [data-holo] polygon { stroke: #ffb46a; stroke-width: 1.1; stroke-linejoin: round; }
+.fx [data-holo] line { stroke: #ffe2c4; stroke-width: 2; }
+.fx [data-holo="hot"] [data-f="l"] { fill: url(#po-hl); }
+.fx [data-holo="hot"] [data-f="r"] { fill: url(#po-hr); }
+.fx [data-holo="hot"] [data-f="t"] { fill: #ffd9b3; }
+.fx [data-holo="ghost"] polygon { fill: none; }
+
+.scrim { position: absolute; inset: 0; background: radial-gradient(90% 60% at 50% 45%, rgb(10 11 22 / .8), rgb(10 11 22 / .93)); animation: in .25s both; }
+.middle { position: absolute; left: 50%; top: 50%; width: min(100vw, 520px); transform: translate(-50%, -50%); display: grid; justify-items: center; text-align: center; gap: 6px; padding: 0 14px; box-sizing: border-box; }
+.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; }
+.fill { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .9s .15s cubic-bezier(.3, .9, .3, 1) both; }
+
+/* TOUCHDOWN: the recap's slab, edge to edge, with a pylon either side. */
+.slab { position: relative; display: grid; place-items: center; width: 100vw; justify-self: start; margin-left: calc(50% - 50vw); height: clamp(100px, 29vw, 160px); font-size: min(13.6vw, 92px); font-weight: 600; font-style: italic; line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
+.many { font-size: min(11vw, 76px); }
+.slab::before { content: ""; position: absolute; inset: 0 -8vw; transform: skewY(-5deg); transform-origin: 0 50%; background: linear-gradient(90deg, #f58a44, #ffb46a 52%, #f58a44); border: solid #ffe2c4; border-width: 2px 0; animation: slab .32s .12s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes slab { from { transform: skewY(-5deg) scaleX(0); } }
+.slab i { position: absolute; inset: 0 auto 0 0; width: 26vw; transform: translateX(-130%) skewX(-14deg); background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); animation: streak .8s .5s ease both; }
+@keyframes streak { to { transform: translateX(520%) skewX(-14deg); } }
+.slab b { position: relative; padding-right: .08em; font-weight: inherit; color: #1f1206; animation: stamp .5s .34s cubic-bezier(.2, .8, .2, 1) both; }
+.name { font-size: clamp(26px, 7.4vw, 40px); font-weight: 600; font-style: italic; line-height: 1.05; letter-spacing: -.04em; animation: up .4s .7s both; }
+.note { font-family: var(--font-body); font-size: 16px; line-height: 1.4; color: #d2cefd; animation: up .4s .82s both; }
+.note b { font-weight: 600; color: #f5f4ff; }
+.post { position: absolute; bottom: 0; width: min(26vw, 120px); height: min(62vh, 520px); overflow: visible; }
+.left { left: 3vw; }
+.right { right: 3vw; }
+
+/* 15, 20 and 25: a banner under the header, and nothing stops for it. */
+.banner { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 66px); transform: translateX(-50%); width: min(calc(100vw - 20px), 440px); box-sizing: border-box; display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px 12px 8px; border-radius: 6px; background: linear-gradient(120deg, #4a3320, #232538 46%, #1b1d2c); border: 1px solid rgb(255 180 106 / .6); box-shadow: 0 14px 40px rgb(0 0 0 / .55); font-family: var(--font-body); animation: drop .45s cubic-bezier(.2, .9, .2, 1.1) both; }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -130%); } }
+.banner svg { width: 64px; height: 86px; overflow: visible; }
+.banner b { display: block; font-size: 17px; font-weight: 600; line-height: 1.25; color: #f5f4ff; }
+.banner span { font-size: 14px; line-height: 1.35; color: #d2cefd; }
+.banner .word { font-size: 13px; font-weight: 600; color: #ffb46a; }
+.banner .count { font-family: var(--font-heading); font-size: 62px; line-height: .9; font-weight: 300; font-style: italic; letter-spacing: -.05em; color: #ffe2c4; padding-right: 4px; animation: stamp .45s .35s both; }
+
+/* 30 and up: the pylon fills to the number and the number lands on it. */
+.take svg { width: min(54vw, 250px); height: min(44vh, 360px); overflow: visible; }
+.take .count { position: relative; font-size: min(46vw, 250px); line-height: .8; font-weight: 300; font-style: italic; letter-spacing: -.06em; margin-top: -.42em; color: #fff3e6; text-shadow: 0 4px 30px rgb(10 11 22 / .9); animation: stamp .55s .75s cubic-bezier(.2, .8, .2, 1) both; }
+.take .word { font-size: clamp(22px, 6vw, 32px); font-weight: 600; font-style: italic; line-height: 1.1; letter-spacing: -.03em; color: #ffb46a; animation: up .4s .95s both; }
+.take .name { animation-delay: 1.05s; }
+.take .note { animation-delay: 1.15s; }
+.mid svg { width: min(40vw, 180px); height: min(34vh, 260px); }
+.mid .count { font-size: min(34vw, 170px); }
+.beam { position: absolute; left: 50%; bottom: 0; width: min(60vw, 320px); height: 100%; transform: translateX(-50%); background: linear-gradient(0deg, rgb(255 180 106 / .5), rgb(245 138 68 / .12) 70%, transparent); clip-path: polygon(38% 100%, 62% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: beam .7s .6s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes beam { from { opacity: 0; transform: translateX(-50%) scaleY(0); } }
+.flash { position: absolute; inset: 0; background: #fff3e6; animation: flash .7s .95s ease-out both; }
+@keyframes flash { 0% { opacity: 0; } 12% { opacity: .7; } 100% { opacity: 0; } }
+.ring { position: absolute; left: 50%; top: 44%; width: 40vmax; height: 40vmax; margin: -20vmax; border: 3px solid #ffb46a; border-radius: 50%; animation: ring 1.3s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes ring { from { opacity: 1; transform: scale(.1); } to { opacity: 0; transform: scale(2.6); } }
+
+:global(:root[data-retro="1"]) .fx * { font-style: normal; letter-spacing: 0; border-radius: 0; text-shadow: none; }
+:global(:root[data-retro="1"]) .slab { font-size: min(9.8vw, 64px); font-weight: 400; }
+:global(:root[data-retro="1"]) .many { font-size: min(7.4vw, 50px); }
+:global(:root[data-retro="1"]) .slab::before { transform: none; background: #f2c14e; border-color: #fff4cc; animation: in .2s .1s steps(3) both; }
+:global(:root[data-retro="1"]) .slab b,
+:global(:root[data-retro="1"]) .fx .count { animation-timing-function: steps(5); font-weight: 400; }
+:global(:root[data-retro="1"]) .banner { background: #0f1a52; border: 3px solid #f2c14e; box-shadow: 0 0 0 2px #050a26, 4px 4px 0 2px #050a26; animation-timing-function: steps(6); }
+:global(:root[data-retro="1"]) .banner .count { font-size: 40px; }
+:global(:root[data-retro="1"]) .take .count { font-size: min(30vw, 150px); margin-top: -.3em; }
+:global(:root[data-retro="1"]) .name,
+:global(:root[data-retro="1"]) .take .word { font-weight: 400; font-size: clamp(20px, 5.4vw, 30px); }
+
+/* Said, not performed: everything is simply there, with no flash, rings or sweep. */
+@media (prefers-reduced-motion: reduce) {
+  .fx, .fx *, .fx *::before { animation: none !important; }
+  .flash, .ring, .slab i { display: none; }
+}

@@ -62,6 +62,41 @@ export const APP_TABS: AppTab[] = [
   },
 ];
 
+/**
+ * The same doors in the playoffs. The League is only what a game day needs —
+ * the bracket, your roster, your matchup and the games — and the rest of it
+ * moves next door. Free Agency, Trades and Around the League are put away:
+ * nobody signs or trades until the cut period, and the bracket is the league.
+ */
+export const PLAYOFF_TABS: AppTab[] = APP_TABS.map((tab) => {
+  const from = (id: AppTab["id"], label: string) =>
+    APP_TABS.find((t) => t.id === id)!.subtabs.find((s) => s.label === label)!;
+  if (tab.id === "league") {
+    return {
+      ...tab,
+      href: "/playoffs",
+      subtabs: [{ label: "Playoffs", href: "/playoffs" }, from("league", "Roster"), from("league", "Matchup"), from("league", "GameCast")],
+    };
+  }
+  if (tab.id === "gm") {
+    return {
+      ...tab,
+      href: "/standings",
+      subtabs: [
+        { ...from("league", "Standings"), owns: ["/standings", "/team"] },
+        from("league", "Schedule"),
+        from("gm", "Watchlist"),
+        from("gm", "Transactions"),
+        from("gm", "Minigames"),
+      ],
+    };
+  }
+  return tab;
+});
+
+/** The doors as they are now. */
+export const tabsFor = (playoffs: boolean): AppTab[] => (playoffs ? PLAYOFF_TABS : APP_TABS);
+
 function owns(pathname: string, owned: string): boolean {
   return owned === "/" ? pathname === "/" : pathname === owned || pathname.startsWith(`${owned}/`);
 }
@@ -69,9 +104,9 @@ function owns(pathname: string, owned: string): boolean {
 /** Which app tab a path belongs to, by longest matching claim. Null for
  * pages outside the three doors (the draft room, the commissioner's own
  * pages) — those are reachable but light up no tab. */
-export function appTabFor(pathname: string): AppTab | null {
+export function appTabFor(pathname: string, tabs: AppTab[] = APP_TABS): AppTab | null {
   let best: { tab: AppTab; length: number } | null = null;
-  for (const tab of APP_TABS) {
+  for (const tab of tabs) {
     for (const sub of tab.subtabs) {
       const claims = [sub.href, ...(sub.owns ?? [])];
       for (const claim of claims) {

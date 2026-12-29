@@ -2,14 +2,17 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { Inter } from "next/font/google";
 import { currentManager } from "@/lib/session";
+import { playoffModeOn } from "@/lib/playoff-mode";
 import AddToHomeScreen from "@/components/AddToHomeScreen";
 import AmbientGlow from "@/components/AmbientGlow";
+import BigMomentLayer from "@/components/BigMomentLayer";
 import LaunchScreen from "@/components/LaunchScreen";
 import OfflineBar from "@/components/OfflineBar";
 import PullToRefresh from "@/components/PullToRefresh";
 import ServiceWorker from "@/components/ServiceWorker";
 import RetroLayer from "@/components/RetroLayer";
 import PlayerSheet from "@/components/PlayerSheet";
+import { PlayoffMode } from "@/components/PlayoffMode";
 import TabBar from "@/components/TabBar";
 import ViceBackdrop from "@/components/ViceBackdrop";
 import ViceLayer from "@/components/ViceLayer";
@@ -125,6 +128,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // asking the server that already read the session costs nothing this render
   // was not already paying — see TabBar for what it cost not to.
   const manager = await currentManager();
+  // And whether the league is in its playoffs, for the same reason: which tabs
+  // there are must be right on the first frame.
+  const playoffs = await playoffModeOn(manager?.league_id);
   return (
     // data-theme is written here as well as by the script, so that the markup
     // the server sends already says which palette it is — the stylesheet's
@@ -209,11 +215,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             to the app and not to whichever board happens to be on screen.
             Renders nothing on a pointer that cannot touch. */}
         <PullToRefresh />
+        <PlayoffMode on={playoffs}>
         {children}
         {/* The three places, within a thumb's reach. Phones only — a desktop
             has the same links across the top of the page, and two navigations
             are worse than one wherever they are. */}
         <TabBar signedIn={manager != null} />
+        {/* Touchdowns and score marks, over any of The League's screens. */}
+        <BigMomentLayer />
+        </PlayoffMode>
         {/* Renders nothing at all except in mobile Safari, to somebody who has
             not already installed it and has not said no. */}
         <AddToHomeScreen />

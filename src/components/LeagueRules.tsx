@@ -349,9 +349,15 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
           the wire for {plural(waiverDays, "day")} before anybody can take him,
           and anybody not on the wire is a free agent and yours immediately.
         </p>
-        <p style={{ ...body, margin: 0 }}>
+        <p style={body}>
           Claim order is the week just closed, lowest score first, and a claim
           of yours going through sends you to the back of the queue.
+        </p>
+        <p style={{ ...body, margin: 0 }}>
+          All of it pauses the moment the playoff bracket is drawn: no pickups,
+          drops or claims until the cut period after the season, and no trades
+          until there is a champion. Moving your own player on or off injured
+          reserve still works.
         </p>
       </div>
 

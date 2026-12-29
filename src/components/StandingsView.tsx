@@ -6,7 +6,11 @@ import { useLogos } from "@/lib/use-logos";
 import { useRefreshable } from "@/lib/use-refresh";
 import TeamCrest from "./TeamCrest";
 import { AppView, Chips, GroupSkeleton, Note, RowGroup, type RowSpec } from "./RowList";
+import { modelOf, type PlayoffsData } from "@/lib/playoffs-model";
+import { usePlayoffMode } from "./PlayoffMode";
 import PlayoffsPanel, { type Playoffs } from "./PlayoffsPanel";
+import { FinalStandings } from "./PlayoffsView";
+import pcss from "./Playoffs.module.css";
 
 interface Franchise {
   id: string;
@@ -38,6 +42,7 @@ const pct = (r: Franchise["record"]) => {
  */
 export default function StandingsView() {
   const logos = useLogos();
+  const playoffMode = usePlayoffMode();
   const [league, setLeague] = useState<League | null>(null);
   const [playoffs, setPlayoffs] = useState<Playoffs | null>(null);
   const [season, setSeason] = useState<Records | null>(null);
@@ -126,7 +131,10 @@ export default function StandingsView() {
       });
   }
 
-  if (hasPlayoffs && shown === "Playoffs") {
+  // In playoff mode the bracket has a page of its own, so this one is the table
+  // it leaves behind: who finishes where and picks when, then the season.
+  const final = playoffMode && playoffs ? modelOf(playoffs as unknown as PlayoffsData) : null;
+  if (hasPlayoffs && shown === "Playoffs" && !playoffMode) {
     return (
       <AppView>
         <Chips options={["Standings", "Playoffs"] as const} value={shown} onChange={setView} label="Standings or playoffs" />
@@ -137,7 +145,16 @@ export default function StandingsView() {
 
   return (
     <AppView>
-      {hasPlayoffs ? <Chips options={["Standings", "Playoffs"] as const} value={shown} onChange={setView} label="Standings or playoffs" /> : null}
+      {playoffMode ? (
+        <div className={`${pcss.page} ${pcss.inline}`}>
+          <section data-panel="card" className={`${pcss.panel} ${pcss.pad} ${pcss.toilet}`}>
+            <h2>Free agency is paused until the cut period</h2>
+            <p>No pickups, drops or trades during the playoffs. Your watchlist still works.</p>
+          </section>
+          {final ? <FinalStandings model={final} crest={(id, size) => <TeamCrest franchise={final.teams.get(id)?.franchise ?? ""} logo={logos[id] ?? null} size={size} shape="box" />} /> : null}
+        </div>
+      ) : null}
+      {hasPlayoffs && !playoffMode ? <Chips options={["Standings", "Playoffs"] as const} value={shown} onChange={setView} label="Standings or playoffs" /> : null}
       {divisions.map(([division, teams]) => {
         const lead = teams[0]?.record;
         return (

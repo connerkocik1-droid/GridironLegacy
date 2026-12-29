@@ -1107,3 +1107,149 @@ select expect('carrying the secret as a bearer token',
 delete from vault.decrypted_secrets;
 delete from net.calls;
 \o
+
+-- ---------------------------------------------------- the pause ---
+-- From the bracket being drawn nobody signs or drops anyone until the
+-- commissioner opens the cut period, and nobody trades until there is a
+-- champion. Run as the manager wherever the browser is what does it.
+
+\echo ''
+\echo '--- free agency is paused until the cuts ---'
+
+\set PL  'ffff8181-0000-0000-0000-000000000001'
+\set PL1 'ffff8181-0000-0000-0000-0000000000a1'
+\set PL2 'ffff8181-0000-0000-0000-0000000000a2'
+
+\o /dev/null
+insert into leagues (id, name, season, commissioner_slot, settings)
+values (:'PL', 'Locked', 2026, 'AAA',
+        '{"starters":{"QB":1},"bench":6,"tradeDeadlineWeek":0,"waiverMode":"waivers"}'::jsonb);
+insert into auth.users (id) values (:'PL1'), (:'PL2');
+insert into managers (league_id, slot, name, franchise, is_commissioner, auth_user_id) values
+  (:'PL', 'AAA', 'A', 'Alpha', true,  :'PL1'),
+  (:'PL', 'BBB', 'B', 'Bravo', false, :'PL2');
+insert into roster_slots (league_id, manager_id, player_name, lineup_slot)
+  select :'PL', id, 'Alpha Man', 'BENCH' from managers where league_id = :'PL' and slot = 'AAA';
+insert into roster_slots (league_id, manager_id, player_name, lineup_slot)
+  select :'PL', id, 'Bravo Man', 'BENCH' from managers where league_id = :'PL' and slot = 'BBB';
+insert into trades (id, league_id, from_manager, to_manager, offer, status, from_accepted)
+select 'ffff8181-0000-0000-0000-0000000000b1', :'PL', a.id, b.id,
+       '{"give": ["Alpha Man"], "get": ["Bravo Man"]}'::jsonb, 'open', true
+  from managers a, managers b
+ where a.league_id = :'PL' and a.slot = 'AAA' and b.league_id = :'PL' and b.slot = 'BBB';
+insert into waiver_claims (league_id, manager_id, add_player, status)
+  select :'PL', id, 'Early Claim', 'pending' from managers where league_id = :'PL' and slot = 'AAA';
+select set_config('test.uid', :'PL1', false);
+set role authenticated;
+\o
+
+select expect('before the bracket is drawn a pickup goes through',
+  refuses(format('select add_player(%L, %L)', :'PL', 'Free Man')), null::text);
+
+\o /dev/null
+reset role;
+insert into playoff_seeds (league_id, season, seed, manager_id)
+  select :'PL', 2026, 1, id from managers where league_id = :'PL' and slot = 'AAA';
+select set_config('test.uid', :'PL1', false);
+set role authenticated;
+\o
+
+select expect('a manager can ask whether the playoffs are on', playoffs_running(:'PL'), true);
+select expect('once it is, a pickup is refused',
+  refuses(format('select add_player(%L, %L)', :'PL', 'Another Man')), 'Free agency is paused until the cut period');
+select expect('and so is a drop',
+  refuses(format('select drop_player(%L, %L)', :'PL', 'Alpha Man')), 'Free agency is paused until the cut period');
+select expect('and a waiver claim',
+  refuses(format('insert into waiver_claims (league_id, manager_id, add_player) select %L, id, %L from managers where league_id = %L and slot = %L',
+                 :'PL', 'Wire Man', :'PL', 'AAA')), 'Free agency is paused until the cut period');
+select expect('and a trade offer, though this league has no deadline',
+  refuses(format($f$insert into trades (league_id, from_manager, to_manager, offer, status)
+                    select %L, a.id, b.id, '{"give":["Alpha Man"],"get":[]}'::jsonb, 'open'
+                      from managers a, managers b
+                     where a.league_id = %L and a.slot = 'AAA' and b.league_id = %L and b.slot = 'BBB'$f$,
+                 :'PL', :'PL', :'PL')), 'Trades are closed for the playoffs');
+
+\o /dev/null
+reset role;
+select set_config('test.uid', :'PL2', false);
+set role authenticated;
+\o
+
+select expect('an offer made in time cannot be accepted now',
+  refuses('select accept_trade(''ffff8181-0000-0000-0000-0000000000b1'')'), 'Trades are closed for the playoffs');
+
+\o /dev/null
+reset role;
+select process_waivers(:'PL');
+\o
+
+\o /dev/null
+select set_config('test.uid', :'PL1', false);
+set role authenticated;
+\o
+
+select expect('the cut period cannot be opened mid-bracket',
+  refuses(format('select open_cut_period(%L)', :'PL')), 'The cut period opens after the playoffs');
+
+\o /dev/null
+reset role;
+\o
+
+select expect('a claim still pending is lost, and says why',
+  (select status || ': ' || reason from waiver_claims where league_id = :'PL' and add_player = 'Early Claim'),
+  'lost: Free agency is paused until the cut period');
+select expect('nobody has moved',
+  (select string_agg(m.slot || ' ' || r.player_name, ', ' order by m.slot, r.player_name)
+     from roster_slots r join managers m on m.id = r.manager_id where r.league_id = :'PL'),
+  'AAA Alpha Man, AAA Free Man, BBB Bravo Man');
+
+\o /dev/null
+insert into league_champions (league_id, season, manager_id, franchise)
+  select :'PL', 2026, id, 'Alpha' from managers where league_id = :'PL' and slot = 'AAA';
+select set_config('test.uid', :'PL1', false);
+set role authenticated;
+\o
+
+select expect('a champion does not end it',
+  refuses(format('select add_player(%L, %L)', :'PL', 'Another Man')), 'Free agency is paused until the cut period');
+
+\o /dev/null
+reset role;
+update leagues set season = 2027, draft_state = 'pending' where id = :'PL';
+delete from playoff_seeds where league_id = :'PL';
+\o
+
+select expect('nor does rolling into the next season', free_agency_paused(:'PL'), true);
+
+\o /dev/null
+select set_config('test.uid', :'PL2', false);
+set role authenticated;
+\o
+
+select expect('a manager cannot open the cut period',
+  refuses(format('select open_cut_period(%L)', :'PL')), 'Only the commissioner can open the cut period');
+
+\o /dev/null
+reset role;
+select set_config('test.uid', :'PL1', false);
+set role authenticated;
+\o
+
+select expect('the commissioner can', (select open_cut_period(:'PL') ->> 'ok'), 'true');
+select expect('and then a drop goes through',
+  refuses(format('select drop_player(%L, %L)', :'PL', 'Alpha Man')), null::text);
+select expect('and so does a pickup',
+  refuses(format('select add_player(%L, %L)', :'PL', 'Another Man')), null::text);
+
+\o /dev/null
+reset role;
+\o
+
+-- A league put back to before its draft has nothing to wait for.
+\o /dev/null
+update leagues set draft_state = 'complete' where id = :'PL';
+update leagues set free_agency_paused = true where id = :'PL';
+update leagues set draft_state = 'pending' where id = :'PL';
+\o
+
+select expect('a reset league is not left paused', free_agency_paused(:'PL'), false);

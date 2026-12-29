@@ -1,6 +1,9 @@
 import { freshenWeek } from "@/lib/live-refresh";
 import { postseasonFor } from "@/lib/postseason";
 import { pairLineups, totalOf, type Score } from "@/lib/matchup";
+import { slotsOf } from "@/data/league-sim";
+import { bestBallOdds } from "@/lib/best-ball-odds";
+import { livePlayers } from "@/lib/live-playoffs";
 import { recentAverages } from "@/lib/recent-form";
 import { teamGames } from "@/lib/nfl-week";
 import { outlookOf, winProbability } from "@/lib/win-probability";
@@ -271,6 +274,34 @@ export async function GET(req: Request) {
   const awayOutlook = outlookOf(rows.map((r) => playable(r.away)));
   const isFinal = (fixture?.final && isTheFixture) ?? false;
 
+  // Everybody on both rosters who can still score, not only the ten in the
+  // slots. Once the week is under way the slots fill with whoever has played,
+  // so a man still to kick off is out of it on nought — and the odds read
+  // off the lineup alone call a game over that he can still win. Before
+  // kickoff it counts depth, which in best ball is most of the game.
+  const { data: hurt } = await db
+    .from("nfl_players")
+    .select("name, injury_status")
+    .in("name", active.map((s) => s.player_name))
+    .not("injury_status", "is", null);
+  const context = {
+    scores,
+    averages,
+    games: byTeam,
+    injuries: new Map((hurt ?? []).map((r) => [r.name as string, r.injury_status as string])),
+    league: league?.settings ?? null,
+  };
+  const [ourMen, theirMen] = [ours, theirs].map((side) => livePlayers(side.map((s) => s.player_name), context));
+  const slotList = slotsOf(league?.settings ?? undefined);
+  // Played out the way round the fixture has it, whoever is on the left, so
+  // this page and the bracket give the same game the same number.
+  const odds =
+    isFinal
+      ? winProbability(homeOutlook, awayOutlook, true)
+      : fixture && !leftIsHome
+        ? 1 - bestBallOdds(theirMen, ourMen, slotList)
+        : bestBallOdds(ourMen, theirMen, slotList);
+
   return Response.json({
     week,
     scheduled: isTheFixture,
@@ -299,7 +330,14 @@ export async function GET(req: Request) {
     },
     // Not the share-of-points bar, which reads 100% for a side leading 40-0
     // with everything still to come. See win-probability.ts.
-    winProbability: winProbability(homeOutlook, awayOutlook, isFinal),
+    winProbability: odds,
+    // Every man on both sides, in or out of the slots, for the touchdown and
+    // score-mark animations. A finished week has none left to play.
+    watch: isFinal
+      ? []
+      : [ourMen, theirMen].flatMap((men, i) =>
+          men.map(({ name, points, state: at, stats }) => ({ name, points, stats, live: at !== "pre", side: i === 0 ? "home" : "away" })),
+        ),
     rows,
     // A game in progress, rather than "we hold some numbers for this week" —
     // which stayed true from the first kickoff until the next season.

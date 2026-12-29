@@ -42,6 +42,11 @@ export type MeState = {
    * the meantime, which is what the scorer assumes too.
    */
   scoring: ScoringFormat | null;
+  /**
+   * Whether the league is in playoff mode. Null until the server has said; the
+   * layout supplies the first answer (PlayoffMode.tsx).
+   */
+  playoffs: boolean | null;
 };
 
 /**
@@ -62,6 +67,7 @@ const CHECKING: MeState = {
   movesTab: null,
   duesNote: null,
   scoring: null,
+  playoffs: null,
 };
 
 let state: MeState = CHECKING;
@@ -103,14 +109,15 @@ async function load(): Promise<void> {
     const movesTab = typeof data.movesTab === "boolean" ? data.movesTab : null;
     const duesNote = typeof data.duesNote === "string" ? data.duesNote : null;
     const scoring = isScoringFormat(data.scoring) ? data.scoring : null;
+    const playoffs = typeof data.playoffs === "boolean" ? data.playoffs : null;
     if (data.configured === false) {
-      return publish({ status: "no-league", manager: null, movesTab, duesNote, scoring });
+      return publish({ status: "no-league", manager: null, movesTab, duesNote, scoring, playoffs });
     }
 
     publish(
       data.manager
-        ? { status: "signed-in", manager: data.manager as Me, movesTab, duesNote, scoring }
-        : { status: "signed-out", manager: null, movesTab, duesNote, scoring },
+        ? { status: "signed-in", manager: data.manager as Me, movesTab, duesNote, scoring, playoffs }
+        : { status: "signed-out", manager: null, movesTab, duesNote, scoring, playoffs },
     );
   } catch {
     // Offline, or the request was abandoned by a navigation. Whatever was

@@ -14,6 +14,8 @@ import { HEALTH_SHORT, type Health } from "@/lib/health";
 import { fanfare } from "@/lib/retro";
 import { biggestJump, fanfareText } from "@/lib/retro-cues";
 import { viceBanner } from "@/lib/vice";
+import { feedMatchup } from "./BigMomentLayer";
+import { usePlayoffMode } from "./PlayoffMode";
 import { vicePlay, vicePlayText, type ViceReading as Reading } from "@/lib/vice-cues";
 import DuesNotice from "./DuesNotice";
 import { AppView, GroupSkeleton, Note, bigItalic, hairline, heroPanel, ink, listPanel, tagStyle, tint } from "./RowList";
@@ -91,6 +93,7 @@ function View() {
   const [flash, setFlash] = useState<Record<string, { d: number; until: number }>>({});
   const last = useRef<{ key: string; pts: Map<string, number> } | null>(null);
   const lastMine = useRef<{ key: string; readings: Reading[] } | null>(null);
+  const playoffs = usePlayoffMode();
 
   // Scoring plays between two readings: every player on either side whose
   // points went up gets a chip, and — for the reader's own players in
@@ -111,7 +114,10 @@ function View() {
       if (Object.keys(gained).length) setFlash((f) => ({ ...f, ...gained }));
     }
 
-    if (next.mine) {
+    // In the playoffs a touchdown is BigMomentLayer's to play, for either side
+    // and in any skin, so the skins' own cues stand down.
+    if (playoffs) feedMatchup(next);
+    else if (next.mine) {
       const readings: Reading[] = next.rows.flatMap((row) =>
         row.home
           ? [{ name: row.home.name, points: row.home.points, live: row.home.live, statLine: row.home.statLine ?? "" }]
@@ -126,7 +132,7 @@ function View() {
       const play = next.live ? vicePlay(prior, readings) : null;
       if (play) viceBanner(play.kind, vicePlayText(play));
     }
-  }, []);
+  }, [playoffs]);
 
   const load = useCallback(async () => {
     try {
@@ -192,7 +198,7 @@ function View() {
         <DuesNotice />
         <Note tag={postseason ? (postseason.kind === "champion" ? "CHAMPIONS" : `WEEK ${bye} · PLAYOFFS`) : `WEEK ${bye}`}>
           {postseason ? postseason.message : "A bye this week — no fixture, so no board."}{" "}
-          <Link href={postseason ? "/standings?view=playoffs" : "/the-league"} style={{ color: "var(--ap-a300)" }}>
+          <Link href={playoffs ? "/playoffs" : postseason ? "/standings?view=playoffs" : "/the-league"} style={{ color: "var(--ap-a300)" }}>
             {postseason ? "See the bracket →" : "See the rest of the league →"}
           </Link>
         </Note>
