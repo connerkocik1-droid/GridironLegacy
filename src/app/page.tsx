@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import SignIn from "@/components/SignIn";
+import { playoffModeOn } from "@/lib/playoff-mode";
 import { currentManager } from "@/lib/session";
 import { isConfigured, serviceClient } from "@/lib/supabase";
 
@@ -63,8 +64,11 @@ export default async function HomePage() {
   // released, or which belongs to a league this deployment does not serve, used
   // to be shown the league anyway: a home page full of somebody else's team,
   // with no way back to the sign-in page, because this is the sign-in page.
-  if (await currentManager()) {
-    redirect("/lineup");
+  //
+  // In the playoffs it opens on the bracket instead.
+  const manager = await currentManager();
+  if (manager) {
+    redirect((await playoffModeOn(manager.league_id)) ? "/playoffs" : "/lineup");
   }
 
   const { league, franchises } = await loadFranchises();

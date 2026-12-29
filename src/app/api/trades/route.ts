@@ -243,6 +243,8 @@ export async function POST(req: Request) {
     .select("id")
     .single();
 
+  // The database's own no — the deadline, or the playoffs — in its own words.
+  if (error?.code === "55000") return Response.json({ error: error.message }, { status: 400 });
   if (error) {
     console.error("[trades] insert failed", error);
     return Response.json({ error: "Offer was not sent" }, { status: 500 });

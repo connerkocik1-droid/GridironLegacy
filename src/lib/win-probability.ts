@@ -34,7 +34,7 @@
  * too early is worse than one that hedges: the first tells somebody a game is
  * over when it is not.
  */
-const SPREAD = 0.65;
+export const SPREAD = 0.65;
 
 export interface Outlook {
   /** Points already on the board — players whose games have finished. */

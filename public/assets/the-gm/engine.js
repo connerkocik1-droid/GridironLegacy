@@ -137,17 +137,18 @@ const G={
    pos=1-pos;
   }
   if(log.length)log[log.length-1].wp=sc[1]>sc[0]?1:sc[1]<sc[0]?0:.5;
-  // season stats
-  for(const id in box){const p=S.p[id],b=box[id],s=p.s,z=k=>b[k]||0;if(p.p==='QB'){s[0]+=z('py');s[1]+=z('pt');s[2]+=z('ix');s[3]+=z('ry')}else if(p.p==='RB'){s[0]+=z('ry');s[1]+=z('rt')+z('ct');s[2]+=z('rv')}else if(p.p==='WR'||p.p==='TE'){s[0]+=z('re');s[1]+=z('rv');s[2]+=z('ct')}else if(p.p==='K'){s[0]+=z('fm');s[1]+=z('fa')}else if(p.p==='P')s[0]+=z('pu');else if(s.length>2){s[0]+=z('tk');s[1]=Math.round((s[1]+z('sk'))*10)/10;s[2]+=z('in')}}
-  const hurt=[];T.forEach(t=>POS.forEach(q=>{if(q==='K'||q==='P')return;G.st(R,t,q).forEach(p=>{if(Math.random()<(q==='QB'?.018:q==='RB'?.034:.026)){const w=pick([1,1,1,2,2,3,4,6,9,30]);hurt.push({p:p.i,t,w,n:pick(HURT)})}})}));
+  G.book(S,box);const hurt=G.hurts(R,T);
   return{s:sc,log:opt.log?log:0,box:opt.log?box:0,line:opt.log?line:0,hurt,ot};
  },
+ // Adds a game's box score to the season stats
+ book(S,box){for(const id in box){const p=S.p[id],b=box[id],s=p.s,z=k=>b[k]||0;if(p.p==='QB'){s[0]+=z('py');s[1]+=z('pt');s[2]+=z('ix');s[3]+=z('ry')}else if(p.p==='RB'){s[0]+=z('ry');s[1]+=z('rt')+z('ct');s[2]+=z('rv')}else if(p.p==='WR'||p.p==='TE'){s[0]+=z('re');s[1]+=z('rv');s[2]+=z('ct')}else if(p.p==='K'){s[0]+=z('fm');s[1]+=z('fa')}else if(p.p==='P')s[0]+=z('pu');else if(s.length>2){s[0]+=z('tk');s[1]=Math.round((s[1]+z('sk'))*10)/10;s[2]+=z('in')}}},
+ hurts(R,T){const hurt=[];T.forEach(t=>POS.forEach(q=>{if(q==='K'||q==='P')return;G.st(R,t,q).forEach(p=>{if(Math.random()<(q==='QB'?.018:q==='RB'?.034:.026)){const w=pick([1,1,1,2,2,3,4,6,9,30]);hurt.push({p:p.i,t,w,n:pick(HURT)})}})}));return hurt},
  clk(s){const r=900-(s%900);const m=Math.floor(r/60),x=r%60;return m+':'+(x<10?'0':'')+x},
  edges(R,t,o){const A=(t,q)=>G.avg(R,t,q);return{run:(A(t,'IOL')*.5+A(t,'RB')*.3+A(t,'OT')*.2)-(A(o,'IDL')*.55+A(o,'LB')*.45),pass:(A(t,'QB')*.45+A(t,'WR')*.35+A(t,'OT')*.2)-(A(o,'CB')*.45+A(o,'S')*.25+A(o,'EDGE')*.3),xrun:(A(o,'IOL')*.5+A(o,'RB')*.3+A(o,'OT')*.2)-82,xpass:(A(o,'QB')*.5+A(o,'WR')*.35+A(o,'TE')*.15)-82,rush:A(t,'EDGE')*.6+A(t,'IDL')*.4-A(o,'OT')*.6-A(o,'IOL')*.4}},
  myGame(S){if(S.phase==='REG')return S.g.find(g=>g.w===S.week&&!g.s&&(g.a===S.team||g.h===S.team));if(S.phase==='PO')return S.po.g.find(g=>!g.s&&(g.a===S.team||g.h===S.team));return null},
  week(S,plan){
   const R=G.idx(S),po=S.phase==='PO',gs=po?S.po.g:S.g.filter(g=>g.w===S.week&&!g.s);let mine=null;const hurt=[];
-  for(const g of gs){const m=g.a===S.team||g.h===S.team,r=G.play(S,R,g.a,g.h,{log:m,plan:m?plan:0,po,neutral:po&&S.po.r===3});g.s=r.s;if(r.ot)g.ot=1;hurt.push(...r.hurt);
+  for(const g of gs){const m=g.a===S.team||g.h===S.team,r=m&&PB.live(S)?PB.close(S,R,plan):G.play(S,R,g.a,g.h,{log:m,plan:m?plan:0,po,neutral:po&&S.po.r===3});g.s=r.s;if(r.ot)g.ot=1;hurt.push(...r.hurt);
    if(!po){const A=S.t[g.a],H=S.t[g.h];A.pf+=r.s[0];A.pa+=r.s[1];H.pf+=r.s[1];H.pa+=r.s[0];if(r.s[0]>r.s[1]){A.w++;H.l++}else if(r.s[0]<r.s[1]){H.w++;A.l++}else{A.d++;H.d++}}
    if(m){mine={g,...r,a:g.a,h:g.h,lab:po?S.po.names[S.po.r]:'Week '+S.week,rec0:0};const us=g.a===S.team?0:1,d=r.s[us]-r.s[1-us],op=us?g.a:g.h,u=G.unit(S,R,S.team),v=G.unit(S,R,op),e=1/(1+Math.exp(-((u.o+u.d)-(v.o+v.d))*.11));
     S.owner=clamp(S.owner+((d>0?1:d<0?0:.5)-e)*(po?9:5),0,100);
@@ -156,7 +157,7 @@ const G={
   for(const h of hurt){const p=S.p[h.p];p.j={n:h.n,w:h.w};if(h.t===S.team)G.say(S,p.n+' ('+p.p+') hurts his '+h.n.toLowerCase().replace('concussion','head')+', out '+(h.w>=30?'for the season':h.w+(h.w>1?' weeks':' week'))+'.',3)}
   if(S.inst.o>0)S.inst.o--;if(S.inst.d>0)S.inst.d--;
   if(!po){S.week++;if(S.week>S.wks)G.seed(S)}else G.nextRound(S);
-  S.last=mine;return mine;
+  S.pg=0;S.last=mine;return mine;
  },
  cmp(S){return(a,b)=>{const A=S.t[a],B=S.t[b];return G.pct(B)-G.pct(A)||(B.pf-B.pa)-(A.pf-A.pa)}},
  seeds(S,conf){const c=G.cmp(S),ds=['East','North','South','West'].map(d=>TM.filter(t=>t.conf===conf&&t.div===d).map(t=>t.i).sort(c));const w=ds.map(d=>d[0]).sort(c),r=ds.flatMap(d=>d.slice(1)).sort(c);return w.concat(r)},
@@ -294,6 +295,9 @@ const G={
  },
  startDraft(S){S.phase='DRAFT';S.dr=S.picks.filter(p=>p.y===S.year).sort((a,b)=>a.n-b.n).map(p=>p.id);S.cur=0;S.dl=[];G.say(S,'The '+S.year+' draft is open. '+TM[G.pk(S).t].name+' are on the clock.',1)},
  pk(S){return S.picks.find(p=>p.id===S.dr[S.cur])},
+ // Your own picks, made for you: 'need' weighs your roster, 'best' takes the top of the board
+ rank(S,R,style){const T=S.team,n={};S.dl.forEach(d=>{if(d.t===T){const q=S.p[d.p].p;n[q]=(n[q]||0)+1}});const k=G.pk(S),w=style==='best'?2.5:k.n<40?9:15;return S.cls.filter(c=>!c.gone).slice(0,style==='best'?10:26).map(c=>{const nd=G.needOf(R,T,c.p)-(n[c.p]||0)*(c.p==='QB'?2:.7);let s=-c.rk*(k.n<40?1:.5)+nd*w;if((c.p==='QB'||c.p==='K'||c.p==='P')&&(n[c.p]||G.avg(R,T,c.p)>=86))s-=45;return{c,s,nd}}).sort((a,b)=>b.s-a.s)},
+ autoPick(S,R,style){const c=G.rank(S,R,style)[0].c;G.take(S,G.pk(S),c,R);return c},
  aiPick(S,R){const k=G.pk(S),av=S.cls.filter(c=>!c.gone).slice(0,14);let b=null,bs=-1e9;for(const c of av){const nd=G.needOf(R,k.t,c.p);let s=-c.rk*(k.n<40?1:.45)+nd*(k.n<40?7:12)+gauss()*3;if(c.p==='QB'&&G.avg(R,k.t,'QB')>=88)s-=45;if(s>bs){bs=s;b=c}}G.take(S,k,b,R)},
  take(S,k,c,R){c.gone=1;const n=k.n,apy=Math.max(minPay(0),Math.round((105*Math.exp(-.045*(n-1))+14*Math.exp(-.006*(n-1)))*G.infl)),d=[0,1,2,3].map(i=>{const v=Math.round(apy*(.76+.16*i)),pr=Math.round(apy*(n<=32?.5:.2));return[Math.max(v,pr+8),pr,n<=32?Math.max(0,v-pr):i===0?4:0]});
   const p={i:S.p.length,n:c.n,p:c.p,t:k.t,a:c.a,o:c.o,q:c.q,x:0,k:0,s:G.zero(c.p),j:0,c:d,v:0,dr:n,dy:S.year,sc:c.sc};S.p.push(p);k.u=1;S.dl.push({n,t:k.t,p:p.i,c:c.i,mine:k.t===S.team});if(R)R[k.t][c.p].push(p);if(k.t===S.team)G.say(S,'Drafted '+c.n+' ('+c.p+', '+c.sc+') at No. '+n+'.',2);S.cur++;if(S.cur>=S.dr.length)G.endDraft(S)},

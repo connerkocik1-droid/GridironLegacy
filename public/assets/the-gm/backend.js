@@ -11,7 +11,7 @@ const BE=(()=>{
  const loc=()=>ls(LK)||{};
  const api={cloud:false,why:'',
   // ---- league data
-  async league(){const[l,c]=await Promise.all([json('league.json'),json('classes.json')]);initLeague(l,c)},
+  async league(){const[l,c]=await Promise.all([json('league.json'),json('classes.json')]);initLeague(l,c);json('faces.json').then(f=>{FACES=f}).catch(()=>{})},
   async season(y){return cache[y]||(cache[y]=await json('s'+y+'.json'))},
   // ---- connection
   async connect(){try{if(!window.claude||!claude.use)return false;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);const id=db&&user?await user.id():null;if(!id)return false;const c=db.collection('data/users/'+id);await again(()=>c.where('k','==','save').get());col=c;api.cloud=true;return true}catch(e){return false}},

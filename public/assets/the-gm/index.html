@@ -157,6 +157,11 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 <sc-if value="{{ is.draft }}">
 <div class="row sp"><h1>{{ dr.h }}</h1><div class="row"><sc-if value="{{ dr.live }}"><button class="btn" onClick="{{ dr.one }}">Next pick</button><button class="btn" onClick="{{ dr.all }}">Sim to my pick</button></sc-if></div></div>
 <sc-if value="{{ dr.on }}"><div class="pan hp row" style="gap: 18px"><span class="big num">{{ dr.no }}</span><span class="chip big" style="--tc: {{ dr.col }}">{{ dr.id }}</span><div style="flex: 1 1 240px"><h2 class="nm">{{ dr.who }}</h2><p class="mu">{{ dr.sub }}</p></div><sc-for list="{{ dr.next }}" as="n"><div style="text-align: center"><span class="chip {{ n.ring }}" style="--tc: {{ n.col }}">{{ n.id }}</span><div class="mu num" style="font-size: 12px; margin-top: 5px">{{ n.n }}</div></div></sc-for></div></sc-if>
+<sc-if value="{{ dr.on }}"><div class="g2">
+<sc-if value="{{ dr.mine }}"><div class="pan col"><h3>Your scouts like</h3><sc-for list="{{ dr.sug }}" as="p"><div class="row sp sg"><button class="lk" style="flex: 1 1 170px" onClick="{{ p.open }}"><span class="pp" style="--pc: {{ p.col }}">{{ p.p }}</span> {{ p.n }}<br><span class="mu" style="font-size: 13px">{{ p.x }}, {{ p.sc }}</span></button><button class="btn sm" onClick="{{ p.go }}">Draft him</button></div></sc-for></div></sc-if>
+<div class="pan col"><h3>Sim the draft</h3><sc-if value="{{ dr.mine }}"><div class="row"><button class="go" onClick="{{ dr.ai }}">Let the AI make this pick</button></div></sc-if><div class="row"><label for="dto" class="mu">Sim to</label><select id="dto" class="btn" value="{{ dr.dv }}" onChange="{{ dr.set }}"><sc-for list="{{ dr.opts }}" as="o"><option value="{{ o.v }}">{{ o.n }}</option></sc-for></select><button class="btn" onClick="{{ dr.goTo }}">Go</button></div><p class="mu" style="font-size: 13px">{{ dr.mx }}</p><div class="row"><span class="mu" id="dst">AI drafts for</span><div class="row" role="group" aria-labelledby="dst" style="gap: 6px"><sc-for list="{{ dr.st }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div></div>
+<sc-if value="{{ dr.hasCls }}"><div class="pan col"><h3>Your picks so far</h3><sc-for list="{{ dr.cls }}" as="p"><button class="mg" onClick="{{ p.go }}"><span class="mp" style="--pc: {{ p.col }}">{{ p.p }}</span><span class="mn">{{ p.n }}<small>{{ p.no }}</small></span><span class="mo {{ p.oc }}">{{ p.o }}</span></button></sc-for></div></sc-if>
+</div></sc-if>
 <sc-if value="{{ dr.hasOff }}"><div class="g3"><sc-for list="{{ dr.off }}" as="o"><div class="pan row sp"><div style="flex: 1 1 200px"><b>{{ o.t }} want to move up</b><p class="mu">{{ o.x }}</p></div><button class="btn" onClick="{{ o.go }}">Trade down</button></div></sc-for></div></sc-if>
 <div class="row sp"><p class="mu">{{ dr.x }}</p><span class="num">{{ dr.visits }}</span></div>
 <div class="wbx"><div class="wall"><sc-for list="{{ dr.wall }}" as="c"><div class="wc"><div class="wh" style="--pc: {{ c.col }}">{{ c.p }}</div><sc-for list="{{ c.l }}" as="p"><button class="{{ p.cls }}" onClick="{{ p.go }}">{{ p.n }}<small class="cl"><span>{{ p.s }}</span><span>{{ p.v }}</span></small></button></sc-for></div></sc-for></div></div>
@@ -164,7 +169,7 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 
 <sc-if value="{{ is.staff }}">
 <div class="row sp"><h1>Coaching staff</h1><span class="mu">{{ sf.x }}</span></div>
-<div class="g3"><sc-for list="{{ sf.cur }}" as="c"><div class="pan col"><h3>{{ c.role }}</h3><div class="row sp" style="flex-wrap: nowrap"><h2 class="nm">{{ c.n }}</h2><span class="rt {{ c.oc }}">{{ c.r }}</span></div><p class="mu">{{ c.x }}</p><sc-if value="{{ c.can }}"><button class="btn" onClick="{{ c.fire }}">{{ c.ft }}</button></sc-if></div></sc-for></div>
+<div class="g3"><sc-for list="{{ sf.cur }}" as="c"><div class="pan col"><h3>{{ c.role }}</h3><div class="row sp" style="flex-wrap: nowrap"><sc-if value="{{ c.ph }}"><img class="cpic" key="{{ c.ph }}" src="{{ c.ph }}" alt="" onError="{{ c.bad }}"/></sc-if><h2 class="nm" style="flex: 1 1 auto; min-width: 0">{{ c.n }}</h2><span class="rt {{ c.oc }}">{{ c.r }}</span></div><p class="mu">{{ c.x }}</p><sc-if value="{{ c.can }}"><button class="btn" onClick="{{ c.fire }}">{{ c.ft }}</button></sc-if></div></sc-for></div>
 <div class="pan ox"><h2 style="margin-bottom: 8px">Candidates</h2><table class="t"><thead><tr><th scope="col">Coach</th><th scope="col">Now</th><th scope="col" class="r">Rating</th><th scope="col">Brings</th><th scope="col" class="r">Fit with your roster</th><th scope="col">Hire as</th></tr></thead><tbody><sc-for list="{{ sf.rows }}" as="c"><tr><th scope="row">{{ c.n }}</th><td>{{ c.job }}</td><td class="r"><span class="rt {{ c.oc }}">{{ c.r }}</span></td><td>{{ c.s }}</td><td class="r">{{ c.f }}</td><td><div class="row" style="gap: 6px"><sc-for list="{{ c.b }}" as="b"><button class="btn sm" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></td></tr></sc-for></tbody></table></div>
 </sc-if>
 
@@ -177,9 +182,30 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 </sc-if>
 
 <sc-if value="{{ is.game }}">
+<sc-if value="{{ pb.on }}">
+<h1>{{ pb.lab }}</h1>
+<div class="pan hp sb pbs">
+<div class="sc"><span class="chip big" style="--tc: {{ pb.ac }}">{{ pb.a }}</span><span class="big num">{{ pb.as }}</span><span class="mu">at</span><span class="big num">{{ pb.hs }}</span><span class="chip big" style="--tc: {{ pb.hc }}">{{ pb.hh }}</span></div>
+<div class="wpg"><div class="row sp" style="font-size: 13px"><span class="mu">Your chance to win</span><b class="num">{{ pb.wp }}</b></div><svg viewBox="0 0 300 60" preserveAspectRatio="none" style="width: 100%; height: 56px; display: block" role="img" aria-label="Win chance through the game"><line x1="0" y1="30" x2="300" y2="30" stroke="var(--n7)" stroke-width="1"></line><polyline points="{{ pb.pts }}" fill="none" stroke="var(--a4)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline></svg></div>
+<div class="col" style="gap: 3px"><div class="nm2 num">{{ pb.clk }}</div><div class="mu num" style="font-size: 13px">{{ pb.to }}</div></div>
+</div>
+<sc-if value="{{ pb.over }}"><div class="pan hp row sp"><h2 class="nm">{{ pb.won }}</h2><button class="go" onClick="{{ pb.end }}">Finish the week</button></div></sc-if>
+<sc-if value="{{ pb.play }}">
+<div class="ff" aria-hidden="true"><div class="ez" style="--tc: {{ pb.ac }}">{{ pb.a }}</div><div class="ez r" style="--tc: {{ pb.hc }}">{{ pb.hh }}</div><i class="tr" style="left: {{ pb.tl }}%; width: {{ pb.tw }}%"></i><sc-if value="{{ pb.hasFd }}"><i class="fd" style="left: {{ pb.fd }}%"></i></sc-if><i class="{{ pb.dir }}" style="left: {{ pb.ball }}%; --tc: {{ pb.bc }}"></i></div>
+<div class="row sp sit"><div><h2 class="nm">{{ pb.sit }}</h2><p class="mu">{{ pb.who }}. {{ pb.look }}</p></div><div class="row"><sc-if value="{{ pb.run }}"><span class="mu" style="font-size: 13px">{{ pb.rx }}</span></sc-if><sc-if value="{{ pb.canTo }}"><button class="btn sm" onClick="{{ pb.tout }}">{{ pb.tot }}</button></sc-if></div></div>
+<div aria-live="polite"><sc-if value="{{ pb.hasLp }}"><div class="{{ pb.lp.cls }}"><span><b>{{ pb.lp.x }}</b> <span class="mu">{{ pb.lp.v }}</span></span><span class="big num">{{ pb.lp.y }}</span></div></sc-if></div>
+<div class="pan col">
+<sc-for list="{{ pb.grp }}" as="g"><div class="col" style="gap: 7px"><h3>{{ g.h }}</h3><div class="cg"><sc-for list="{{ g.l }}" as="p"><button class="{{ p.cls }}" onClick="{{ p.go }}"><b>{{ p.t }}</b><span>{{ p.x }}</span><sc-if value="{{ p.rec }}"><em>Coordinator's pick</em></sc-if></button></sc-for></div></div></sc-for>
+<sc-if value="{{ pb.hasT }}"><div class="row"><span class="mu" id="tmp">Tempo</span><div class="row" role="group" aria-labelledby="tmp" style="gap: 6px"><sc-for list="{{ pb.tempo }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div></sc-if>
+</div>
+<div class="pan col"><h3>Sim</h3><div class="row"><sc-for list="{{ pb.sims }}" as="b"><button class="btn" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div><div class="row"><span class="mu" id="ycl">You call</span><div class="row" role="group" aria-labelledby="ycl" style="gap: 6px"><sc-for list="{{ pb.you }}" as="b"><button class="{{ b.cls }}" aria-pressed="{{ b.on }}" onClick="{{ b.go }}">{{ b.t }}</button></sc-for></div></div></div>
+</sc-if>
+<div class="g2"><sc-if value="{{ pb.hasLog }}"><div class="pan"><h2 style="margin-bottom: 6px">Last plays</h2><sc-for list="{{ pb.log }}" as="l"><div class="pl"><span class="num mu">{{ l.c }}</span><span class="chip" style="--tc: {{ l.col }}">{{ l.t }}</span><span><span class="mu num">{{ l.d }}</span> {{ l.x }} <span class="mu" style="font-size: 13px">{{ l.v }}</span></span><b class="num {{ l.yc }}" style="text-align: right">{{ l.y }}</b></div></sc-for></div></sc-if>
+<sc-if value="{{ pb.hasDr }}"><div class="pan"><h2 style="margin-bottom: 6px">Drive chart</h2><sc-for list="{{ pb.dr }}" as="d"><div class="dv sm"><span class="num mu">{{ d.c }}</span><span class="chip" style="--tc: {{ d.col }}">{{ d.t }}</span><div class="trk"><i class="{{ d.k }}" style="left: {{ d.l }}%; width: {{ d.w }}%"></i></div><span><span class="{{ d.tc }}">{{ d.x }}</span> <span class="mu" style="font-size: 13px">{{ d.n }}</span></span><b class="num" style="text-align: right">{{ d.s }}</b></div></sc-for></div></sc-if></div>
+</sc-if>
 <sc-if value="{{ ga.none }}"><h1>Game day</h1><div class="pan"><p>{{ ga.nx }}</p></div></sc-if>
 <sc-if value="{{ ga.pre }}">
-<div class="row sp"><h1>{{ ga.h }}</h1><button class="go" onClick="{{ ga.kick }}">Kick off</button></div>
+<div class="row sp"><h1>{{ ga.h }}</h1><div class="row"><button class="go" onClick="{{ ga.play }}">Call the plays</button><button class="btn" onClick="{{ ga.kick }}">Kick off and watch</button><button class="btn" onClick="{{ ga.sim }}">Sim it</button></div></div>
 <div class="g3">
 <div class="pan col"><h2>The matchup</h2><sc-for list="{{ ga.cmp }}" as="c"><div class="col" style="gap: 4px"><div class="row sp"><span>{{ c.a }}</span><b class="{{ c.c }}">{{ c.v }}</b></div><div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px"><div class="bar" style="transform: scaleX(-1)"><i style="width: {{ c.x }}%"></i></div><div class="bar"><i class="b" style="width: {{ c.y }}%"></i></div></div></div></sc-for><p class="mu" style="font-size: 13px">Your side is on the left of each bar. {{ ga.odds }}</p></div>
 <div class="pan col"><h2>When you have the ball</h2><p>{{ ga.oh }}</p><sc-for list="{{ ga.op }}" as="p"><button class="{{ p.cls }}" aria-pressed="{{ p.on }}" onClick="{{ p.go }}"><b>{{ p.t }}</b><span class="mu">{{ p.x }}</span></button></sc-for></div>
@@ -201,7 +227,7 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 
 <sc-if value="{{ pl.on }}">
 <aside class="side" aria-label="Player card" style="--tc: {{ pl.tc }}; --pc: {{ pl.col }}; --w: {{ pl.w }}">
-<div class="face"><span class="in" aria-hidden="true">{{ pl.ini }}</span><span class="fp">{{ pl.p }}</span><button class="btn sm x" onClick="{{ pl.close }}">Close</button><div class="nn"><div style="min-width: 0"><div class="fn">{{ pl.fn }}</div><h2>{{ pl.ln }}</h2></div><span class="big">{{ pl.o }}</span></div></div>
+<div class="face"><sc-if value="{{ pl.ph }}"><img class="pic" key="{{ pl.ph }}" src="{{ pl.ph }}" alt="" onError="{{ pl.bad }}"/></sc-if><sc-if value="{{ pl.noph }}"><span class="in" aria-hidden="true">{{ pl.ini }}</span></sc-if><span class="fp">{{ pl.p }}</span><button class="btn sm x" onClick="{{ pl.close }}">Close</button><div class="nn"><div style="min-width: 0"><div class="fn">{{ pl.fn }}</div><h2>{{ pl.ln }}</h2></div><span class="big">{{ pl.o }}</span></div></div>
 <p class="mu">{{ pl.sub }}<sc-if value="{{ pl.pot }}">. <span class="acc">{{ pl.pot }}</span></sc-if></p>
 <sc-if value="{{ pl.inj }}"><p class="warn">{{ pl.inj }}</p></sc-if>
 <p>{{ pl.st }}</p>
@@ -226,6 +252,7 @@ try{s=(JSON.parse(g("gm.set.v2")||"{}")||{}).skin||(g("pylon:theme")==="light"?"
 <script src="react-dom.production.min.js"></script>
 <script src="template.js"></script>
 <script src="engine.js"></script>
+<script src="plays.js"></script>
 <script src="backend.js"></script>
 <script src="app.js"></script>
 </body>
