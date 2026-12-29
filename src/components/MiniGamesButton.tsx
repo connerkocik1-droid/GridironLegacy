@@ -31,13 +31,12 @@ export default function MiniGamesButton() {
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 22,
-            letterSpacing: "-.02em",
             color: "var(--text)",
           }}
         >
           Mini-games
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
           Daily 7&rsquo;s, Pick-&rsquo;Em, 20-0 Mode and the mock draft.
         </div>
       </div>

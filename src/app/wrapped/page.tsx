@@ -1,4 +1,3 @@
-import { Saira } from "next/font/google";
 import { redirect } from "next/navigation";
 import SeasonWrapped from "@/components/SeasonWrapped";
 import { loadWrapped } from "@/lib/season-wrapped-data";
@@ -6,8 +5,6 @@ import { currentManager } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Season Wrapped · Pylon Fantasy" };
-
-const saira = Saira({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-saira" });
 
 /**
  * The manager's own season, told back to them. Shut until the title game is
@@ -19,9 +16,5 @@ export default async function WrappedPage() {
   const wrapped = await loadWrapped(manager.league_id);
   if (!wrapped) redirect("/");
 
-  return (
-    <div className={saira.variable}>
-      <SeasonWrapped season={wrapped.season} year={wrapped.year} people={wrapped.people} meId={manager.id} />
-    </div>
-  );
+  return <SeasonWrapped season={wrapped.season} year={wrapped.year} people={wrapped.people} meId={manager.id} />;
 }

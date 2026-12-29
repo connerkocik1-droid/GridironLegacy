@@ -36,8 +36,7 @@ interface Manager {
 
 const label: React.CSSProperties = {
   display: "block",
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--text-dim)",
   marginBottom: 6,
 };
@@ -61,8 +60,6 @@ const action = (enabled: boolean): React.CSSProperties => ({
   borderRadius: "var(--radius-sm)",
   font: "inherit",
   fontSize: 12,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
   cursor: enabled ? "pointer" : "default",
   opacity: enabled ? 1 : 0.45,
 });
@@ -210,7 +207,7 @@ export default function DraftSettings({
             >
               <span
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 12,
                   color: "var(--text-muted)",
                   minWidth: 108,
                   flex: "0 0 auto",
@@ -220,14 +217,14 @@ export default function DraftSettings({
               </span>
 
               {last ? (
-                <span style={{ fontSize: 11, color: "var(--text-dim)", width: 92, flex: "0 0 auto" }}>
+                <span style={{ fontSize: 12, color: "var(--text-dim)", width: 92, flex: "0 0 auto" }}>
                   to the end
                 </span>
               ) : (
                 <label
                   style={{ display: "inline-flex", alignItems: "center", gap: 6, flex: "0 0 auto" }}
                 >
-                  <span style={{ fontSize: 11, color: "var(--text-dim)" }}>through round</span>
+                  <span style={{ fontSize: 12, color: "var(--text-dim)" }}>through round</span>
                   <input
                     value={row.through}
                     onChange={(e) =>
@@ -252,7 +249,7 @@ export default function DraftSettings({
                   aria-label={`Tier ${i + 1} seconds a pick`}
                   style={{ ...field, width: 62 }}
                 />
-                <span style={{ fontSize: 11, color: "var(--text-dim)" }}>seconds</span>
+                <span style={{ fontSize: 12, color: "var(--text-dim)" }}>seconds</span>
               </label>
 
               {tiers.length > 1 ? (
@@ -263,7 +260,7 @@ export default function DraftSettings({
                   style={{
                     ...action(!busy),
                     padding: "6px 10px",
-                    fontSize: 11,
+                    fontSize: 12,
                     minHeight: 34,
                     marginLeft: "auto",
                   }}
@@ -309,13 +306,13 @@ export default function DraftSettings({
       </div>
 
       {parsed == null ? (
-        <p style={{ fontSize: 11.5, color: "var(--warn)", lineHeight: 1.6, margin: "0 0 12px" }}>
+        <p style={{ fontSize: 12, color: "var(--warn)", lineHeight: 1.6, margin: "0 0 12px" }}>
           Each tier needs {MIN_SECONDS}–{MAX_SECONDS} seconds, and each one has to
           end on a later round than the one above it.
         </p>
       ) : null}
 
-      <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 18px" }}>
+      <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 18px" }}>
         A pick left to run out is drafted for the manager from their queue, and
         from ADP and what their roster still needs when the queue is empty — so
         the clock is what keeps the night moving rather than a punishment. Past
@@ -323,7 +320,7 @@ export default function DraftSettings({
         being a thrill by round four.
       </p>
 
-      <div style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 8 }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 8 }}>
         PICK ORDER
       </div>
 
@@ -368,7 +365,7 @@ export default function DraftSettings({
           >
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 color: "var(--text-dim)",
                 width: 22,
                 fontVariantNumeric: "tabular-nums",
@@ -376,7 +373,7 @@ export default function DraftSettings({
             >
               {i + 1}
             </span>
-            <span style={{ fontSize: 10, color: "var(--text-dim)", width: 44 }}>{slot}</span>
+            <span style={{ fontSize: 12, color: "var(--text-dim)", width: 44 }}>{slot}</span>
             <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, flex: 1, minWidth: 0 }}>
               {bySlot.get(slot)?.franchise ?? slot}
             </span>
@@ -386,7 +383,7 @@ export default function DraftSettings({
                   onClick={() => move(i, -1)}
                   disabled={busy || i === 0}
                   aria-label={`Move ${bySlot.get(slot)?.franchise ?? slot} up`}
-                  style={{ ...action(!busy && i > 0), padding: "3px 9px", fontSize: 11 }}
+                  style={{ ...action(!busy && i > 0), padding: "3px 9px", fontSize: 12 }}
                 >
                   ↑
                 </button>
@@ -394,7 +391,7 @@ export default function DraftSettings({
                   onClick={() => move(i, 1)}
                   disabled={busy || i === current.length - 1}
                   aria-label={`Move ${bySlot.get(slot)?.franchise ?? slot} down`}
-                  style={{ ...action(!busy && i < current.length - 1), padding: "3px 9px", fontSize: 11 }}
+                  style={{ ...action(!busy && i < current.length - 1), padding: "3px 9px", fontSize: 12 }}
                 >
                   ↓
                 </button>

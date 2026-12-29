@@ -1,20 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { useRefreshable } from "@/lib/use-refresh";
+import { useRouter } from "next/navigation";
 import { useLogos } from "@/lib/use-logos";
-import { recordText } from "@/lib/record";
-import TeamCrest from "./TeamCrest";
-import { AppView, GroupSkeleton, Note, RowGroup, type RowSpec, type RowTag } from "./RowList";
+import { useRefreshable } from "@/lib/use-refresh";
+import { Message, Ring, Screen, YOU, ordinal, personOf } from "./ui";
 
 interface Side {
   id: string;
   name: string;
   franchise: string;
-  division?: string | null;
   points: number | null;
-  record: { w: number; l: number; t: number };
 }
 
 interface Game {
@@ -25,332 +21,153 @@ interface Game {
   playoff?: boolean;
   bracket?: string;
   forPlace?: number | null;
-  mine: boolean;
   home: Side;
   away: Side;
-  /** The home side's chance, for the week in progress. */
-  winProbability?: number | null;
 }
 
 interface Schedule {
   meId: string;
-  league: { name: string; season: number } | null;
   weeks: number[];
   liveWeek: number | null;
   regularWeeks?: number;
-  playoffTeams?: number;
   games: Game[];
 }
 
-/** Where the reader stands for the playoffs: a seed now, or the picture's. */
-interface Seed {
-  seed: number;
-  field: number;
-  drawn: boolean;
-}
+/** An unclaimed franchise has no person to name. */
+const who = (s: Side) => personOf({ ...s, name: s.name === "Open" ? null : s.name });
 
-const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
-const signed = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`;
-const first = (name: string) => (name !== "Open" ? name.split(" ")[0] : null);
-
-/** What a postseason game was for, as a tag. */
-function bracketTag(g: Game): RowTag | null {
-  if (!g.playoff) return null;
-  if (g.bracket === "toilet") return { label: "TOILET BOWL", tone: "flat" };
-  if (g.bracket === "consolation") return { label: g.forPlace ? `FOR ${ordinal(g.forPlace).toUpperCase()}` : "CONSOLATION", tone: "flat" };
-  if (g.bracket === "place") return { label: `FOR ${ordinal(g.forPlace ?? 0).toUpperCase()}`, tone: "flat" };
-  return { label: g.forPlace === 1 ? "CHAMPIONSHIP" : "PLAYOFFS", tone: "live" };
+function what(g: Game): string {
+  if (!g.playoff) return g.divisional ? "div" : "";
+  if (g.bracket === "toilet") return "toilet";
+  if (g.forPlace) return g.forPlace === 1 ? "title" : `for ${ordinal(g.forPlace)}`;
+  return g.bracket === "consolation" ? "cons." : "playoff";
 }
 
 /**
- * The League → Schedule: every game a manager plays this year.
- *
- * Played weeks carry the result, the score and the margin, and the opponent's
- * record now; tapped, each team's score against its own season average, and
- * any other week the two meet. The week in progress carries the live score
- * and the win probability, and opens the matchup. Weeks ahead carry the
- * opponent's record and how much they score; tapped, the earlier meetings and
- * the edge between the two. DIV marks a division game and REMATCH a repeat
- * opponent. Then where the reader stands for the playoffs, a tap from the
- * playoff picture.
+ * Manager → Schedule: a team's whole season on one screen. A win runs right of
+ * the line and a loss left, as far as it was won or lost by. The crests along
+ * the top put any other team's season there instead, and a week opens its game.
  */
 export default function SeasonSchedule() {
   const logos = useLogos();
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  const [seed, setSeed] = useState<Seed | null>(null);
+  const router = useRouter();
+  const [data, setData] = useState<Schedule | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [team, setTeam] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
       const res = await fetch("/api/schedule", { cache: "no-store" });
       if (res.status === 401) return setError("Sign in to see your schedule.");
       if (!res.ok) throw new Error(String(res.status));
-      setSchedule(await res.json());
+      setData(await res.json());
       setError(null);
     } catch {
-      setError("Could not load the schedule.");
-    }
-    // Where the reader stands for the playoffs. Not the page's point, so a
-    // failure here only leaves that row off.
-    try {
-      const res = await fetch("/api/playoffs", { cache: "no-store" });
-      if (!res.ok) return;
-      const p = await res.json();
-      if (p.seeded) {
-        const all = [...(p.seeds ?? []), ...(p.consolationSeeds ?? [])] as { seed: number; mine: boolean }[];
-        const mine = all.find((s) => s.mine);
-        setSeed(mine ? { seed: mine.seed, field: (p.seeds ?? []).length, drawn: true } : null);
-      } else if (p.picture) {
-        const mine = (p.picture.rows as { seed: number; mine: boolean }[]).find((r) => r.mine);
-        setSeed(mine ? { seed: mine.seed, field: p.picture.field, drawn: false } : null);
-      }
-    } catch {
-      // See above.
+      setError("Could not load the schedule. Pull down to try again.");
     }
   }, []);
-
   useRefreshable(load);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
 
-  if (error && !schedule) {
-    return (
-      <AppView>
-        <Note tag="SCHEDULE" tone="warn">{error}</Note>
-      </AppView>
-    );
-  }
-  if (!schedule) {
-    return (
-      <AppView>
-        <GroupSkeleton rows={8} />
-      </AppView>
-    );
-  }
+  if (!data) return error ? <Message>{error}</Message> : <Message busy />;
+  if (!data.games.length) return <Message>The schedule shows here once the commissioner makes it.</Message>;
 
-  const me = schedule.meId;
-  const regularWeeks = schedule.regularWeeks ?? Math.max(0, ...schedule.weeks);
-  const regular = schedule.games.filter((g) => !g.playoff);
-  const mine = schedule.games.filter((g) => g.mine).sort((a, b) => a.week - b.week);
-  const mineRegular = mine.filter((g) => !g.playoff);
-  const byWeek = new Map(mine.map((g) => [g.week, g]));
+  const teams = new Map<string, Side>();
+  for (const g of data.games) for (const s of [g.home, g.away]) if (!teams.has(s.id)) teams.set(s.id, s);
+  const list = [...teams.values()].sort((a, b) => Number(b.id === data.meId) - Number(a.id === data.meId) || who(a).localeCompare(who(b)));
+  const me = team && teams.has(team) ? team : teams.has(data.meId) ? data.meId : list[0].id;
+  const you = me === data.meId;
+  const lastWeek = Math.max(...data.games.map((g) => g.week), data.regularWeeks ?? 0);
+  const weeks = Array.from({ length: lastWeek }, (_, i) => i + 1);
 
-  const us = (g: Game) => (g.home.id === me ? g.home : g.away);
-  const them = (g: Game) => (g.home.id === me ? g.away : g.home);
-  const result = (g: Game) => {
-    const [a, b] = [us(g).points ?? 0, them(g).points ?? 0];
-    return a > b ? "W" : a < b ? "L" : "T";
-  };
-
-  // Every franchise's scoring so far: points per settled regular-season game.
-  const scored = new Map<string, { pf: number; games: number }>();
-  for (const g of regular) {
-    if (!g.final) continue;
-    for (const s of [g.home, g.away]) {
-      const t = scored.get(s.id) ?? { pf: 0, games: 0 };
-      scored.set(s.id, { pf: t.pf + (s.points ?? 0), games: t.games + 1 });
+  // The record is the regular season's, as the standings count it; the run is every game.
+  let [w, l, t, run] = [0, 0, 0, 0];
+  let best: { by: number; over: string; week: number } | null = null;
+  const rows = weeks.map((week) => {
+    const g = data.games.find((x) => x.week === week && (x.home.id === me || x.away.id === me));
+    if (!g) return { week, g: null };
+    const [us, them] = g.home.id === me ? [g.home, g.away] : [g.away, g.home];
+    const by = us.points != null && them.points != null ? us.points - them.points : null;
+    if (g.final && by != null) {
+      if (by > 0) { if (!g.playoff) w++; run = run > 0 ? run + 1 : 1; if (!best || by > best.by) best = { by, over: who(them), week }; }
+      else if (by < 0) { if (!g.playoff) l++; run = run < 0 ? run - 1 : -1; }
+      else { if (!g.playoff) t++; run = 0; }
     }
-  }
-  const avg = (id: string) => {
-    const t = scored.get(id);
-    return t && t.games ? t.pf / t.games : null;
-  };
-
-  const myDivision = mine[0] ? us(mine[0]).division ?? null : null;
-  const isDiv = (g: Game) => g.divisional || (myDivision != null && them(g).division === myDivision);
-  const meetings = (opp: string, week: number) => mineRegular.filter((g) => them(g).id === opp && g.week !== week);
-
-  const settled = mineRegular.filter((g) => g.final);
-  const current = mineRegular.find((g) => g.live) ?? null;
-  const ahead = mineRegular.filter((g) => !g.final && !g.live);
-  const w = settled.filter((g) => result(g) === "W").length;
-  const l = settled.filter((g) => result(g) === "L").length;
-  const t = settled.length - w - l;
-  const pf = settled.reduce((sum, g) => sum + (us(g).points ?? 0), 0);
-  const myAvg = avg(me);
-
-  const crest = (s: Side) => <TeamCrest franchise={s.franchise} logo={logos[s.id] ?? null} size={26} shape="box" />;
-  const h2h = (week: number) => (
-    <Link href={`/lineup?week=${week}`} style={{ color: "var(--ap-a300)" }}>
-      Open the head to head →
-    </Link>
-  );
-
-  const playedRow = (g: Game): RowSpec => {
-    const o = them(g);
-    const r = result(g);
-    const [a, b] = [us(g).points ?? 0, o.points ?? 0];
-    const theirAvg = avg(o.id);
-    return {
-      key: `w${g.week}`,
-      num: g.week,
-      tight: true,
-      logo: crest(o),
-      title: `${g.home.id === me ? "vs" : "@"} ${o.franchise}`,
-      tags: [
-        { label: r, tone: r === "W" ? ("slot" as const) : ("flat" as const) },
-        ...(isDiv(g) ? [{ label: "DIV", tone: "flat" as const }] : []),
-      ],
-      sub: [first(o.name), `now ${recordText(o.record.w, o.record.l, o.record.t)}`].filter(Boolean).join(" · "),
-      val: `${a.toFixed(1)}–${b.toFixed(1)}`,
-      valSub: r === "T" ? "LEVEL" : `${r === "W" ? "WON" : "LOST"} BY ${Math.abs(a - b).toFixed(1)}`,
-      valColor: r === "W" ? "var(--ap-a200)" : "var(--ap-n400)",
-      detail: [
-        ["YOU", myAvg != null ? `${a.toFixed(1)} · ${signed(a - myAvg)} vs your average` : a.toFixed(1)],
-        ["THEM", theirAvg != null ? `${b.toFixed(1)} · ${signed(b - theirAvg)} vs their average` : b.toFixed(1)],
-        ...meetings(o.id, g.week).map((m): [string, string] => ["AGAIN", `Week ${m.week}${m.final ? "" : " · still to play"}`]),
-        ["", h2h(g.week)],
-      ],
-    };
-  };
-
-  const liveRow = (g: Game): RowSpec => {
-    const o = them(g);
-    const prob = g.winProbability == null ? null : Math.round(100 * (g.home.id === me ? g.winProbability : 1 - g.winProbability));
-    return {
-      key: `w${g.week}`,
-      num: g.week,
-      lit: true,
-      hi: true,
-      tight: true,
-      logo: crest(o),
-      title: `${g.home.id === me ? "vs" : "@"} ${o.franchise}`,
-      tags: [{ label: "LIVE", tone: "live" as const }, ...(isDiv(g) ? [{ label: "DIV", tone: "flat" as const }] : [])],
-      sub: [first(o.name), recordText(o.record.w, o.record.l, o.record.t), "tap for the matchup"].filter(Boolean).join(" · "),
-      val: `${(us(g).points ?? 0).toFixed(1)}–${(o.points ?? 0).toFixed(1)}`,
-      valSub: prob != null ? `WIN PROB ${prob}%` : "IN PROGRESS",
-      valColor: "var(--ap-a200)",
-      href: "/lineup",
-    };
-  };
-
-  const aheadRow = (g: Game): RowSpec => {
-    const o = them(g);
-    const before = mineRegular.filter((m) => them(m).id === o.id && m.week < g.week && (m.final || m.live));
-    const theirs = avg(o.id);
-    const edge =
-      theirs == null || myAvg == null
-        ? null
-        : Math.abs(theirs - myAvg) < 3
-          ? `Even: both teams average about ${myAvg.toFixed(0)} a week.`
-          : `${theirs > myAvg ? "They score" : "You score"} ${Math.abs(theirs - myAvg).toFixed(1)} more per week.`;
-    return {
-      key: `w${g.week}`,
-      num: g.week,
-      tight: true,
-      logo: crest(o),
-      title: `${g.home.id === me ? "vs" : "@"} ${o.franchise}`,
-      tags: [
-        ...(isDiv(g) ? [{ label: "DIV", tone: "flat" as const }] : []),
-        ...(before.length ? [{ label: "REMATCH", tone: "flat" as const }] : []),
-      ],
-      sub: [first(o.name), theirs != null ? `${theirs.toFixed(1)} PPG` : null].filter(Boolean).join(" · "),
-      val: recordText(o.record.w, o.record.l, o.record.t),
-      valSub: "RECORD",
-      detail: [
-        ...before.map((m): [string, string] =>
-          m.live
-            ? [`WK ${m.week}`, "Playing now"]
-            : [`WK ${m.week}`, `${result(m) === "W" ? "Won" : result(m) === "L" ? "Lost" : "Tied"} ${(us(m).points ?? 0).toFixed(1)}–${(them(m).points ?? 0).toFixed(1)}`],
-        ),
-        ...(edge ? [["EDGE", edge] as [string, string]] : []),
-        ["", h2h(g.week)],
-      ],
-    };
-  };
-
-  const byeRow = (week: number): RowSpec => ({
-    key: `w${week}`,
-    num: week,
-    tight: true,
-    title: "Bye",
-    titleColor: "var(--ap-n500)",
-    sub: "No fixture this week",
+    return { week, g, us, them, by };
   });
-
-  // Weeks with no game of mine, placed where they fall.
-  const withByes = (games: Game[], from: number, to: number, make: (g: Game) => RowSpec) =>
-    Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i).flatMap((week) => {
-      const g = byWeek.get(week);
-      if (g && games.includes(g)) return [make(g)];
-      return g ? [] : [byeRow(week)];
-    });
-
-  const lastPlayed = settled.length ? Math.max(...settled.map((g) => g.week)) : 0;
-  const playedRows = withByes(settled, 1, lastPlayed, playedRow);
-  const aheadFrom = (current?.week ?? lastPlayed) + 1;
-  const aheadRows = withByes(ahead, aheadFrom, regularWeeks, aheadRow);
-
-  // The note about what is left: how many, how many in the division, and how
-  // good the opposition is between them.
-  const aw = ahead.reduce((s, g) => s + them(g).record.w, 0);
-  const al = ahead.reduce((s, g) => s + them(g).record.l, 0);
-  const aheadNote = ahead.length
-    ? `${ahead.length} ${ahead.length === 1 ? "game" : "games"} left, ${ahead.filter(isDiv).length} in the ${myDivision ?? "division"}.${
-        aw + al ? ` Opponents are a combined ${aw}-${al} (${(aw / (aw + al)).toFixed(3).replace(/^0/, "")}).` : ""
-      }`
-    : null;
-
-  // The postseason, once it is drawn: my games in it.
-  const post = mine.filter((g) => g.playoff);
-  const postRow = (g: Game): RowSpec => {
-    const o = them(g);
-    const tag = bracketTag(g);
-    const r = g.final ? result(g) : null;
-    return {
-      key: `p${g.week}:${g.bracket}`,
-      num: g.week,
-      lit: g.live,
-      hi: g.live,
-      tight: true,
-      logo: crest(o),
-      title: `${g.home.id === me ? "vs" : "@"} ${o.franchise}`,
-      tags: [...(tag ? [tag] : []), ...(g.live ? [{ label: "LIVE", tone: "live" as const }] : [])],
-      sub: g.bracket === "toilet" ? "Two-week total · tap for the head to head" : "Tap for the head to head",
-      val: g.final || g.live ? `${(us(g).points ?? 0).toFixed(1)}–${(o.points ?? 0).toFixed(1)}` : "—",
-      valSub: g.final ? (r === "W" ? "WON THE WEEK" : r === "L" ? "LOST THE WEEK" : "LEVEL") : g.live ? "IN PROGRESS" : "UPCOMING",
-      href: `/lineup?week=${g.week}`,
-    };
-  };
-
-  const playoffWeeks = `weeks ${regularWeeks + 1}–${regularWeeks + 3}`;
-  const seedRow: RowSpec | null = seed
-    ? {
-        key: "seed",
-        title: seed.drawn
-          ? seed.seed <= seed.field
-            ? `The ${ordinal(seed.seed)} seed`
-            : `In the consolation as the ${ordinal(seed.seed)} seed`
-          : seed.seed <= seed.field
-            ? `Seed ${seed.seed} if the season ended today`
-            : `Seed ${seed.seed}, outside the top ${seed.field}`,
-        titleColor: "var(--ap-a200)",
-        sub: "Tap for the playoff picture",
-        href: "/standings?view=playoffs",
-      }
-    : null;
+  const most = Math.max(40, ...rows.map((r) => Math.abs(r.by ?? 0)));
+  const name = you ? "You" : who(teams.get(me)!);
+  const have = you ? "have" : "has";
+  const top = best as { by: number; over: string; week: number } | null;
 
   return (
-    <AppView>
-      {aheadNote ? <Note tag="AHEAD">{aheadNote}</Note> : null}
-      {playedRows.length ? (
-        <RowGroup label="PLAYED" note={`${recordText(w, l, t)} · ${pf.toFixed(1)} PF`} rows={playedRows} />
-      ) : null}
-      {current ? <RowGroup label={`WEEK ${current.week}`} note="IN PROGRESS" rows={[liveRow(current)]} /> : null}
-      {aheadRows.length ? (
-        <RowGroup label="AHEAD" note={`WEEKS ${aheadFrom}–${regularWeeks}`} rows={aheadRows} />
-      ) : null}
-      {post.length ? (
-        <RowGroup label="POSTSEASON" note={playoffWeeks.toUpperCase()} rows={[...post.map(postRow), ...(seedRow ? [seedRow] : [])]} />
-      ) : seedRow ? (
-        <RowGroup label="PLAYOFFS" note={playoffWeeks.toUpperCase()} rows={[seedRow]} />
-      ) : null}
-      <p style={{ fontSize: 11, color: "var(--ap-n500)", lineHeight: 1.6, margin: "-4px 4px 0" }}>
-        Tap a week for the details. DIV marks a{myDivision ? ` ${myDivision}` : ""} division game, and REMATCH an
-        opponent you have already played.
-      </p>
-    </AppView>
+    <Screen least={weeks.length * 27 + 170} label="Schedule">
+      <div className="py-head">
+        <h1>Schedule</h1>
+        <span>
+          {w}–{l}
+          {t ? `–${t}` : ""}
+          {data.liveWeek ? `, Week ${data.liveWeek} next` : ""}
+        </span>
+      </div>
+      <div role="group" aria-label="Team" style={{ flex: "none", margin: "2px -4px 0", display: "grid", gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
+        {list.map((m) => {
+          const on = m.id === me;
+          return (
+            <button key={m.id} type="button" className="py-bare" aria-pressed={on} aria-label={m.id === data.meId ? "You" : m.franchise} onClick={() => setTeam(m.id)} style={{ minWidth: 0, height: 56, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, opacity: on ? 1 : 0.75 }}>
+              <Ring franchise={m.franchise} logo={logos[m.id] ?? null} size={list.length > 10 ? 27 : 32} you={on && m.id === data.meId} lit={on} />
+              <span className="py-cut" style={{ maxWidth: "100%", fontSize: 12, lineHeight: "14px", fontWeight: 600, fontStretch: "60%", color: on ? "#fff" : "var(--text-dim)" }}>{m.id === data.meId ? "You" : who(m)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <ol className="py-list" style={{ marginTop: 4, gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}>
+        {rows.map(({ week, g, us, them, by }) => {
+          const line = { width: "100%", height: "100%", minHeight: 0, boxSizing: "border-box", borderTop: "1px solid #1d4c58", display: "grid", gridTemplateColumns: "24px 26px minmax(0,1.15fr) minmax(0,1fr) 20px 88px", alignItems: "center", whiteSpace: "nowrap" } as const;
+          if (!g || !us || !them) {
+            return (
+              <li key={week} style={line}>
+                <span style={{ fontSize: 15, fontWeight: 300, fontStretch: "72%", color: "var(--text-3)" }}>{week}</span>
+                <span />
+                <span style={{ color: "var(--text-dim)", fontStretch: "84%" }}>{week > (data.regularWeeks ?? 99) && !data.games.some((x) => x.week === week) ? "Not set yet" : "Bye"}</span>
+              </li>
+            );
+          }
+          const win = (by ?? 0) > 0;
+          const done = g.final && by != null;
+          const colour = win ? (you ? "#ff8a3d" : "#8fd0ff") : "#4f8794";
+          const wide = done ? (Math.abs(by) / most) * 48 : 0;
+          return (
+            <li key={week} style={{ minHeight: 0 }}>
+              <button type="button" className="py-bare" onClick={() => router.push(`/lineup?home=${me}&week=${week}`)} aria-label={`Week ${week}, ${done ? `${win ? "beat" : by === 0 ? "tied" : "lost to"} ${them.franchise} ${us.points!.toFixed(1)} to ${them.points!.toFixed(1)}` : `against ${them.franchise}`}`} style={{ ...line, background: week === data.liveWeek ? "rgba(143,208,255,.14)" : undefined }}>
+                <span style={{ fontSize: 15, fontWeight: 300, fontStretch: "72%", color: "var(--text-3)" }}>{week}</span>
+                <Ring franchise={them.franchise} logo={logos[them.id] ?? null} size={22} />
+                <span className="py-cut" style={{ fontWeight: 500, fontStretch: "84%", color: them.id === data.meId ? YOU : undefined }}>
+                  {them.id === data.meId ? "You" : who(them)}
+                  <span style={{ marginLeft: 5, fontSize: 12, fontWeight: 400, fontStretch: "76%", color: "var(--text-faint)" }}>{what(g)}</span>
+                </span>
+                <span aria-hidden style={{ position: "relative", height: "100%" }}>
+                  <span style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: "#4f8794" }} />
+                  {wide ? <span style={{ position: "absolute", top: "calc(50% - 4px)", height: 8, left: win ? "50%" : `${50 - wide}%`, width: `${wide}%`, background: colour, boxShadow: `0 0 8px ${colour}` }} /> : null}
+                </span>
+                <b style={{ textAlign: "center", color: win ? (you ? YOU : "#8fd0ff") : "var(--text-dim)" }}>{done ? (win ? "W" : by === 0 ? "T" : "L") : ""}</b>
+                <span style={{ textAlign: "right", fontSize: 13, fontStretch: "78%", color: done && win ? "#fff" : "var(--text-3)" }}>
+                  {by != null && (done || g.live) ? `${us.points!.toFixed(1)}–${them.points!.toFixed(1)}` : week === data.liveWeek ? "This week" : ""}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <div style={{ flex: "none", marginTop: 6, lineHeight: "20px" }}>
+        <b className="py-key" style={{ fontSize: 17, fontStretch: "88%" }}>
+          {run === 0 ? `${name} ${have} no streak going` : Math.abs(run) === 1 ? `${name} ${run > 0 ? "won" : "lost"} the last one` : `${name} ${have} ${run > 0 ? "won" : "lost"} ${Math.abs(run)} straight`}
+        </b>
+        {top ? <p className="py-cut" style={{ fontStretch: "88%", color: "var(--text-3)" }}>Biggest win: by {top.by.toFixed(1)} over {top.over} in Week {top.week}.</p> : null}
+      </div>
+    </Screen>
   );
 }

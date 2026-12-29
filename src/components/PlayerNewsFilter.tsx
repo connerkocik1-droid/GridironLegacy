@@ -115,9 +115,7 @@ export default function PlayerNewsFilter({
               aria-current={mineOnly === opt.on ? "page" : undefined}
               style={{
                 padding: "5px 10px",
-                fontSize: 10,
-                letterSpacing: ".1em",
-                textTransform: "uppercase",
+                fontSize: 12,
                 border: `1px solid ${mineOnly === opt.on ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .24)"}`,
                 background: mineOnly === opt.on ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                 color: mineOnly === opt.on ? "var(--text)" : "var(--text-muted)",

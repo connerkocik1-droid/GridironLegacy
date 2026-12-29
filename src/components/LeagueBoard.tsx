@@ -48,8 +48,7 @@ function Present({ count }: { count: number }) {
         display: "inline-flex",
         alignItems: "center",
         gap: 7,
-        fontSize: 11,
-        letterSpacing: ".06em",
+        fontSize: 12,
         color: "var(--text-muted)",
         margin: "0 0 14px",
       }}
@@ -123,14 +122,13 @@ export default function LeagueBoard() {
 
   return (
     <div style={{ padding: "24px 26px 40px" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
         {feed.league?.season ?? ""} SEASON
       </div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 40,
-          letterSpacing: "-.035em",
           margin: "8px 0 6px",
           fontWeight: 500,
         }}
@@ -156,8 +154,7 @@ export default function LeagueBoard() {
         <div style={{ marginBottom: 26 }}>
           <div
             style={{
-              fontSize: 10,
-              letterSpacing: ".28em",
+              fontSize: 12,
               color: "var(--text-dim)",
               marginBottom: 12,
             }}
@@ -173,7 +170,7 @@ export default function LeagueBoard() {
         </div>
       ) : null}
 
-      <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)", marginBottom: 12 }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 12 }}>
         EVERY FRANCHISE
       </div>
 
@@ -235,15 +232,14 @@ export default function LeagueBoard() {
                     </span>
                     <PresenceDot online={f.online} who={f.franchise} />
                     {f.isCommissioner ? (
-                      <span style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--accent-link)" }}>
+                      <span style={{ fontSize: 12, color: "var(--accent-link)" }}>
                         COMMISSIONER
                       </span>
                     ) : null}
                     {!f.claimed ? (
                       <span
                         style={{
-                          fontSize: 10,
-                          letterSpacing: ".14em",
+                          fontSize: 12,
                           padding: "2px 5px",
                           borderRadius: 2,
                           border: "1px solid rgb(var(--accent-rgb) / .35)",
@@ -254,7 +250,7 @@ export default function LeagueBoard() {
                       </span>
                     ) : null}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 3 }}>
+                  <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 3 }}>
                     {f.claimed ? f.name : "Unclaimed"} · {f.roster.length} players
                     {stashed ? ` · ${stashed} on IR` : ""}
                   </div>
@@ -273,7 +269,7 @@ export default function LeagueBoard() {
                       {f.record?.wins ?? 0}–{f.record?.losses ?? 0}
                       {f.record?.ties ? `–${f.record.ties}` : ""}
                     </div>
-                    <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)" }}>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                       RECORD
                     </div>
                   </div>
@@ -283,7 +279,7 @@ export default function LeagueBoard() {
                   <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--accent-text)" }}>
                     {(feed.played ? (f.record?.pointsFor ?? 0) : f.pointsFor).toFixed(1)}
                   </div>
-                  <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)" }}>
+                  <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                     {feed.played ? "PF" : "POINTS FOR"}
                   </div>
                 </div>
@@ -293,7 +289,7 @@ export default function LeagueBoard() {
                     <div style={{ fontFamily: "var(--font-heading)", fontSize: 18, color: "var(--text-muted)" }}>
                       {(f.record?.pointsAgainst ?? 0).toFixed(1)}
                     </div>
-                    <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)" }}>PA</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>PA</div>
                   </div>
                 ) : null}
               </div>
@@ -321,8 +317,7 @@ export default function LeagueBoard() {
                       >
                         <span
                           style={{
-                            fontSize: 10,
-                            letterSpacing: ".12em",
+                            fontSize: 12,
                             width: 34,
                             flex: "0 0 auto",
                             color: available ? "var(--accent-link)" : "var(--text-faint)",
@@ -356,8 +351,7 @@ export default function LeagueBoard() {
                         <TeamMark team={p?.t} opacity={0.75} />
                         <span
                           style={{
-                            fontSize: 10,
-                            letterSpacing: ".1em",
+                            fontSize: 12,
                             color: "var(--text-faint)",
                             width: 44,
                             textAlign: "right",

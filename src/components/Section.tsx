@@ -33,12 +33,11 @@ export default function Section({
 
   const heading = (
     <>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>{eyebrow}</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{eyebrow}</div>
       <h2
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 22,
-          letterSpacing: "-.02em",
           fontWeight: 500,
           margin: "5px 0 0",
         }}
@@ -84,7 +83,7 @@ export default function Section({
               style={{
                 marginTop: 14,
                 color: "var(--text-dim)",
-                fontSize: 10,
+                fontSize: 12,
                 lineHeight: 1,
                 transition: "transform 140ms ease",
                 transform: open ? "rotate(90deg)" : "none",
@@ -99,7 +98,7 @@ export default function Section({
         )}
 
         {aside && open ? (
-          <div style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-dim)" }}>{aside}</div>
+          <div style={{ marginLeft: "auto", fontSize: 12, color: "var(--text-dim)" }}>{aside}</div>
         ) : null}
       </div>
 

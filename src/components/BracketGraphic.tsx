@@ -56,13 +56,13 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
       >
         {t ? (
           <>
-            <span style={{ fontSize: 10, fontStyle: "italic", color: "var(--ap-a300)", width: 8, textAlign: "right", flex: "0 0 auto" }}>
+            <span style={{ fontSize: 12, color: "var(--ap-a300)", width: 8, textAlign: "right", flex: "0 0 auto" }}>
               {t.seed}
             </span>
             {crest(t.id, t.franchise)}
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: l.won ? 700 : 500,
                 flex: 1,
                 minWidth: 0,
@@ -76,7 +76,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
             {box.bye ? null : (
               <span
                 style={{
-                  fontSize: 10,
+                  fontSize: 12,
                   fontVariantNumeric: "tabular-nums",
                   fontWeight: l.won ? 700 : 400,
                   color: l.won ? "var(--good)" : l.lost ? "var(--ap-n500)" : "var(--ap-n300)",
@@ -108,7 +108,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
   return (
     <div style={{ ...listPanel, padding: "12px 12px 14px", marginBottom: 12 }}>
       {label ? (
-        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n400)", marginBottom: 10 }}>{label}</div>
+        <div style={{ fontSize: 12, color: "var(--ap-n400)", marginBottom: 10 }}>{label}</div>
       ) : null}
       {layout.champion ? (
         <div
@@ -127,7 +127,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
           <span aria-hidden style={{ fontSize: 18 }}>🏆</span>
           <TeamCrest franchise={layout.champion.franchise} logo={logos[layout.champion.id] ?? null} size={24} shape="box" />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--ap-a200)" }}>CHAMPION</div>
+            <div style={{ fontSize: 12, color: "var(--ap-a200)" }}>CHAMPION</div>
             <div style={{ fontSize: 14, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {layout.champion.franchise}
             </div>
@@ -168,9 +168,8 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
                   left: x(c),
                   top: 0,
                   width: BOX_W,
-                  fontSize: 10,
+                  fontSize: 12,
                   lineHeight: 1.35,
-                  letterSpacing: ".12em",
                   color: "var(--ap-a200)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
@@ -211,7 +210,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
                   <>
                     {line(box.lines[0], 0, box)}
                     {tag ? (
-                      <div style={{ position: "absolute", right: 6, top: 0, height: LINE_H, display: "flex", alignItems: "center", fontSize: 10, letterSpacing: ".1em", color: "var(--ap-n500)" }}>
+                      <div style={{ position: "absolute", right: 6, top: 0, height: LINE_H, display: "flex", alignItems: "center", fontSize: 12, color: "var(--ap-n500)" }}>
                         {tag}
                       </div>
                     ) : null}
@@ -228,8 +227,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
                       left: x(c),
                       top: y(c, i) - h / 2 - 14,
                       width: BOX_W,
-                      fontSize: 10,
-                      letterSpacing: ".12em",
+                      fontSize: 12,
                       color: "var(--ap-n500)",
                       whiteSpace: "nowrap",
                     }}
@@ -258,7 +256,7 @@ export default function BracketGraphic({ layout, note, label }: { layout: Bracke
           ))}
         </div>
       </div>
-      {note ? <div style={{ fontSize: 10.5, color: "var(--ap-n500)", marginTop: 8, textAlign: "center" }}>{note}</div> : null}
+      {note ? <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 8, textAlign: "center" }}>{note}</div> : null}
     </div>
   );
 }

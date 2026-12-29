@@ -210,7 +210,7 @@ export default function PushSettings() {
 
   if (!supported) {
     return (
-      <p style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.6, margin: 0 }}>
+      <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6, margin: 0 }}>
         This browser cannot send notifications. On an iPhone they work once the
         app has been added to the home screen — from Safari, Share, then Add to
         Home Screen.
@@ -220,7 +220,7 @@ export default function PushSettings() {
 
   if (!configured) {
     return (
-      <p style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.6, margin: 0 }}>
+      <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6, margin: 0 }}>
         The league has not been set up to send notifications yet.
       </p>
     );
@@ -228,7 +228,7 @@ export default function PushSettings() {
 
   return (
     <div>
-      <p style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 12px" }}>
+      <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 12px" }}>
         {on
           ? "This device will be told. The four below follow you everywhere you sign in; the switch is for this device alone."
           : "Everything the league knows happens while nobody is looking at it. Turn this on and it will tell you."}
@@ -255,7 +255,7 @@ export default function PushSettings() {
         }}
       >
         {on ? "Notifications are on for this device" : "Turn on notifications"}
-        <span aria-hidden style={{ fontSize: 11 }}>{on ? "ON" : "→"}</span>
+        <span aria-hidden style={{ fontSize: 12 }}>{on ? "ON" : "→"}</span>
       </button>
 
       {/* Shown whether or not this device is on, because they are the
@@ -290,7 +290,7 @@ export default function PushSettings() {
               <span
                 style={{
                   display: "block",
-                  fontSize: 11,
+                  fontSize: 12,
                   color: "var(--text-dim)",
                   lineHeight: 1.5,
                   marginTop: 2,
@@ -304,12 +304,12 @@ export default function PushSettings() {
       </div>
 
       {note ? (
-        <div role="status" style={{ fontSize: 11.5, color: "var(--good)", marginTop: 12 }}>
+        <div role="status" style={{ fontSize: 12, color: "var(--good)", marginTop: 12 }}>
           {note}
         </div>
       ) : null}
       {error ? (
-        <div role="status" style={{ fontSize: 11.5, color: "var(--warn)", marginTop: 12, lineHeight: 1.5 }}>
+        <div role="status" style={{ fontSize: 12, color: "var(--warn)", marginTop: 12, lineHeight: 1.5 }}>
           {error}
         </div>
       ) : null}

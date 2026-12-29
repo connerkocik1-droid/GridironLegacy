@@ -53,8 +53,7 @@ export default function WhoIsHere({ power }: { power: PowerRow[] }) {
         style={{
           // Ten, not nine: the audit's floor for readable text on a phone, and
           // this label is the only thing saying what the row of names is.
-          fontSize: 10,
-          letterSpacing: ".24em",
+          fontSize: 12,
           color: "var(--text-dim)",
           flex: "0 0 auto",
         }}
@@ -76,12 +75,12 @@ export default function WhoIsHere({ power }: { power: PowerRow[] }) {
         >
           <PresenceDot online who={p.name} />
           {labels[i]}
-          {p.mine ? <span style={{ fontSize: 10.5, color: "var(--text-faint)" }}>you</span> : null}
+          {p.mine ? <span style={{ fontSize: 12, color: "var(--text-faint)" }}>you</span> : null}
         </span>
       ))}
 
       {others === 0 ? (
-        <span style={{ fontSize: 11.5, color: "var(--text-faint)", flex: "0 0 auto" }}>
+        <span style={{ fontSize: 12, color: "var(--text-faint)", flex: "0 0 auto" }}>
           — nobody else is about
         </span>
       ) : null}

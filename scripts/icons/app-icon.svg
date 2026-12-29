@@ -9,9 +9,7 @@
   colours — and a pylon is a very good shape: a tapered slab, unmistakable in
   silhouette, unlike anything else on a home screen.
 
-  Orange on the app's own dark ground. The interface is purple throughout and
-  a purple pylon would be a pylon in name only; this is the one place the real
-  colour of the thing is worth more than consistency with the buttons.
+  Orange on the app's own deep teal.
 
   The mark sits well inside the middle on purpose. iOS rounds the corners
   itself and Android may crop a circle out of it, so anything within about a
@@ -20,8 +18,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#252244"/>
-      <stop offset="1" stop-color="#161826"/>
+      <stop offset="0" stop-color="#174651"/>
+      <stop offset="1" stop-color="#0b2a33"/>
     </linearGradient>
     <!--
       In user space, not the default object bounding box. A bounding-box
@@ -51,6 +49,6 @@
     <path d="M196 128 h84 l28 264 h-140 z" fill="url(#face)"/>
     <path d="M280 128 h36 l24 264 h-32 z" fill="url(#side)"/>
     <!-- The base it stands on, so it is planted rather than floating. -->
-    <rect x="150" y="392" width="212" height="22" rx="11" fill="#2b2741"/>
+    <rect x="150" y="392" width="212" height="22" rx="11" fill="#24525e"/>
   </g>
 </svg>

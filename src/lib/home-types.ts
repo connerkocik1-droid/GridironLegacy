@@ -42,6 +42,8 @@ export interface PowerRow {
    * anything has been graded, and null for a franchise that has not moved.
    */
   movement: number | null;
+  /** Where this ranking had them after each graded week, oldest first. */
+  trend: { week: number; rank: number }[];
   /** The average age of the roster's skill players. Null for an empty one. */
   avgAge: number | null;
   mine: boolean;

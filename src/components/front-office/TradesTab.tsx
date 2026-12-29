@@ -130,21 +130,21 @@ export default function TradesTab() {
         onChange={switchPartner}
       />
       {partnerInfo ? (
-        <div style={{ fontSize: 11, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
+        <div style={{ fontSize: 12, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
           {partnerInfo.name} · {MODE[partnerInfo.mode]} · {money(partnerInfo.capSpace)} of cap room
           {partnerInfo.traits.length ? ` · GM: ${partnerInfo.traits.join(", ")}` : ""}
         </div>
       ) : null}
 
       <div style={panel}>
-        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-a300)" }}>ON THE TABLE</div>
+        <div style={{ fontSize: 12, color: "var(--ap-a300)" }}>ON THE TABLE</div>
         <div style={{ display: "flex", gap: 12, marginTop: 6, fontSize: 12 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ color: "var(--ap-n300)", fontSize: 10, letterSpacing: ".1em" }}>YOU SEND</div>
+            <div style={{ color: "var(--ap-n300)", fontSize: 12 }}>YOU SEND</div>
             {give.length ? give.map((id) => <div key={id}>{v.mine.find((a) => a.id === id)?.label ?? id}</div>) : <div style={{ color: "var(--ap-n500)" }}>Nothing yet</div>}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ color: "var(--ap-n300)", fontSize: 10, letterSpacing: ".1em" }}>{v.partner} SEND</div>
+            <div style={{ color: "var(--ap-n300)", fontSize: 12 }}>{v.partner} SEND</div>
             {get.length ? get.map((id) => <div key={id}>{v.theirs.find((a) => a.id === id)?.label ?? id}</div>) : <div style={{ color: "var(--ap-n500)" }}>Nothing yet</div>}
           </div>
         </div>
@@ -154,7 +154,7 @@ export default function TradesTab() {
               <div style={{ width: `${Math.round((meter / 1.2) * 100)}%`, height: "100%", background: preview.accept ? "var(--ap-a400)" : meter >= 0.85 ? "var(--ap-warn-text)" : "var(--ap-n500)" }} />
             </div>
             <div style={{ fontSize: 12, marginTop: 6 }}>{preview.line}</div>
-            <div style={{ fontSize: 11, color: "var(--ap-n300)", marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: "var(--ap-n300)", marginTop: 4 }}>
               Your staff: you get {preview.myGets.toFixed(1)}, you give {preview.myGives.toFixed(1)} ({edge >= 0 ? "+" : ""}{edge.toFixed(1)}).
               {" "}Cap room after: you {money(preview.capAfter.me)}, {v.partner} {money(preview.capAfter.them)}.
             </div>

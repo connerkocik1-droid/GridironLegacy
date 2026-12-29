@@ -63,8 +63,8 @@ function launchSvg(w, h) {
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>
     <radialGradient id="sky" cx="50%" cy="-10%" r="95%">
-      <stop offset="0" stop-color="#423a6a" stop-opacity="0.4"/>
-      <stop offset="0.6" stop-color="#423a6a" stop-opacity="0"/>
+      <stop offset="0" stop-color="#1f6f7e" stop-opacity="0.4"/>
+      <stop offset="0.6" stop-color="#1f6f7e" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="face" gradientUnits="userSpaceOnUse" x1="0" y1="${y}" x2="0" y2="${y + mark}">
       <stop offset="0" stop-color="#ffb066"/>
@@ -76,13 +76,13 @@ function launchSvg(w, h) {
     </linearGradient>
   </defs>
 
-  <rect width="${w}" height="${h}" fill="#161826"/>
+  <rect width="${w}" height="${h}" fill="#0b2a33"/>
   <rect width="${w}" height="${h}" fill="url(#sky)"/>
 
   <g transform="translate(${x} ${y}) scale(${mark / 512})">
     <path d="M196 128 h84 l28 264 h-140 z" fill="url(#face)"/>
     <path d="M280 128 h36 l24 264 h-32 z" fill="url(#side)"/>
-    <rect x="150" y="392" width="212" height="22" rx="11" fill="#2b2741"/>
+    <rect x="150" y="392" width="212" height="22" rx="11" fill="#174651"/>
   </g>
 </svg>`);
 }

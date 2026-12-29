@@ -120,10 +120,10 @@ export default function DraftTab() {
 
       {live ? (
         <div style={{ ...heroPanel, marginBottom: 12 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-a300)" }}>
+          <div style={{ fontSize: 12, color: "var(--ap-a300)" }}>
             {live.onClock ? `ROUND ${live.onClock.round} · PICK ${live.onClock.pick} OF ${live.total}` : `THE ${v.season} DRAFT`}
           </div>
-          <div style={{ fontSize: 20, fontStyle: "italic", margin: "4px 0 10px" }}>
+          <div style={{ fontSize: 20, margin: "4px 0 10px" }}>
             {live.onClock ? (mine ? "You're on the clock" : `${live.onClock.team} are on the clock`) : "The last pick is in"}
           </div>
           {live.onClock ? (
@@ -181,7 +181,7 @@ export default function DraftTab() {
         </>
       ) : null}
 
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
         <span>{v.season} class · {v.classSize} prospects{v.combineHeld ? " · combine in" : ""}</span>
         <span style={{ color: "var(--ap-a200)" }}>{v.bank} scouting points · +{v.weekly} a week</span>
       </div>

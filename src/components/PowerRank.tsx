@@ -76,9 +76,9 @@ export default function PowerRank({ power }: { power: PowerRow[] }) {
             >
               {t.franchise}{" "}
               <PresenceDot online={Boolean(t.online)} who={t.franchise} size={6} />
-              {t.mine ? <span style={{ color: "var(--accent-link)", fontSize: 10 }}> · YOU</span> : null}
+              {t.mine ? <span style={{ color: "var(--accent-link)", fontSize: 12 }}> · YOU</span> : null}
             </div>
-            <div style={{ fontSize: 10.5, color: "var(--text-dim)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {/* The record first, because it is the fact a power ranking is
                   answering to: a rating that disagrees with a 1-2 start is the
                   interesting case, and it cannot be read as interesting if the
@@ -126,8 +126,7 @@ export default function PowerRank({ power }: { power: PowerRow[] }) {
             background: "transparent",
             color: "var(--accent-link)",
             font: "inherit",
-            fontSize: 10.5,
-            letterSpacing: ".16em",
+            fontSize: 12,
             cursor: "pointer",
           }}
         >
@@ -161,7 +160,7 @@ function Movement({ places }: { places: number | null }) {
         width: 34,
         flex: "0 0 auto",
         textAlign: "right",
-        fontSize: 11,
+        fontSize: 12,
         fontVariantNumeric: "tabular-nums",
         color: up ? "var(--good)" : "var(--bad-soft)",
       }}

@@ -216,8 +216,7 @@ export default function IntroVideo({
               <div>
                 <div
                   style={{
-                    fontSize: 10,
-                    letterSpacing: ".3em",
+                    fontSize: 12,
                     color: "var(--warn)",
                   }}
                 >
@@ -259,8 +258,7 @@ export default function IntroVideo({
               <span
                 style={{
                   alignSelf: "center",
-                  fontSize: 10,
-                  letterSpacing: ".26em",
+                  fontSize: 12,
                   color: "var(--text-dim)",
                   marginRight: 6,
                 }}
@@ -301,9 +299,7 @@ const skip: React.CSSProperties = {
   color: "var(--text-muted)",
   borderRadius: "var(--radius-sm)",
   font: "inherit",
-  fontSize: 11,
-  letterSpacing: ".12em",
-  textTransform: "uppercase",
+  fontSize: 12,
   cursor: "pointer",
   backdropFilter: "blur(4px)",
 };

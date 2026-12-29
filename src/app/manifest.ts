@@ -43,8 +43,8 @@ export default function manifest(): MetadataRoute.Manifest {
 
     // The app's own ground, so a cold start fades up from the background it is
     // about to draw rather than flashing white first.
-    background_color: "#161826",
-    theme_color: "#161826",
+    background_color: "#0b2a33",
+    theme_color: "#0b2a33",
 
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

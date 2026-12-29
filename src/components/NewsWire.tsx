@@ -95,8 +95,7 @@ export default function NewsWire({
                 </h3>
                 <span
                   style={{
-                    fontSize: 10,
-                    letterSpacing: ".1em",
+                    fontSize: 12,
                     color: "var(--text-dim)",
                     flex: "0 0 auto",
                   }}
@@ -126,8 +125,7 @@ export default function NewsWire({
                       key={name}
                       href={`/player/${encodeURIComponent(name)}`}
                       style={{
-                        fontSize: 10,
-                        letterSpacing: ".1em",
+                        fontSize: 12,
                         padding: "0 9px",
                         borderRadius: 2,
                         border: "1px solid rgb(var(--accent-bright-rgb) / .45)",

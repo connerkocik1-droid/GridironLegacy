@@ -104,7 +104,7 @@ function Dialog({
           textAlign: "left",
         }}
       >
-        <div style={{ fontSize: 10, letterSpacing: ".3em", color: "var(--bad)" }}>{eyebrow}</div>
+        <div style={{ fontSize: 12, color: "var(--bad)" }}>{eyebrow}</div>
 
         <h2
           id={`${fieldId}-title`}
@@ -113,7 +113,6 @@ function Dialog({
             fontSize: 26,
             fontWeight: 500,
             margin: "9px 0 14px",
-            letterSpacing: "-.02em",
           }}
         >
           {title}
@@ -125,7 +124,7 @@ function Dialog({
           <div style={{ margin: "18px 0 0" }}>
             <label
               htmlFor={fieldId}
-              style={{ display: "block", fontSize: 10, letterSpacing: ".18em", color: "var(--text-dim)" }}
+              style={{ display: "block", fontSize: 12, color: "var(--text-dim)" }}
             >
               TYPE {confirmWord.toUpperCase()} TO CONFIRM
             </label>
@@ -161,8 +160,6 @@ function Dialog({
               borderRadius: "var(--radius-sm)",
               font: "inherit",
               fontSize: 12,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
               cursor: "pointer",
             }}
           >
@@ -180,8 +177,6 @@ function Dialog({
               borderRadius: "var(--radius-sm)",
               font: "inherit",
               fontSize: 12,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
               cursor: ready ? "pointer" : "default",
               opacity: ready ? 1 : 0.4,
             }}

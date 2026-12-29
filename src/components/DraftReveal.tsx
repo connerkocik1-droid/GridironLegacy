@@ -123,8 +123,7 @@ export default function DraftReveal({
       <div style={{ textAlign: "center", padding: 26, position: "relative" }}>
         <div
           style={{
-            fontSize: 10,
-            letterSpacing: ".42em",
+            fontSize: 12,
             color: "var(--text-dim)",
             marginBottom: 6,
           }}
@@ -137,7 +136,6 @@ export default function DraftReveal({
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 30,
-            letterSpacing: "-.02em",
             color: "var(--accent-text)",
             minHeight: 40,
             opacity: stage >= 1 ? 1 : 0,
@@ -154,7 +152,6 @@ export default function DraftReveal({
             fontFamily: "var(--font-heading)",
             fontSize: stage >= 4 ? 44 : 96,
             lineHeight: 1,
-            letterSpacing: "-.04em",
             margin: "14px 0",
             color: "var(--text)",
             minHeight: 100,
@@ -227,7 +224,6 @@ export default function DraftReveal({
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 40,
-            letterSpacing: "-.03em",
             marginTop: 18,
             minHeight: 50,
             opacity: stage >= 5 ? 1 : 0,
@@ -254,7 +250,7 @@ export default function DraftReveal({
             // eslint-disable-next-line @next/next/no-img-element
             <img src={mark} alt="" width={20} height={20} style={{ objectFit: "contain" }} />
           ) : null}
-          <span style={{ fontSize: 11, letterSpacing: ".2em", color: "var(--text-muted)" }}>
+          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
             {stage >= 5 && p
               ? [p.p, p.t, ageOf(p) != null ? `AGE ${ageOf(p)}` : null, `BYE ${p.bye}`]
                   .filter(Boolean)
@@ -265,8 +261,7 @@ export default function DraftReveal({
 
         <div
           style={{
-            fontSize: 10,
-            letterSpacing: ".34em",
+            fontSize: 12,
             color: "var(--text-dim)",
             marginTop: 26,
             minHeight: 14,
@@ -276,7 +271,7 @@ export default function DraftReveal({
         </div>
 
         {pick.mine && stage >= 5 ? (
-          <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 12 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 12 }}>
             Tap anywhere to close
           </div>
         ) : null}

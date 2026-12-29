@@ -32,13 +32,12 @@ export default function MyTeamButton() {
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 22,
-            letterSpacing: "-.02em",
             color: "var(--text)",
           }}
         >
           My Team
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
           Your roster, matchups, player news, watchlist and trades.
         </div>
       </div>

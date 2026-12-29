@@ -33,27 +33,27 @@ function Hero({ v }: { v: HomeView }) {
     <div style={{ ...heroPanel, padding: "12px 12px 13px", marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--ap-a300)" }}>{v.meta.season} · {v.meta.team}</div>
+          <div style={{ fontSize: 12, color: "var(--ap-a300)" }}>{v.meta.season} · {v.meta.team}</div>
           <div style={{ ...bigItalic(40, true), marginTop: 6 }}>{v.meta.record}</div>
-          <div style={{ fontSize: 11, color: "var(--ap-n300)", marginTop: 6 }}>{status}</div>
+          <div style={{ fontSize: 12, color: "var(--ap-n300)", marginTop: 6 }}>{status}</div>
         </div>
-        <div style={{ textAlign: "right", fontSize: 11, color: "var(--ap-n300)", lineHeight: 1.6 }}>
+        <div style={{ textAlign: "right", fontSize: 12, color: "var(--ap-n300)", lineHeight: 1.6 }}>
           <div>Cap space <span style={{ color: v.cap.space < 0 ? "var(--ap-bad-text)" : "var(--text)" }}>{money(v.cap.space)}</span></div>
           <div style={{ color: "var(--ap-n500)" }}>of {money(v.cap.cap)}</div>
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--ap-n500)" }}>LAST</div>
+          <div style={{ fontSize: 12, color: "var(--ap-n500)" }}>LAST</div>
           <div style={{ fontSize: 13, marginTop: 3 }}>
             {last ? `${last.won === null ? "T" : last.won ? "W" : "L"} ${last.us}-${last.them} ${last.atHome ? "vs" : "at"} ${last.opponent}${last.overtime ? " (OT)" : ""}` : "None yet"}
           </div>
-          {last ? <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2 }}>{when(last)}</div> : null}
+          {last ? <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 2 }}>{when(last)}</div> : null}
         </div>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--ap-n500)" }}>NEXT</div>
+          <div style={{ fontSize: 12, color: "var(--ap-n500)" }}>NEXT</div>
           <div style={{ fontSize: 13, marginTop: 3 }}>{next ? `${next.atHome || next.neutral ? "vs" : "at"} ${next.opponent}` : "Nothing scheduled"}</div>
-          {next ? <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2 }}>{when(next)}{next.neutral ? " · neutral site" : ""}</div> : null}
+          {next ? <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 2 }}>{when(next)}{next.neutral ? " · neutral site" : ""}</div> : null}
         </div>
       </div>
     </div>

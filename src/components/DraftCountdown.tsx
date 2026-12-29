@@ -84,7 +84,7 @@ export default function DraftCountdown({
 
   return (
     <div style={{ padding: "48px 26px 60px", textAlign: "center" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".4em", color: "var(--text-dim)" }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
         {state === "paused" ? "DRAFT PAUSED" : past ? "DRAFT DAY" : "THE DRAFT"}
       </div>
 
@@ -92,7 +92,6 @@ export default function DraftCountdown({
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 40,
-          letterSpacing: "-.035em",
           margin: "10px 0 22px",
           fontWeight: 500,
         }}
@@ -132,7 +131,7 @@ export default function DraftCountdown({
               >
                 {String(p.n).padStart(2, "0")}
               </div>
-              <div style={{ fontSize: 10, letterSpacing: ".26em", color: "var(--text-dim)", marginTop: 6 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 6 }}>
                 {p.label}
               </div>
             </div>
@@ -170,8 +169,6 @@ export default function DraftCountdown({
             borderRadius: "var(--radius-sm)",
             font: "inherit",
             fontSize: 13,
-            letterSpacing: ".14em",
-            textTransform: "uppercase",
             cursor: busy || meReady ? "default" : "pointer",
             opacity: busy ? 0.5 : 1,
           }}
@@ -181,7 +178,7 @@ export default function DraftCountdown({
 
         <p
           style={{
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--text-dim)",
             lineHeight: 1.6,
             maxWidth: "48ch",
@@ -211,8 +208,6 @@ export default function DraftCountdown({
             borderRadius: "var(--radius-sm)",
             font: "inherit",
             fontSize: 13,
-            letterSpacing: ".14em",
-            textTransform: "uppercase",
             cursor: busy ? "default" : "pointer",
             opacity: busy ? 0.5 : 1,
           }}

@@ -92,8 +92,7 @@ export default function PickClock({ remaining, total, mine }: Props) {
 
       <div
         style={{
-          fontSize: 10,
-          letterSpacing: ".2em",
+          fontSize: 12,
           color: mine ? colour : "var(--text-dim)",
         }}
       >

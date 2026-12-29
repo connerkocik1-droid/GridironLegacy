@@ -88,7 +88,7 @@ export default function DraftBand({ home }: { home: Home | null }) {
       }}
     >
       <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 10, letterSpacing: ".24em", color: "var(--warn)" }}>
+        <div style={{ fontSize: 12, color: "var(--warn)" }}>
           {running ? "THE DRAFT IS ON" : "DRAFT NIGHT"}
         </div>
         <div
@@ -105,7 +105,7 @@ export default function DraftBand({ home }: { home: Home | null }) {
               ? when(at)
               : "No date set yet"}
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 3 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>
           {running
             ? "Somebody is on the clock."
             : at && far

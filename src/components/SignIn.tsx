@@ -1,5 +1,6 @@
 "use client";
 
+import PylonLogo from "./PylonLogo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -42,8 +43,7 @@ const field: React.CSSProperties = {
 
 const label: React.CSSProperties = {
   display: "block",
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--text-dim)",
   margin: "14px 0 6px",
 };
@@ -52,16 +52,15 @@ const primary = (enabled: boolean): React.CSSProperties => ({
   width: "100%",
   marginTop: 18,
   padding: "12px 16px",
-  border: "1px solid rgb(var(--accent-bright-rgb) / .6)",
-  background: "rgb(var(--accent-rgb) / .14)",
-  color: "var(--accent-text)",
-  borderRadius: "var(--radius-sm)",
+  minHeight: 50,
+  border: "1.5px solid transparent",
+  background: enabled ? "#ff8a3d" : "#174651",
+  color: enabled ? "#10252b" : "var(--text-dim)",
   font: "inherit",
-  fontSize: 13,
-  letterSpacing: ".12em",
-  textTransform: "uppercase",
+  fontSize: 16,
+  fontWeight: 700,
+  boxShadow: enabled ? "0 0 22px rgba(255,138,61,.4)" : "none",
   cursor: enabled ? "pointer" : "default",
-  opacity: enabled ? 1 : 0.45,
 });
 
 const quiet: React.CSSProperties = {
@@ -84,8 +83,7 @@ const grid: React.CSSProperties = {
 };
 
 const cardEyebrow = (bright: boolean): React.CSSProperties => ({
-  fontSize: 10,
-  letterSpacing: ".18em",
+  fontSize: 12,
   color: bright ? "var(--accent-link)" : "var(--text-dim)",
 });
 
@@ -242,23 +240,9 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
   const anyClaimed = slots.some((s) => s.claimed);
 
   const heading = (
-    <>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>
-        DYNASTY · {slots.length} TEAM
-      </div>
-      <h1
-        style={{
-          fontFamily: "var(--font-heading)",
-          fontSize: 40,
-          lineHeight: 1.04,
-          letterSpacing: "-.035em",
-          margin: "10px 0 6px",
-          fontWeight: 500,
-        }}
-      >
-        {leagueName ?? "Pylon Fantasy"}
-      </h1>
-    </>
+    <h1 style={{ margin: "0 0 26px", fontSize: 0, lineHeight: 0 }} aria-label={leagueName ?? "Pylon Fantasy"}>
+      <PylonLogo id="signin" width={232} />
+    </h1>
   );
 
   const messages = (
@@ -273,13 +257,8 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
     return (
       <div>
         {heading}
-        <p style={{ fontSize: 13, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 8px" }}>
-          {/* Counted, not spelled out. The eyebrow above this already reads the
-              real league size, and a hardcoded "Twelve" beside it is wrong the
-              moment a commissioner adds a thirteenth franchise — on the first
-              screen anybody ever sees. */}
-          {slots.length} managers, one league, and a franchise each. Sign in if
-          you have one, sign up to take one of the teams that are still going.
+        <p style={{ fontSize: 18, color: "var(--text)", lineHeight: 1.4, margin: "0 0 14px" }}>
+          {free.length ? "Sign in to your team, or take one that’s still open." : "Pick your team and type your PIN."}
         </p>
         {messages}
 
@@ -293,6 +272,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
         >
           Sign in
         </button>
+        {free.length ? (
         <button
           onClick={() => {
             setChosen(null);
@@ -302,22 +282,18 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
             ...primary(true),
             marginTop: 10,
             background: "transparent",
-            border: "1px solid rgb(var(--accent-rgb) / .3)",
-            color: "var(--text-muted)",
+            border: "1.5px solid #5f97a1",
+            color: "var(--text)",
+            boxShadow: "none",
           }}
         >
           Sign up
         </button>
+        ) : null}
 
-        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 16, textAlign: "center" }}>
-          {free.length
-            ? `${free.length} ${free.length === 1 ? "franchise is" : "franchises are"} still open.`
-            : "Every franchise is taken."}
-        </div>
 
-        <p style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.6, marginTop: 20 }}>
-          Forgotten your PIN? The commissioner can clear it — they cannot set a
-          new one, so nobody can sign in as your team.
+        <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, marginTop: 20 }}>
+          Forgot your PIN? The commissioner can clear it, and you pick a new one.
         </p>
       </div>
     );
@@ -347,7 +323,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
                   {s.isCommissioner ? " · COMMISSIONER" : ""}
                 </div>
                 <div style={cardName}>{s.franchise}</div>
-                <div style={{ fontSize: 10.5, color: usable ? "var(--text-muted)" : "var(--text-dim)" }}>
+                <div style={{ fontSize: 12, color: usable ? "var(--text-muted)" : "var(--text-dim)" }}>
                   {usable ? s.name : "Open · sign up to claim"}
                 </div>
               </>
@@ -402,7 +378,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
                       autoComplete="current-password"
                       type="password"
                       placeholder="••••"
-                      style={{ ...field, maxWidth: 220, letterSpacing: ".4em" }}
+                      style={{ ...field, maxWidth: 220 }}
                     />
                     {messages}
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
@@ -514,7 +490,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
                   {s.isCommissioner ? " · COMMISSIONER" : ""}
                 </div>
                 <div style={cardName}>{s.franchise}</div>
-                <div style={{ fontSize: 10.5, color: open ? "var(--good)" : "var(--text-dim)" }}>
+                <div style={{ fontSize: 12, color: open ? "var(--good)" : "var(--text-dim)" }}>
                   {open ? "Open" : `Taken · ${s.name}`}
                 </div>
               </button>
@@ -555,7 +531,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
             margin: "10px 0 4px",
           }}
         >
-          <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--accent-link)" }}>{chosen.slot}</div>
+          <div style={{ fontSize: 12, color: "var(--accent-link)" }}>{chosen.slot}</div>
           <div
             style={{
               fontFamily: "var(--font-heading)",
@@ -566,7 +542,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
           >
             {chosen.franchise}
           </div>
-          <div style={{ fontSize: 11, color: "var(--text-dim)" }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
             {chosen.isCommissioner ? "The commissioner's franchise" : "Open"}
           </div>
         </div>
@@ -645,9 +621,9 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
                 autoCapitalize="characters"
                 spellCheck={false}
                 placeholder="XXXX-XXXX"
-                style={{ ...field, letterSpacing: ".18em", fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}
+                style={{ ...field, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}
               />
-              <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "7px 0 0" }}>
+              <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "7px 0 0" }}>
                 This franchise was opened up by the commissioner, who has its code. It works once, for this
                 franchise only.
               </p>
@@ -664,7 +640,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
             autoComplete="given-name"
             style={field}
           />
-          <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "7px 0 0" }}>
+          <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "7px 0 0" }}>
             {firstName.trim() ? (
               <>
                 Your team will be called{" "}
@@ -690,7 +666,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
             autoComplete="new-password"
             type="password"
             placeholder="••••"
-            style={{ ...field, letterSpacing: ".4em" }}
+            style={{ ...field }}
           />
 
           <label htmlFor="confirm" style={label}>
@@ -704,7 +680,7 @@ export default function SignIn({ leagueName }: { leagueName?: string | null } = 
             autoComplete="new-password"
             type="password"
             placeholder="••••"
-            style={{ ...field, letterSpacing: ".4em" }}
+            style={{ ...field }}
           />
 
           {messages}

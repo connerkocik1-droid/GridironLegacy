@@ -109,7 +109,7 @@ export default function DraftBoard({
         }}
       >
         <h6 style={{ margin: 0, color: "var(--accent-text)" }}>The board</h6>
-        <span style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)" }}>
+        <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
           {made} OF {picks.length} PICKS MADE
         </span>
         {/* The position key. Pushed to the end of the heading where there is
@@ -118,7 +118,7 @@ export default function DraftBoard({
           {Object.entries(POSITION_TINT).map(([pos, tint]) => (
             <span
               key={pos}
-              style={{ fontSize: 10, letterSpacing: ".1em", color: tint.fg }}
+              style={{ fontSize: 12, color: tint.fg }}
             >
               {pos === "D/ST" ? "DST" : pos}
             </span>
@@ -131,7 +131,7 @@ export default function DraftBoard({
         <table
           style={{
             borderCollapse: "collapse",
-            fontSize: 11,
+            fontSize: 12,
             minWidth: columns.length * 116 + 46,
             width: "100%",
           }}
@@ -147,8 +147,7 @@ export default function DraftBoard({
                   padding: "8px 6px",
                   background: "var(--board-solid)",
                   borderBottom: "1px solid rgb(var(--accent-rgb) / .22)",
-                  fontSize: 10,
-                  letterSpacing: ".16em",
+                  fontSize: 12,
                   color: "var(--text-dim)",
                   fontWeight: 400,
                 }}
@@ -164,8 +163,7 @@ export default function DraftBoard({
                     borderBottom: "1px solid rgb(var(--accent-rgb) / .22)",
                     borderLeft: "1px solid rgb(var(--accent-rgb) / .1)",
                     background: m.id === meId ? "rgb(var(--glow-rgb) / .4)" : "transparent",
-                    fontSize: 10,
-                    letterSpacing: ".12em",
+                    fontSize: 12,
                     color: m.id === meId ? "var(--accent-text)" : "var(--text-muted)",
                     fontWeight: 400,
                     whiteSpace: "nowrap",
@@ -198,7 +196,7 @@ export default function DraftBoard({
                     padding: "6px",
                     background: "var(--board-solid)",
                     borderTop: "1px solid rgb(var(--accent-rgb) / .1)",
-                    fontSize: 10,
+                    fontSize: 12,
                     color: "var(--text-dim)",
                     textAlign: "center",
                     fontVariantNumeric: "tabular-nums",
@@ -236,8 +234,7 @@ export default function DraftBoard({
                               alignItems: "baseline",
                               gap: 5,
                               color: "var(--text-dim)",
-                              fontSize: 10,
-                              letterSpacing: ".08em",
+                              fontSize: 12,
                               fontVariantNumeric: "tabular-nums",
                             }}
                           >
@@ -253,7 +250,7 @@ export default function DraftBoard({
                           <div
                             style={{
                               color: "var(--text)",
-                              fontSize: 11,
+                              fontSize: 12,
                               lineHeight: 1.25,
                               marginTop: 1,
                               display: "flex",
@@ -275,7 +272,7 @@ export default function DraftBoard({
                             // Ten, not the nine this used to be to make "ON
                             // THE CLOCK" fit: below ten it stops being
                             // readable on a phone, so the label gave instead.
-                            fontSize: 10,
+                            fontSize: 12,
                             letterSpacing: onClock ? ".1em" : 0,
                             fontVariantNumeric: "tabular-nums",
                             padding: "3px 0",
@@ -408,7 +405,7 @@ function Row({
         style={{
           flex: "0 0 auto",
           width: 34,
-          fontSize: 11,
+          fontSize: 12,
           color: "var(--text-dim)",
           fontVariantNumeric: "tabular-nums",
         }}
@@ -424,8 +421,7 @@ function Row({
           flex: "0 0 auto",
           minWidth: 32,
           textAlign: "center",
-          fontSize: 10,
-          letterSpacing: ".08em",
+          fontSize: 12,
           padding: "2px 5px",
           borderRadius: 2,
           background: tint?.bg ?? "rgb(var(--accent-rgb) / .1)",
@@ -449,7 +445,7 @@ function Row({
         </div>
         <div
           style={{
-            fontSize: 10,
+            fontSize: 12,
             color: "var(--text-dim)",
             overflow: "hidden",
             textOverflow: "ellipsis",

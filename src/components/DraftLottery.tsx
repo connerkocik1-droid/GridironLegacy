@@ -102,14 +102,13 @@ export default function DraftLottery({
 
   return (
     <div style={{ maxWidth: 760, margin: "0 auto", padding: "0 18px 44px" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)", marginTop: 26 }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 26 }}>
         DRAFT NIGHT
       </div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 34,
-          letterSpacing: "-.03em",
           margin: "7px 0 8px",
           fontWeight: 500,
           color: "var(--text)",
@@ -127,8 +126,7 @@ export default function DraftLottery({
         <>
           <div
             style={{
-              fontSize: 10,
-              letterSpacing: ".24em",
+              fontSize: 12,
               color: "var(--accent-link)",
               marginBottom: 8,
             }}
@@ -240,8 +238,7 @@ export default function DraftLottery({
                   <span
                     style={{
                       marginLeft: "auto",
-                      fontSize: 10,
-                      letterSpacing: ".16em",
+                      fontSize: 12,
                       color: "var(--accent-link)",
                       flex: "0 0 auto",
                     }}
@@ -378,7 +375,7 @@ function Reel({
               {firstName(m.name) ? (
                 <span
                   style={{
-                    fontSize: 10.5,
+                    fontSize: 12,
                     color: "var(--text-dim)",
                     textAlign: "center",
                     marginTop: -2,

@@ -42,8 +42,7 @@ const card: React.CSSProperties = {
 const LAST_SEASON = 2025;
 
 const label: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--text-dim)",
 };
 
@@ -185,7 +184,6 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
             style={{
               fontFamily: "var(--font-heading)",
               fontSize: 28,
-              letterSpacing: "-.025em",
               margin: 0,
               fontWeight: 500,
               color: "var(--text)",
@@ -231,8 +229,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
                 borderRadius: 2,
                 border: `1px solid ${HEALTH_COLOUR[health?.status ?? "active"]}55`,
                 color: HEALTH_COLOUR[health?.status ?? "active"],
-                fontSize: 10.5,
-                letterSpacing: ".08em",
+                fontSize: 12,
                 fontWeight: 600,
               }}
             >
@@ -241,7 +238,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
           </div>
 
           {health?.note ? (
-            <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 7, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 7, lineHeight: 1.5 }}>
               {health.detail}
               {health.note ? ` — ${health.note}` : ""}
             </div>
@@ -292,12 +289,12 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
           ) : null}
 
           {trouble ? (
-            <div style={{ fontSize: 11.5, color: "var(--warn)", marginTop: 9, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: "var(--warn)", marginTop: 9, lineHeight: 1.5 }}>
               {trouble}
             </div>
           ) : null}
           {notice ? (
-            <div style={{ fontSize: 11.5, color: "var(--good)", marginTop: 9, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 12, color: "var(--good)", marginTop: 9, lineHeight: 1.5 }}>
               {notice}
             </div>
           ) : null}
@@ -329,7 +326,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
               </p>
             ) : null}
             {profile.adp != null ? (
-              <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 10 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 10 }}>
                 Drafted around pick {profile.adp}
                 {profile.posRank ? ` · ${profile.posRank}` : ""}
                 {profile.rostered != null ? ` · rostered in ${profile.rostered}% of leagues` : ""}
@@ -392,7 +389,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
                   alignItems: "center",
                   gap: 6,
                   marginTop: 9,
-                  fontSize: 11,
+                  fontSize: 12,
                   color: "var(--accent-link)",
                 }}
               >
@@ -427,7 +424,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
                       style={{
                         flex: 1,
                         minWidth: 0,
-                        fontSize: 11.5,
+                        fontSize: 12,
                         color: "var(--text-2)",
                         lineHeight: 1.45,
                         overflowWrap: "anywhere",
@@ -489,15 +486,15 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
                   >
                     {s.year}
                   </span>
-                  <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
+                  <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
                     {s.team} · {s.position}
                   </span>
                 </div>
-                <div style={{ fontSize: 11.5, color: "var(--text-2)", marginTop: 4, lineHeight: 1.5, overflowWrap: "anywhere" }}>
+                <div style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4, lineHeight: 1.5, overflowWrap: "anywhere" }}>
                   {s.line}
                 </div>
                 {s.line2 ? (
-                  <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.5, overflowWrap: "anywhere" }}>
+                  <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.5, overflowWrap: "anywhere" }}>
                     {s.line2}
                   </div>
                 ) : null}
@@ -524,7 +521,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
         </div>
       ) : null}
 
-      <div style={{ marginTop: 20, fontSize: 11.5 }}>
+      <div style={{ marginTop: 20, fontSize: 12 }}>
         <Link
           href="/rankings"
           style={{
@@ -545,7 +542,7 @@ export default function PlayerProfileBoard({ name }: { name: string }) {
 function Stat({ label: name, value }: { label: string; value: string }) {
   return (
     <div>
-      <div style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)" }}>{name}</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{name}</div>
       <div
         style={{
           fontFamily: "var(--font-heading)",
@@ -795,8 +792,7 @@ function Button({
 
 const buttonBase: React.CSSProperties = {
   fontFamily: "var(--font-body)",
-  fontSize: 11.5,
-  letterSpacing: ".1em",
+  fontSize: 12,
   // A thumb needs somewhere to land.
   minHeight: 40,
   padding: "0 14px",

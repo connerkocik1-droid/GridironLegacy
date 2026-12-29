@@ -91,22 +91,22 @@ export default function NewGame() {
           <Note tag="SEASONS" tone="warn">
             {listError ?? "Loading the season list…"} You can open a season file you have on this device instead.
           </Note>
-          <label style={{ display: "block", fontSize: 11, color: "var(--ap-n300)" }}>
+          <label style={{ display: "block", fontSize: 12, color: "var(--ap-n300)" }}>
             Season file{" "}
             <input
               type="file"
               accept=".gz,.json,application/gzip,application/json"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); setTeam(""); }}
-              style={{ fontSize: 11, color: "var(--ap-n300)" }}
+              style={{ fontSize: 12, color: "var(--ap-n300)" }}
             />
           </label>
-          {file && !fileSeason ? <div style={{ fontSize: 10.5, color: "var(--ap-warn-text)", marginTop: 6 }}>That file name has no season year in it.</div> : null}
+          {file && !fileSeason ? <div style={{ fontSize: 12, color: "var(--ap-warn-text)", marginTop: 6 }}>That file name has no season year in it.</div> : null}
         </div>
       )}
 
       <GroupLabel label="Difficulty" />
       <Chips label="Difficulty" options={DIFFICULTIES.map((d) => ({ value: d.value, label: d.label }))} value={difficulty} onChange={setDifficulty} />
-      <div style={{ fontSize: 10.5, color: "var(--ap-n400)", margin: "-2px 2px 12px" }}>
+      <div style={{ fontSize: 12, color: "var(--ap-n400)", margin: "-2px 2px 12px" }}>
         {DIFFICULTIES.find((d) => d.value === difficulty)!.line}
       </div>
 

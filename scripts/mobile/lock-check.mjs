@@ -39,7 +39,7 @@ ok("while a free agent still to play can be added",
 // redesign), so this is asked of the sheet a roster row opens.
 console.log("\n--- and one of your own, from his player sheet ---");
 const openSheet = async (name) => {
-  await page.locator(".gl-row", { hasText: name }).first().click();
+  await page.locator(`main button[aria-label^="${name}"]`).first().click();
   await page.locator('[role="dialog"][aria-modal="true"]').waitFor({ timeout: 15000 });
   await page.waitForTimeout(600);
   return page.locator('[role="dialog"][aria-modal="true"]');
@@ -54,7 +54,7 @@ await page.waitForTimeout(700);
 {
   const sheet = await openSheet("Jahmyr Gibbs");
   ok("a player still to play can be dropped",
-    (await sheet.locator('button:has-text("DROP")').count()) === 1);
+    (await sheet.locator('button:has-text("Drop")').count()) === 1);
   await closeSheet();
 }
 
@@ -65,9 +65,9 @@ await page.route("**/api/player/**", (route) => route.fulfill({ json: served }))
 {
   const sheet = await openSheet("Jahmyr Gibbs");
   const text = await sheet.innerText();
-  ok("once his game starts there is no Drop", (await sheet.locator('button:has-text("DROP")').count()) === 0);
+  ok("once his game starts there is no Drop", (await sheet.locator('button:has-text("Drop")').count()) === 0);
   ok("and the sheet says why", /Drop locks once his game kicks off/i.test(text));
-  ok("while Trade is still on offer", /TRADE/.test(text));
+  ok("while Trade is still on offer", /Trade/.test(text));
   await closeSheet();
 }
 

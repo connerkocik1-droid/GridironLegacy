@@ -40,9 +40,7 @@ export default function ResetDraft({
         disabled={busy}
         style={{
           padding: "6px 13px",
-          fontSize: 10,
-          letterSpacing: ".12em",
-          textTransform: "uppercase",
+          fontSize: 12,
           border: "1px solid rgb(var(--bad-rgb) / .34)",
           background: "transparent",
           color: "var(--bad)",

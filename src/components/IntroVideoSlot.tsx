@@ -273,7 +273,7 @@ export default function IntroVideoSlot({
       </p>
       <p
         style={{
-          fontSize: 11.5,
+          fontSize: 12,
           color: "var(--text-dim)",
           lineHeight: 1.6,
           margin: "0 0 14px",
@@ -376,8 +376,7 @@ export default function IntroVideoSlot({
       >
         <div
           style={{
-            fontSize: 10,
-            letterSpacing: ".2em",
+            fontSize: 12,
             color: "var(--text-dim)",
             marginBottom: 8,
           }}
@@ -388,7 +387,7 @@ export default function IntroVideoSlot({
         <div>
           <p
             style={{
-              fontSize: 11.5,
+              fontSize: 12,
               color: "var(--text-muted)",
               lineHeight: 1.6,
               margin: "0 0 9px",
@@ -399,7 +398,7 @@ export default function IntroVideoSlot({
           </p>
           <p
             style={{
-              fontSize: 11.5,
+              fontSize: 12,
               color: "var(--text-dim)",
               lineHeight: 1.6,
               margin: "0 0 9px",
@@ -415,7 +414,7 @@ export default function IntroVideoSlot({
           </p>
           <p
             style={{
-              fontSize: 11.5,
+              fontSize: 12,
               color: "var(--text-dim)",
               lineHeight: 1.6,
               margin: "0 0 9px",
@@ -471,7 +470,7 @@ export default function IntroVideoSlot({
           {trial && trial.state !== "trying" ? (
             <p
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 lineHeight: 1.6,
                 margin: "9px 0 0",
                 color: trial.state === "plays" ? "var(--good)" : "var(--warn)",
@@ -499,7 +498,7 @@ export default function IntroVideoSlot({
           {looksLikeQuickTime(address) ? (
             <p
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 color: "var(--warn)",
                 lineHeight: 1.6,
                 margin: "9px 0 0",
@@ -540,8 +539,6 @@ const action = (enabled: boolean): React.CSSProperties => ({
   borderRadius: "var(--radius-sm)",
   font: "inherit",
   fontSize: 12,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
   cursor: enabled ? "pointer" : "default",
   opacity: enabled ? 1 : 0.45,
 });

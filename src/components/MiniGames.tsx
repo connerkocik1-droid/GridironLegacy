@@ -1,7 +1,6 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import MiniGamesStrip from "./MiniGamesStrip";
 import MockDraft from "./MockDraft";
 import PickemBoard from "./PickemBoard";
 import TwentyZero from "./TwentyZero";
@@ -10,8 +9,7 @@ import { AppView, Chips } from "./RowList";
 /**
  * The three games.
  *
- * Arriving with no game named lands on the three of them, the way My Team and
- * The League land on what is behind them. Naming one opens it, and which one
+ * The arcade no longer lists these; a link to one still opens it. Which one
  * lives in the URL rather than in state — a link to a game is a link to that
  * game, and the pick-'em deadline is the sort of thing people paste into a
  * group chat.
@@ -35,17 +33,12 @@ export default function MiniGames() {
   return (
     <div>
       <AppView>
-        {/* Tiles on the way in; once in a game, chips to move between them. */}
-        {game ? (
-          <Chips
-            label="Mini-game"
-            value={game}
-            onChange={(id) => router.replace(`/minigames?game=${id}`, { scroll: false })}
-            options={GAMES.map((g) => ({ value: g.id, label: g.label }))}
-          />
-        ) : (
-          <MiniGamesStrip />
-        )}
+        <Chips
+          label="Mini-game"
+          value={game ?? "pickem"}
+          onChange={(id) => router.replace(`/minigames?game=${id}`, { scroll: false })}
+          options={GAMES.map((g) => ({ value: g.id, label: g.label }))}
+        />
       </AppView>
 
       {/* One game mounted at a time. 20-0 and the mock draft both hold a lot of

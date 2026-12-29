@@ -47,7 +47,6 @@ export function HealthBadge({ name, size = "small" }: { name: string; size?: "sm
         alignItems: "center",
         flex: "0 0 auto",
         fontSize: large ? 11 : 10,
-        letterSpacing: ".1em",
         fontWeight: 600,
         padding: large ? "3px 8px" : "1px 4px",
         borderRadius: 2,

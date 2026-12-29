@@ -83,13 +83,12 @@ export default function DraftTicker({ available }: { available: Available[] }) {
             animation: "mt-pulse 1.6s ease infinite",
           }}
         />
-        <span style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--text-muted)", whiteSpace: "nowrap" }}>
+        <span style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
           BEST AVAILABLE
         </span>
         <span
           style={{
-            fontSize: 10,
-            letterSpacing: ".12em",
+            fontSize: 12,
             color: "var(--text-dim)",
             whiteSpace: "nowrap",
             fontVariantNumeric: "tabular-nums",
@@ -124,13 +123,13 @@ export default function DraftTicker({ available }: { available: Available[] }) {
                     gap: 6,
                     padding: "7px 15px",
                     whiteSpace: "nowrap",
-                    fontSize: 11,
+                    fontSize: 12,
                     borderRight: "1px solid rgb(var(--accent-rgb) / .08)",
                   }}
                 >
                   <span
                     style={{
-                      fontSize: 10,
+                      fontSize: 12,
                       color: "var(--text-faint)",
                       fontVariantNumeric: "tabular-nums",
                     }}
@@ -138,10 +137,10 @@ export default function DraftTicker({ available }: { available: Available[] }) {
                     {i + 1}
                   </span>
                   <span style={{ color: i === 0 ? "var(--text)" : "var(--text-2)" }}>{p.name}</span>
-                  <span style={{ fontSize: 10, letterSpacing: ".08em", color: TINT[p.position] ?? "var(--text-muted)" }}>
+                  <span style={{ fontSize: 12, color: TINT[p.position] ?? "var(--text-muted)" }}>
                     {p.posRank || (p.position === "D/ST" ? "DST" : p.position)}
                   </span>
-                  <span style={{ fontSize: 10, letterSpacing: ".08em", color: "var(--text-faint)" }}>
+                  <span style={{ fontSize: 12, color: "var(--text-faint)" }}>
                     {p.team}
                     {p.bye ? ` · BYE ${p.bye}` : ""}
                   </span>

@@ -28,7 +28,7 @@
 
 // Bumping this drops every old cache on activate. Bump it whenever the rules
 // below change, never for content — content is keyed by URL and revalidated.
-const VERSION = "pylon-v1";
+const VERSION = "pylon-v2";
 const ASSETS = `${VERSION}-assets`;
 const DATA = `${VERSION}-data`;
 const SHELL = `${VERSION}-shell`;

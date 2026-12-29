@@ -118,7 +118,10 @@ await touch("touchEnd", 0, 0);
 await page.waitForTimeout(500);
 check(calls === 0, "and asks the server nothing");
 
-// Halfway down a page, a downward drag is a scroll.
+// Halfway down a page, a downward drag is a scroll. The rebuilt screens do not
+// scroll, so this is asked of one that does.
+await page.goto(`${BASE}/rules`, { waitUntil: "networkidle" });
+await page.waitForTimeout(600);
 await page.evaluate(() => window.scrollTo(0, 400));
 await page.waitForTimeout(200);
 calls = 0;

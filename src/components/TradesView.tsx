@@ -365,12 +365,12 @@ function Desk_() {
   // One side of a deal, opened: every player and pick with what each is worth.
   const side = (label: string, names: string[], pickIds: string[], total: number) => (
     <div style={{ marginTop: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, letterSpacing: ".14em", color: "var(--ap-n500)", marginBottom: 2 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ap-n500)", marginBottom: 2 }}>
         <span>{label}</span>
         <span style={{ fontVariantNumeric: "tabular-nums" }}>{total.toFixed(1)}</span>
       </div>
       {names.length + pickIds.length === 0 ? (
-        <div style={{ fontSize: 11, color: "var(--ap-n500)", padding: "4px 0" }}>Nothing</div>
+        <div style={{ fontSize: 12, color: "var(--ap-n500)", padding: "4px 0" }}>Nothing</div>
       ) : null}
       {names.map((n) => {
         const p = player(n);
@@ -386,7 +386,7 @@ function Desk_() {
           >
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</span>
-              <span style={{ display: "block", fontSize: 10, color: "var(--ap-n500)" }}>{[p?.p, p?.t].filter(Boolean).join(" · ") || "—"}</span>
+              <span style={{ display: "block", fontSize: 12, color: "var(--ap-n500)" }}>{[p?.p, p?.t].filter(Boolean).join(" · ") || "—"}</span>
             </span>
             <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums", color: "var(--ap-n300)" }}>{worth(n).toFixed(1)}</span>
           </button>
@@ -398,7 +398,7 @@ function Desk_() {
           <div key={id} style={{ display: "flex", alignItems: "center", gap: 8, borderTop: `1px solid ${ink(6)}`, padding: "6px 0", minHeight: 40, boxSizing: "border-box" }}>
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: "block", fontSize: 12 }}>{pk ? pickLabel(pk) : "A draft pick"}</span>
-              <span style={{ display: "block", fontSize: 10, color: "var(--ap-n500)" }}>Draft pick</span>
+              <span style={{ display: "block", fontSize: 12, color: "var(--ap-n500)" }}>Draft pick</span>
             </span>
             <span style={{ fontSize: 12, fontVariantNumeric: "tabular-nums", color: "var(--ap-n300)" }}>{pickWorth(id).toFixed(1)}</span>
           </div>
@@ -457,8 +457,8 @@ function Desk_() {
         <div style={{ padding: "0 12px 12px 46px" }} data-offer-detail>
           {side("YOU GET", getNames, getPickIds, gv)}
           {side("YOU GIVE", giveNames, givePickIds, sv)}
-          <div style={{ fontSize: 11, lineHeight: 1.5, color: "var(--ap-n300)", marginTop: 10 }}>{verdict(d, true, them)}</div>
-          <div style={{ fontSize: 10, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 6 }}>
+          <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ap-n300)", marginTop: 10 }}>{verdict(d, true, them)}</div>
+          <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 6 }}>
             {t.incoming ? `Sent to you by ${them}` : `You sent this to ${them}`} · {when}
             {t.status === "scheduled"
               ? ` · Both sides agreed. Someone in it has already played this week, so it goes through when week ${t.effectiveWeek ?? "next"} starts.`
@@ -556,8 +556,8 @@ function Desk_() {
       <div style={{ ...heroPanel, padding: "10px 12px", marginBottom: 8 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
           <div>
-            <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n500)" }}>YOU SEND</div>
-            <div style={{ fontSize: 20, fontWeight: 300, fontStyle: "italic", letterSpacing: "-.04em", color: "var(--ap-a200)", marginTop: 4 }}>
+            <div style={{ fontSize: 12, color: "var(--ap-n500)" }}>YOU SEND</div>
+            <div style={{ fontSize: 20, fontWeight: 300, color: "var(--ap-a200)", marginTop: 4 }}>
               {sendValue.toFixed(1)}
             </div>
           </div>
@@ -565,8 +565,8 @@ function Desk_() {
             ⇄
           </span>
           <div style={{ textAlign: "right" }}>
-            <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n500)" }}>YOU GET</div>
-            <div style={{ fontSize: 20, fontWeight: 300, fontStyle: "italic", letterSpacing: "-.04em", marginTop: 4 }}>{getValue.toFixed(1)}</div>
+            <div style={{ fontSize: 12, color: "var(--ap-n500)" }}>YOU GET</div>
+            <div style={{ fontSize: 20, fontWeight: 300, marginTop: 4 }}>{getValue.toFixed(1)}</div>
           </div>
         </div>
         <div style={{ height: 4, borderRadius: 2, background: ink(10), overflow: "hidden", marginTop: 10 }}>
@@ -579,7 +579,7 @@ function Desk_() {
             }}
           />
         </div>
-        <div style={{ fontSize: 11, lineHeight: 1.5, color: "var(--ap-n300)", marginTop: 9 }}>{verdict(gap, anything, who)}</div>
+        <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ap-n300)", marginTop: 9 }}>{verdict(gap, anything, who)}</div>
         {sweetener ? (
           <button
             type="button"
