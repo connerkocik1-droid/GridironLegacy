@@ -57,7 +57,7 @@ export default function WinProbability({
   });
 
   const pctText: React.CSSProperties = {
-    fontSize: 11,
+    fontSize: 12,
     fontVariantNumeric: "tabular-nums",
     color: "var(--text-muted)",
     flex: "0 0 auto",
@@ -82,8 +82,7 @@ export default function WinProbability({
         <div
           style={{
             textAlign: "center",
-            fontSize: 10,
-            letterSpacing: ".18em",
+            fontSize: 12,
             color: "var(--text-dim)",
             marginTop: 5,
           }}

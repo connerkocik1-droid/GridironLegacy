@@ -93,7 +93,7 @@ function Side({
           {side.projected != null ? (
             <div
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 color: "var(--text-dim)",
                 fontVariantNumeric: "tabular-nums",
                 marginTop: 1,
@@ -120,7 +120,7 @@ function Side({
         </div>
         <div
           style={{
-            fontSize: 10.5,
+            fontSize: 12,
             color: side.claimed ? "var(--text-dim)" : "var(--text-faint)",
             marginTop: 2,
             overflow: "hidden",
@@ -135,7 +135,7 @@ function Side({
             before kickoff "yet to play (9)" is every card in the league
             saying the same thing, and after the whistle it is nothing. */}
         {side.yetToPlay != null && (side.yetToPlay > 0 || (side.inPlay ?? 0) > 0) ? (
-          <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 3 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 3 }}>
             {side.inPlay ? `${side.inPlay} in play · ` : ""}
             {side.yetToPlay} to play
           </div>
@@ -205,8 +205,7 @@ export default function MatchupCard({
           display: "flex",
           alignItems: "center",
           gap: 8,
-          fontSize: 10,
-          letterSpacing: ".18em",
+          fontSize: 12,
           color: "var(--text-dim)",
           marginBottom: 11,
         }}

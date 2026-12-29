@@ -49,7 +49,6 @@ export default function BoardMark({ team, size = 20 }: { team: string; size?: nu
         ...box,
         fontSize: Math.max(8, Math.round(size * 0.42)),
         fontFamily: "var(--font-heading)",
-        letterSpacing: ".02em",
         color: "var(--accent-text)",
         background: "rgb(var(--accent-rgb) / .16)",
         border: "1px solid rgb(var(--accent-rgb) / .3)",

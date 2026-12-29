@@ -70,7 +70,7 @@ function GameCell({ game, dupe }: { game: Game; dupe: boolean }) {
 
   const team = (abbrev: string, score: number, winning: boolean) => (
     <>
-      <span style={{ color: winning ? "var(--text)" : "var(--text-muted)", letterSpacing: ".06em" }}>
+      <span style={{ color: winning ? "var(--text)" : "var(--text-muted)" }}>
         {abbrev}
       </span>
       {started ? (
@@ -104,7 +104,7 @@ function GameCell({ game, dupe }: { game: Game; dupe: boolean }) {
           padding: "0 15px",
           borderRight: "1px solid rgb(var(--accent-rgb) / .12)",
           whiteSpace: "nowrap",
-          fontSize: 10.5,
+          fontSize: 12,
           textDecoration: "none",
           color: "inherit",
         }}
@@ -115,8 +115,7 @@ function GameCell({ game, dupe }: { game: Game; dupe: boolean }) {
 
         <span
           style={{
-            fontSize: 10,
-            letterSpacing: ".12em",
+            fontSize: 12,
             color: state === "in" ? "var(--good)" : "var(--text-dim)",
             marginLeft: 2,
           }}
@@ -200,7 +199,7 @@ export default function ScoreTicker() {
           }}
         />
         <span
-          style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--text-muted)", whiteSpace: "nowrap" }}
+          style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap" }}
         >
           {season}
           {week}
@@ -212,7 +211,7 @@ export default function ScoreTicker() {
           ) : null}
         </span>
         <span
-          style={{ fontSize: 10, letterSpacing: ".12em", color: "var(--text-dim)", whiteSpace: "nowrap" }}
+          style={{ fontSize: 12, color: "var(--text-dim)", whiteSpace: "nowrap" }}
         >
           {live
             ? `${live} LIVE`

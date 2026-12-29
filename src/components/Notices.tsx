@@ -108,7 +108,7 @@ export function NoticeList({ onNavigate }: { onNavigate?: () => void }) {
         <Link
           href="/my-team/edit"
           onClick={onNavigate}
-          style={{ display: "block", padding: "4px 0 10px", fontSize: 11.5, color: "var(--ap-a300)", textDecoration: "none", lineHeight: 1.5 }}
+          style={{ display: "block", padding: "4px 0 10px", fontSize: 12, color: "var(--ap-a300)", textDecoration: "none", lineHeight: 1.5 }}
         >
           Get these by email too →
           <span style={{ display: "block", color: "var(--ap-n500)", marginTop: 2 }}>
@@ -127,7 +127,7 @@ export function NoticeList({ onNavigate }: { onNavigate?: () => void }) {
           const row = (
             <>
               <div style={{ lineHeight: 1.5 }}>{n.body}</div>
-              <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 3, letterSpacing: ".14em" }}>
+              <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 3 }}>
                 {n.kind.toUpperCase()} · {when(n.created_at)}
               </div>
             </>

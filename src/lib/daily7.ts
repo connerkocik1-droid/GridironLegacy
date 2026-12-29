@@ -227,6 +227,12 @@ export function dayNumber(at: Date = new Date()): number {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: CLOCK, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
   return Math.max(1, Math.round((Date.parse(today) - Date.parse(DAY_ONE)) / 864e5) + 1);
 }
+/** What the arcade says about today's game, and tomorrow's. */
+export function dailyThemes(at: Date = new Date()): { day: number; today: string; tomorrow: string } {
+  const day = dayNumber(at);
+  return { day, today: themeOf(day), tomorrow: themeOf(day + 1) };
+}
+
 export const dailySeed = (day: number) => `day${day}`;
 
 // ------------------------------------------------------------- dealing ---

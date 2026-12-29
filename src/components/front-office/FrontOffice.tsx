@@ -61,8 +61,8 @@ export default function FrontOffice({ tab }: { tab: FrontOfficeTab }) {
   return (
     <AppView>
       <div style={{ display: "flex", alignItems: "baseline", gap: 10, margin: "4px 2px 8px" }}>
-        <div style={{ fontSize: 22, fontWeight: 500, fontStyle: "italic", letterSpacing: "-.03em" }}>Front Office</div>
-        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n500)", textTransform: "uppercase" }}>
+        <div style={{ fontSize: 22, fontWeight: 500 }}>Front Office</div>
+        <div style={{ fontSize: 12, color: "var(--ap-n500)" }}>
           {fo.meta ? `${fo.meta.teamName} · ${fo.meta.label}` : "Run an NFL club"}
         </div>
       </div>
@@ -165,7 +165,7 @@ function SimBar() {
   return (
     <div style={bar}>
       <div style={{ flex: "1 1 140px", minWidth: 0 }}>
-        <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-a300)" }}>{m.team} · {m.record}</div>
+        <div style={{ fontSize: 12, color: "var(--ap-a300)" }}>{m.team} · {m.record}</div>
         <div style={{ fontSize: 13, marginTop: 2 }}>{busy ? fo.busy : m.label}</div>
       </div>
       {controls}

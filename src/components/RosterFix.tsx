@@ -26,9 +26,7 @@ const field: React.CSSProperties = {
 
 const button = (enabled: boolean): React.CSSProperties => ({
   padding: "8px 14px",
-  fontSize: 10,
-  letterSpacing: ".14em",
-  textTransform: "uppercase",
+  fontSize: 12,
   border: `1px solid ${enabled ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .2)"}`,
   background: "transparent",
   color: enabled ? "var(--accent-text)" : "var(--text-faint)",
@@ -117,7 +115,7 @@ export default function RosterFix() {
   return (
     <div>
       <h6 style={{ margin: "0 0 4px", color: "var(--accent-text)" }}>Fix a roster</h6>
-      <p style={{ fontSize: 11.5, color: "var(--text-muted)", margin: "0 0 12px", lineHeight: 1.6 }}>
+      <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 12px", lineHeight: 1.6 }}>
         For an honest mistake: a player autodrafted to the wrong franchise, a drop somebody made by
         accident. Every correction appears in the league&apos;s moves with your reason attached, so
         nobody has to take your word for what happened.
@@ -147,8 +145,7 @@ export default function RosterFix() {
                 htmlFor="moveTo"
                 style={{
                   display: "block",
-                  fontSize: 10,
-                  letterSpacing: ".18em",
+                  fontSize: 12,
                   color: "var(--text-dim)",
                   marginBottom: 5,
                 }}
@@ -177,8 +174,7 @@ export default function RosterFix() {
                 htmlFor="moveReason"
                 style={{
                   display: "block",
-                  fontSize: 10,
-                  letterSpacing: ".18em",
+                  fontSize: 12,
                   color: "var(--text-dim)",
                   marginBottom: 5,
                 }}
@@ -233,7 +229,7 @@ export default function RosterFix() {
                     setNotice(null);
                     setError(null);
                   }}
-                  style={{ ...button(true), textTransform: "none", fontSize: 11.5 }}
+                  style={{ ...button(true), textTransform: "none", fontSize: 12 }}
                 >
                   {p.name}
                   <span style={{ color: "var(--text-dim)" }}> · {p.franchise}</span>
@@ -241,7 +237,7 @@ export default function RosterFix() {
               ))}
             </div>
           ) : search.trim().length >= 2 ? (
-            <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 10 }}>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 10 }}>
               Nobody on a roster by that name. A free agent has to be added by his own franchise.
             </div>
           ) : null}

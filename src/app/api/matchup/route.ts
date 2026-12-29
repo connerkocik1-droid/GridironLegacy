@@ -3,7 +3,7 @@ import { postseasonFor } from "@/lib/postseason";
 import { pairLineups, totalOf, type Score } from "@/lib/matchup";
 import { slotsOf } from "@/data/league-sim";
 import { bestBallOdds } from "@/lib/best-ball-odds";
-import { livePlayers } from "@/lib/live-playoffs";
+import { liveGame, livePlayers } from "@/lib/live-playoffs";
 import { recentAverages } from "@/lib/recent-form";
 import { teamGames } from "@/lib/nfl-week";
 import { outlookOf, winProbability } from "@/lib/win-probability";
@@ -80,7 +80,7 @@ export async function GET(req: Request) {
   // than an error.
   const { data: fixture } = await db
     .from("matchups")
-    .select("home_manager, away_manager, final, home_points, away_points, home_starters, away_starters")
+    .select("home_manager, away_manager, final, home_points, away_points, home_starters, away_starters, playoff, bracket, playoff_round, for_place")
     .eq("league_id", me.league_id)
     .eq("week", week)
     .or(`home_manager.eq.${left.id},away_manager.eq.${left.id}`)
@@ -302,8 +302,18 @@ export async function GET(req: Request) {
         ? 1 - bestBallOdds(theirMen, ourMen, slotList)
         : bestBallOdds(ourMen, theirMen, slotList);
 
+  // When it comes down to one man on the side behind: what he needs, against
+  // the best he has done this season.
+  const need = isFinal || !state.started ? null : liveGame(ourMen, theirMen, league?.settings ?? null).need;
+
   return Response.json({
     week,
+    stage: isTheFixture && fixture?.playoff ? { bracket: fixture.bracket, round: fixture.playoff_round, forPlace: fixture.for_place } : null,
+    need: need && {
+      ...need,
+      best: Math.max(0, ...(pastRows ?? []).filter((r) => r.player_name === need.name).map((r) => Number(r.points))),
+      side: ours.some((o) => o.player_name === need.name) ? "home" : "away",
+    },
     scheduled: isTheFixture,
     final: (fixture?.final && isTheFixture) ?? false,
     // Whether the left-hand column is the person reading it. The client used

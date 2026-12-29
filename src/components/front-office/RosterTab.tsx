@@ -98,7 +98,7 @@ export default function RosterTab() {
                   <button
                     type="button"
                     onClick={() => reset(pos)}
-                    style={{ all: "unset", cursor: "pointer", color: "var(--ap-a300)", fontSize: 10 }}
+                    style={{ all: "unset", cursor: "pointer", color: "var(--ap-a300)", fontSize: 12 }}
                   >
                     set by hand · reset
                   </button>
@@ -117,7 +117,7 @@ function CapLine({ v }: { v: RosterView }) {
   const used = Math.min(1, Math.max(0, v.cap.used / v.cap.cap));
   return (
     <div style={{ margin: "0 2px 12px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--ap-n300)" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ap-n300)" }}>
         <span>{v.counts.active} active · {v.counts.reserve} IR · {v.counts.practice} PS</span>
         <span>
           {money(v.cap.used)} of {money(v.cap.cap)} ·{" "}
@@ -128,7 +128,7 @@ function CapLine({ v }: { v: RosterView }) {
         <div style={{ width: `${used * 100}%`, height: "100%", background: v.cap.space < 0 ? "var(--ap-bad-text)" : "var(--ap-a400)" }} />
       </div>
       {v.cap.dead ? (
-        <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 5 }}>
+        <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 5 }}>
           {money(v.cap.dead)} dead money{v.cap.deadLines.length ? ` (${v.cap.deadLines.slice(0, 3).map((d) => d.player).join(", ")}${v.cap.deadLines.length > 3 ? "…" : ""})` : ""}
         </div>
       ) : null}

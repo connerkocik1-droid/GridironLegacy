@@ -39,14 +39,13 @@ const card: React.CSSProperties = {
 };
 
 const label: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".18em",
+  fontSize: 12,
   color: "var(--text-dim)",
 };
 
 const chip = (on: boolean): React.CSSProperties => ({
   padding: "6px 12px",
-  fontSize: 11,
+  fontSize: 12,
   border: `1px solid ${on ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .24)"}`,
   background: on ? "rgb(var(--accent-rgb) / .26)" : "transparent",
   color: on ? "var(--text)" : "var(--text-muted)",
@@ -80,7 +79,7 @@ function Working({ player }: { player: PreseasonPlayer }) {
               style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}
             >
               <span style={{ color: "var(--text-2)", minWidth: 0 }}>{t.stat}</span>
-              <span style={{ color: "var(--text-dim)", fontSize: 11.5 }}>{t.rule}</span>
+              <span style={{ color: "var(--text-dim)", fontSize: 12 }}>{t.rule}</span>
               <span
                 className="gl-push-end"
                 style={{
@@ -127,7 +126,7 @@ function Working({ player }: { player: PreseasonPlayer }) {
         <>
           <div style={{ ...label, margin: "14px 0 8px" }}>WHAT ESPN PUBLISHED</div>
           <div className="gl-scroll-x" style={{ overflowX: "auto" }}>
-            <table style={{ borderCollapse: "collapse", fontSize: 11.5, minWidth: "100%" }}>
+            <table style={{ borderCollapse: "collapse", fontSize: 12, minWidth: "100%" }}>
               <tbody>
                 {player.raw.map((group, i) => (
                   <tr key={i}>
@@ -163,7 +162,7 @@ function Working({ player }: { player: PreseasonPlayer }) {
           alignItems: "center",
           minHeight: 34,
           marginTop: 10,
-          fontSize: 11.5,
+          fontSize: 12,
           color: "var(--accent-link)",
           textDecoration: "none",
         }}
@@ -205,7 +204,7 @@ function PlayerRow({ player, slot }: { player: PreseasonPlayer; slot?: string })
           >
             {player.name}
           </div>
-          <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 2, lineHeight: 1.45 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2, lineHeight: 1.45 }}>
             {player.position || "—"} · {player.team}
             {/* Nothing here is ever a guess. ESPN's own answer is the silent
                 default; the other two say where they came from, and "not
@@ -227,7 +226,7 @@ function PlayerRow({ player, slot }: { player: PreseasonPlayer; slot?: string })
           {player.statLine ? (
             <div
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 color: "var(--text-2)",
                 marginTop: 3,
                 lineHeight: 1.45,
@@ -299,7 +298,6 @@ export default function PreseasonCheck() {
             fontSize: 26,
             margin: "8px 0 10px",
             color: "var(--text)",
-            letterSpacing: "-.01em",
           }}
         >
           The preseason, scored
@@ -341,7 +339,7 @@ export default function PreseasonCheck() {
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginBottom: 14, lineHeight: 1.7 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 14, lineHeight: 1.7 }}>
             Preseason week {data.week} · {data.games.length}{" "}
             {data.games.length === 1 ? "game" : "games"} · scoring set to{" "}
             <span style={{ color: "var(--accent-link)" }}>
@@ -366,7 +364,7 @@ export default function PreseasonCheck() {
               }}
             >
               <span style={label}>A MOCK LINEUP</span>
-              <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
+              <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
                 The busiest player at each slot
               </span>
               <span
@@ -405,7 +403,7 @@ export default function PreseasonCheck() {
             )}
           </div>
 
-          <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 22px" }}>
+          <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 22px" }}>
             Picked by touches rather than by points on purpose: a third-string
             receiver who caught one long touchdown outscores everybody and proves
             nothing, while a back who carried it eighteen times has a stat line with
@@ -415,7 +413,7 @@ export default function PreseasonCheck() {
           <div style={{ ...card }}>
             <div style={{ padding: "12px 16px", display: "flex", gap: 10, flexWrap: "wrap" }}>
               <span style={label}>EVERYONE WHO TOUCHED THE BALL</span>
-              <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
+              <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
                 {data.players.length} players, busiest first
               </span>
             </div>

@@ -38,8 +38,7 @@ interface Feed {
 const POLL_MS = 8_000;
 
 const label: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--text-dim)",
 };
 
@@ -189,7 +188,7 @@ export default function LeagueChat() {
             display: "inline-flex",
             alignItems: "center",
             minHeight: 34,
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--accent-link)",
             textDecoration: "none",
           }}
@@ -203,7 +202,6 @@ export default function LeagueChat() {
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 28,
-          letterSpacing: "-.025em",
           margin: "7px 0 10px",
           fontWeight: 500,
           color: "var(--text)",
@@ -315,7 +313,7 @@ export default function LeagueChat() {
                     >
                       {who?.franchise ?? "Somebody"}
                     </span>
-                    <span style={{ fontSize: 10.5, color: "var(--text-dim)" }}>{when(m.at)}</span>
+                    <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{when(m.at)}</span>
                   </div>
                   <div
                     style={{
@@ -413,8 +411,6 @@ export default function LeagueChat() {
             borderRadius: "var(--radius-sm)",
             font: "inherit",
             fontSize: 12,
-            letterSpacing: ".1em",
-            textTransform: "uppercase",
             cursor: draft.trim() && !sending ? "pointer" : "default",
             flex: "0 0 auto",
           }}

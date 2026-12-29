@@ -4,8 +4,7 @@ import { useState } from "react";
 
 const label: React.CSSProperties = {
   display: "block",
-  fontSize: 10,
-  letterSpacing: ".18em",
+  fontSize: 12,
   color: "var(--text-dim)",
   marginBottom: 5,
 };
@@ -59,7 +58,7 @@ export default function SeasonRules({
   return (
     <div>
       <h6 style={{ margin: "0 0 4px", color: "var(--accent-text)" }}>Season rules</h6>
-      <p style={{ fontSize: 11.5, color: "var(--text-muted)", margin: "0 0 12px", lineHeight: 1.6 }}>
+      <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "0 0 12px", lineHeight: 1.6 }}>
         When trading stops, and how long a dropped player sits on waivers before the run releases
         him. Both take effect on the next move anybody makes.
       </p>
@@ -96,9 +95,7 @@ export default function SeasonRules({
           disabled={busy || !valid || !changed}
           style={{
             padding: "8px 16px",
-            fontSize: 10,
-            letterSpacing: ".14em",
-            textTransform: "uppercase",
+            fontSize: 12,
             border: `1px solid ${valid && changed && !busy ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .2)"}`,
             background: "transparent",
             color: valid && changed && !busy ? "var(--accent-text)" : "var(--text-faint)",
@@ -111,7 +108,7 @@ export default function SeasonRules({
         </button>
       </div>
 
-      <p style={{ fontSize: 11, color: "var(--text-dim)", margin: "12px 0 0", lineHeight: 1.6 }}>
+      <p style={{ fontSize: 12, color: "var(--text-dim)", margin: "12px 0 0", lineHeight: 1.6 }}>
         {deadlineNum === 0
           ? "Trades never stop — a franchise out of contention can hand its season to a friend in week seventeen."
           : `Trades stop after week ${deadlineNum} of a ${regularWeeks}-week regular season.`}{" "}

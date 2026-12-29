@@ -50,7 +50,6 @@ function Side({
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 16,
-            letterSpacing: "-.01em",
             color: mine ? "var(--accent-text)" : "var(--text)",
             overflow: "hidden",
             textOverflow: "ellipsis",
@@ -64,7 +63,7 @@ function Side({
             number mean anything — whether this is the league's best team or
             its worst — was two pages away. It matters most on the games that
             are not yours, which is most of what the arrows step through. */}
-        <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 2 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
           {firstName(side.name)}
           {mine ? <span style={{ color: "var(--accent-link)" }}> · you</span> : null}
           {record ? ` · ${record}` : null}
@@ -250,8 +249,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
           ) : null}
           <span
             style={{
-              fontSize: 10,
-              letterSpacing: ".18em",
+              fontSize: 12,
               color: done ? "var(--text-dim)" : started ? "var(--good)" : "var(--accent-link)",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -262,7 +260,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
             {label}
           </span>
           {home.week != null ? (
-            <span style={{ fontSize: 11, color: "var(--text-dim)", flex: "0 0 auto" }}>
+            <span style={{ fontSize: 12, color: "var(--text-dim)", flex: "0 0 auto" }}>
               Week {home.week}
             </span>
           ) : null}
@@ -295,8 +293,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
                   border: 0,
                   background: "transparent",
                   font: "inherit",
-                  fontSize: 10.5,
-                  letterSpacing: ".1em",
+                  fontSize: 12,
                   fontVariantNumeric: "tabular-nums",
                   // "1/6" is one token. It was coming out as two lines at
                   // 320px — see the audit's "over two lines" check.
@@ -386,7 +383,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
       <div
         style={{
           marginTop: 8,
-          fontSize: 11,
+          fontSize: 12,
           display: "flex",
           alignItems: "center",
           gap: 16,
@@ -397,7 +394,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
         {(
           <span
             style={{
-              fontSize: 11,
+              fontSize: 12,
               color: "var(--text-dim)",
               display: "inline-flex",
               alignItems: "center",
@@ -405,7 +402,7 @@ export default function MatchupBand({ home }: { home: Home | null }) {
               minHeight: 34,
             }}
           >
-            <span style={{ letterSpacing: ".14em", fontSize: 10 }}>HIGH THIS WEEK</span>
+            <span style={{ fontSize: 12 }}>HIGH THIS WEEK</span>
             <span style={{ color: high.mine ? "var(--accent-link)" : "var(--text-3)" }}>
               {high.franchise} {high.total.toFixed(1)}
               {high.mine ? " · you" : ""}

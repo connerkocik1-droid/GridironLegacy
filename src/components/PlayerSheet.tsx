@@ -113,48 +113,48 @@ export default function PlayerSheet() {
   const weeks = (data?.season?.weeks ?? []).filter((w) => w.points !== 0 || w.statLine);
   const total = data?.season?.total ?? weeks.reduce((s, w) => s + w.points, 0);
   const latest = weeks[weeks.length - 1];
-  const log = weeks.slice(-7);
+  const log = weeks.slice(-17);
   const max = Math.max(1, ...log.map((w) => w.points));
   const watched = watching.has(name);
 
   const opts: { label: string; tone?: "danger" | "warn" | "quiet"; onClick?: () => void; href?: string }[] = [];
   const why: string[] = [];
   if (a?.where === "mine") {
-    opts.push({ label: "TRADE", href: `/trade-builder?give=${encodeURIComponent(name)}` });
-    if (!a.locked) opts.push({ label: "DROP", tone: "danger", onClick: () => void act("drop", `${name} was dropped.`) });
+    opts.push({ label: "Trade", href: `/trade-builder?give=${encodeURIComponent(name)}` });
+    if (!a.locked) opts.push({ label: "Drop", tone: "danger", onClick: () => void act("drop", `${name} was dropped.`) });
     else why.push("Drop locks once his game kicks off.");
     if (a.onIr) {
       // canActivate is the server's answer; rosterRoom is the older one, for
       // a payload from before it existed.
-      if (a.canActivate ?? a.rosterRoom) opts.push({ label: "ACTIVATE", onClick: () => void act("recall", `${name} is back on your active roster.`) });
+      if (a.canActivate ?? a.rosterRoom) opts.push({ label: "Activate", onClick: () => void act("recall", `${name} is back on your active roster.`) });
       else why.push("He is still out, and activating him needs a roster spot — drop somebody first.");
     } else if (a.irEligible) {
-      if (a.irRoom && !a.locked) opts.push({ label: "SEND TO IR", tone: "warn", onClick: () => void act("stash", `${name} is on your injured reserve.`) });
+      if (a.irRoom && !a.locked) opts.push({ label: "Move to IR", tone: "warn", onClick: () => void act("stash", `${name} is on your injured reserve.`) });
       else why.push(!a.irRoom ? "Your injured reserve is full." : "IR locks once his game kicks off.");
     } else why.push("IR needs an Out, Suspended or IR designation.");
   } else if (a?.where === "free") {
-    if (!a.locked && a.rosterRoom) opts.push({ label: a.claim ? "CLAIM" : "ADD", onClick: () => void act("add", `${name} is on your roster.`) });
+    if (!a.locked && a.rosterRoom) opts.push({ label: a.claim ? "Claim" : "Add", onClick: () => void act("add", `${name} is on your roster.`) });
     else why.push(a.locked ? "His game has started — adds reopen after it." : "Your roster is full — drop somebody first.");
-    if (a.irEligible && a.irRoom) opts.push({ label: "ADD TO IR", tone: "warn", onClick: () => void act("reserve", `${name} is on your injured reserve.`) });
-    opts.push({ label: watched ? "★ WATCHING" : "☆ WATCH", tone: "quiet", onClick: () => void toggleWatch(name) });
+    if (a.irEligible && a.irRoom) opts.push({ label: "Add to IR", tone: "warn", onClick: () => void act("reserve", `${name} is on your injured reserve.`) });
+    opts.push({ label: watched ? "★ Watching" : "☆ Watch", tone: "quiet", onClick: () => void toggleWatch(name) });
     if (a.claim && a.clearsAt) why.push(`On waivers — claims settle on the next run, and he clears ${clearsIn(a.clearsAt)}.`);
   } else if (a?.where === "theirs") {
     opts.push({
-      label: "PROPOSE TRADE",
+      label: "Offer a trade",
       href: `/trade-builder?${new URLSearchParams({ ...(a.tradeWith ? { with: a.tradeWith } : {}), want: name })}`,
     });
-    opts.push({ label: watched ? "★ WATCHING" : "☆ WATCH", tone: "quiet", onClick: () => void toggleWatch(name) });
+    opts.push({ label: watched ? "★ Watching" : "☆ Watch", tone: "quiet", onClick: () => void toggleWatch(name) });
   }
 
   const age = p?.position === "D/ST" ? null : ageOf({ n: name });
   const stats = [
-    { k: "SEASON", v: total ? total.toFixed(1) : "—" },
-    { k: "PER GAME", v: weeks.length ? (total / weeks.length).toFixed(1) : "—" },
-    { k: latest ? `WEEK ${latest.week}` : "THIS WEEK", v: latest ? latest.points.toFixed(1) : "—" },
+    { k: "Season", v: total ? total.toFixed(1) : "—" },
+    { k: "Per game", v: weeks.length ? (total / weeks.length).toFixed(1) : "—" },
+    { k: latest ? `Week ${latest.week}` : "This week", v: latest ? latest.points.toFixed(1) : "—" },
     // Where he stands at his position now, beside where he was drafted.
-    { k: "POS RANK", v: ranks.get(name) ?? "—" },
-    { k: "DRAFTED", v: p?.posRank ?? "—" },
-    { k: "AGE", v: age != null ? String(age) : "—" },
+    { k: "Position rank", v: ranks.get(name) ?? "—" },
+    { k: "Drafted", v: p?.posRank ?? "—" },
+    { k: "Age", v: age != null ? String(age) : "—" },
   ];
 
   return (
@@ -187,10 +187,10 @@ export default function PlayerSheet() {
           margin: "0 auto",
           maxHeight: "80vh",
           overflowY: "auto",
-          borderRadius: "10px 10px 0 0",
+          borderRadius: "14px 14px 0 0",
           padding: "8px 16px calc(30px + env(safe-area-inset-bottom))",
           background:
-            "linear-gradient(180deg,color-mix(in oklch, var(--ap-surface) 90%, transparent),color-mix(in oklch, var(--bg) 97%, transparent))",
+            "linear-gradient(180deg,#1a4e5b,#0e333d 46%,#0b2a33)",
           backdropFilter: "blur(30px) saturate(170%)",
           WebkitBackdropFilter: "blur(30px) saturate(170%)",
           borderTop: `1px solid ${ink(12)}`,
@@ -214,7 +214,7 @@ export default function PlayerSheet() {
               style={{
                 position: "absolute",
                 inset: 0,
-                borderRadius: 5,
+                borderRadius: "50%",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -224,11 +224,11 @@ export default function PlayerSheet() {
                 border: `1px solid ${tint(35)}`,
               }}
             >
-              <span style={{ fontSize: 13, fontWeight: 600, fontStyle: "italic" }}>{p?.position === "D/ST" ? "DEF" : (p?.position ?? "")}</span>
-              <span style={{ fontSize: 10, letterSpacing: ".08em", color: "var(--ap-a300)" }}>{p?.team ?? ""}</span>
+              <span style={{ fontSize: 13, fontWeight: 600 }}>{p?.position === "D/ST" ? "DEF" : (p?.position ?? "")}</span>
+              <span style={{ fontSize: 12, color: "var(--ap-a300)" }}>{p?.team ?? ""}</span>
             </span>
             {/* The headshot over the tile; a man with no picture shows the tile. */}
-            <Headshot name={name} width={56} height={56} style={{ position: "absolute", inset: 0, width: 56, height: 56, borderRadius: 5, objectFit: "cover" }} />
+            <Headshot name={name} width={56} height={56} style={{ position: "absolute", inset: 0, width: 56, height: 56, borderRadius: "50%", objectFit: "cover", objectPosition: "top" }} />
             {p?.team ? (
               <span style={{ position: "absolute", right: -6, bottom: -6, zIndex: 2, width: 22, height: 22, display: "grid", placeItems: "center", borderRadius: 3, background: "var(--bg)", border: "1px solid var(--ap-a600)" }}>
                 <TeamMark team={p.team} size={16} opacity={1} />
@@ -236,14 +236,14 @@ export default function PlayerSheet() {
             ) : null}
           </span>
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontSize: 20, fontWeight: 500, fontStyle: "italic", letterSpacing: "-.025em", lineHeight: 1.1 }}>{name}</div>
+            <div style={{ fontSize: 25, fontWeight: 600, fontStretch: "86%", lineHeight: 1.1 }}>{name}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 10.5, color: "var(--ap-n400)" }}>
+              <span style={{ fontSize: 12, color: "var(--ap-n400)" }}>
                 {data ? (data.owner ? data.owner.franchise : "Free agent") : "…"}
               </span>
               <HealthBadge name={name} />
               {data?.owner?.lineupSlot === "IR" ? <span style={tagStyle("warn")}>IR</span> : null}
-              {p?.bye ? <span style={tagStyle("flat")}>BYE {p.bye}</span> : null}
+              {p?.bye ? <span style={tagStyle("flat")}>Bye {p.bye}</span> : null}
             </div>
           </div>
         </div>
@@ -251,49 +251,47 @@ export default function PlayerSheet() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, rowGap: 12, marginTop: 16 }}>
           {stats.map((x) => (
             <div key={x.k}>
-              <div style={{ fontSize: 18, fontWeight: 300, fontStyle: "italic", letterSpacing: "-.04em", color: "var(--ap-a100)" }}>{x.v}</div>
-              <div style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--ap-n500)", marginTop: 3 }}>{x.k}</div>
+              <div style={{ fontSize: 26, lineHeight: "28px", fontWeight: 400, fontStretch: "78%", color: "#fff" }}>{x.v}</div>
+              <div style={{ fontSize: 13, color: "var(--ap-n500)" }}>{x.k}</div>
             </div>
           ))}
         </div>
 
         <div style={{ marginTop: 18 }}>
           <GroupLabel
-            label="GAME LOG"
+            label="Game log"
             note={
               log.length > 1 ? (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  POINTS <Spark values={log.map((w) => w.points)} width={46} />
+                  Points <Spark values={log.map((w) => w.points)} width={46} />
                 </span>
               ) : undefined
             }
           />
         </div>
         {log.length ? (
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 86, marginTop: 4 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: log.length > 9 ? 3 : 6, height: 104, marginTop: 4 }}>
             {log.map((w, i) => {
               const last = i === log.length - 1;
               return (
                 <div key={w.week} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 4, height: "100%" }}>
-                  <span style={{ fontSize: 10, color: "var(--ap-n300)" }}>{w.points.toFixed(1)}</span>
+                  <span style={{ fontSize: 12, fontStretch: log.length > 9 ? "56%" : undefined, whiteSpace: "nowrap", color: last ? "var(--ap-a500)" : "var(--ap-n300)" }}>{w.points.toFixed(log.length > 9 && w.points >= 100 ? 0 : 1)}</span>
                   <div
                     style={{
                       width: "100%",
                       borderRadius: "2px 2px 0 0",
-                      height: Math.max(3, Math.round((Math.max(0, w.points) / max) * 52)),
-                      background: last
-                        ? "linear-gradient(180deg,var(--ap-a200),var(--ap-a600))"
-                        : tint(30 + Math.round((Math.max(0, w.points) / max) * 30)),
+                      height: Math.max(3, Math.round((Math.max(0, w.points) / max) * 68)),
+                      background: last ? "#ff8a3d" : "linear-gradient(180deg,#8fd0ff,#3f7f96)",
                       boxShadow: last ? "0 0 8px var(--ap-accent)" : undefined,
                     }}
                   />
-                  <span style={{ fontSize: 10, letterSpacing: ".08em", color: "var(--ap-n500)" }}>WK{w.week}</span>
+                  <span style={{ fontSize: 12, color: "var(--ap-n500)" }}>{w.week}</span>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div style={{ fontSize: 11, color: "var(--ap-n500)", padding: "4px 2px" }}>{data ? "No games scored this season yet." : "Reading his season…"}</div>
+          <div style={{ fontSize: 12, color: "var(--ap-n500)", padding: "4px 2px" }}>{data ? "No games scored this season yet." : "Reading his season…"}</div>
         )}
 
         <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 18 }}>
@@ -309,15 +307,15 @@ export default function PlayerSheet() {
             ),
           )}
           <Link href={playerHref(name)} onClick={closePlayer} className="gl-press" style={{ ...optStyle("quiet"), flex: "1 1 auto", padding: "11px 12px", textAlign: "center", textDecoration: "none" }}>
-            PROFILE →
+            Player page
           </Link>
         </div>
         {said ? (
-          <div role="status" style={{ fontSize: 11, lineHeight: 1.5, marginTop: 10, color: said.ok ? "var(--good)" : "var(--warn)" }}>
+          <div role="status" style={{ fontSize: 12, lineHeight: 1.5, marginTop: 10, color: said.ok ? "var(--good)" : "var(--warn)" }}>
             {said.text}
           </div>
         ) : null}
-        {why.length ? <div style={{ fontSize: 10, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 9 }}>{why.join(" ")}</div> : null}
+        {why.length ? <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ap-n500)", marginTop: 9 }}>{why.join(" ")}</div> : null}
       </div>
     </>
   );

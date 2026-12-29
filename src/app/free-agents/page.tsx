@@ -1,20 +1,18 @@
-import { redirect } from "next/navigation";
-import { playoffModeOn } from "@/lib/playoff-mode";
+import { movesShut } from "@/lib/playoff-mode";
 import { currentManager } from "@/lib/session";
 import Nav from "@/components/Nav";
 import FreeAgencyView from "@/components/FreeAgencyView";
+import MovesClosed from "@/components/MovesClosed";
 
 export const metadata = { title: "Free Agency · Pylon Fantasy" };
 
 export default async function FreeAgentsPage() {
-  // Nobody signs or drops anyone from the bracket being drawn until the cut
-  // period; Standings, which says so, is where that tab opens instead.
-  if (await playoffModeOn((await currentManager())?.league_id)) redirect("/standings");
+  const shut = await movesShut("free agency", (await currentManager())?.league_id);
 
   return (
     <div style={{ minHeight: "var(--screen)" }}>
       <Nav current="/free-agents" />
-      <FreeAgencyView />
+      {shut ? <MovesClosed what="free agency" /> : <FreeAgencyView />}
     </div>
   );
 }

@@ -45,9 +45,7 @@ const card: React.CSSProperties = {
 
 const button = (enabled = true): React.CSSProperties => ({
   padding: "8px 14px",
-  fontSize: 11,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
+  fontSize: 12,
   border: "1px solid rgb(var(--accent-bright-rgb) / .6)",
   background: "transparent",
   color: "var(--accent-text)",
@@ -59,8 +57,7 @@ const button = (enabled = true): React.CSSProperties => ({
 
 const chip = (on: boolean): React.CSSProperties => ({
   padding: "5px 10px",
-  fontSize: 10,
-  letterSpacing: ".1em",
+  fontSize: 12,
   border: `1px solid ${on ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .24)"}`,
   background: on ? "rgb(var(--accent-rgb) / .26)" : "transparent",
   color: on ? "var(--text)" : "var(--text-muted)",
@@ -188,12 +185,11 @@ export default function MockDraft() {
   if (!running && !picks.length) {
     return (
       <div style={{ padding: "24px 26px 40px", maxWidth: 760 }}>
-        <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>PRACTICE</div>
+        <div style={{ fontSize: 12, color: "var(--text-dim)" }}>PRACTICE</div>
         <h1
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 40,
-            letterSpacing: "-.035em",
             margin: "8px 0 12px",
             fontWeight: 500,
           }}
@@ -247,7 +243,7 @@ export default function MockDraft() {
             ))}
           </Row>
 
-          <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "14px 0 0" }}>
+          <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "14px 0 0" }}>
             Picking {seat + 1} of {teams} means your next two are {seat + 1} and{" "}
             {teams * 2 - seat}, then {teams * 2 + seat + 1} — the turn is what
             makes an early slot cost you later.
@@ -265,7 +261,7 @@ export default function MockDraft() {
     <div style={{ padding: "18px 26px 40px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 16, flexWrap: "wrap", marginBottom: 14 }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)" }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
             {finished ? "MOCK COMPLETE" : "ON THE CLOCK"}
           </div>
           <div style={{ fontFamily: "var(--font-heading)", fontSize: 30, marginTop: 4 }}>
@@ -275,7 +271,7 @@ export default function MockDraft() {
                 ? "You're up"
                 : `Team ${(onTheClock ?? 0) + 1} is thinking`}
           </div>
-          <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
             {finished
               ? `${picks.length} picks over ${rounds} rounds`
               : `Round ${round} · pick ${picks.length + 1} of ${order.length}`}
@@ -334,7 +330,7 @@ export default function MockDraft() {
                 {myTurn ? "Your pick" : "Best available"}
               </h6>
               {myTurn ? (
-                <button onClick={autoPick} style={{ ...button(), padding: "5px 10px", fontSize: 10 }}>
+                <button onClick={autoPick} style={{ ...button(), padding: "5px 10px", fontSize: 12 }}>
                   Let it pick
                 </button>
               ) : null}
@@ -392,7 +388,7 @@ export default function MockDraft() {
                       <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{p.n}</span>
                       <PlayerAge name={p.n} />
                     </div>
-                    <div style={{ fontSize: 10, color: "var(--text-dim)", letterSpacing: ".06em" }}>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                       <span style={{ color: TINT[p.p] }}>{p.posRank || p.p}</span> · {p.t} · ADP{" "}
                       {p.adp}
                       {p.bye ? ` · BYE ${p.bye}` : ""}
@@ -401,7 +397,7 @@ export default function MockDraft() {
                   <button
                     onClick={() => take(p, seat)}
                     disabled={!myTurn}
-                    style={{ ...button(myTurn), padding: "5px 11px", fontSize: 10 }}
+                    style={{ ...button(myTurn), padding: "5px 11px", fontSize: 12 }}
                   >
                     Draft
                   </button>
@@ -429,7 +425,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       aria-label={label}
       style={{ display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap", marginBottom: 11 }}
     >
-      <span style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", width: 90 }}>{label}</span>
+      <span style={{ fontSize: 12, color: "var(--text-dim)", width: 90 }}>{label}</span>
       {children}
     </div>
   );
@@ -466,8 +462,8 @@ function Summary({ roster, league }: { roster: Player[]; league: { starters: Rec
 
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 12 }}>
         {(["QB", "RB", "WR", "TE", "K", "D/ST"] as Position[]).map((p) => (
-          <span key={p} style={{ fontSize: 11, color: "var(--text-muted)" }}>
-            <span style={{ color: TINT[p], letterSpacing: ".08em", fontSize: 10 }}>
+          <span key={p} style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            <span style={{ color: TINT[p], fontSize: 12 }}>
               {p === "D/ST" ? "DST" : p}
             </span>{" "}
             {counts[p] ?? 0}

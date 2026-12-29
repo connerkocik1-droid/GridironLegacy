@@ -4,13 +4,10 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { MatchupRow, SideEntry } from "@/lib/matchup";
-import { recordText } from "@/lib/record";
 import { useRefreshable } from "@/lib/use-refresh";
 import { openPlayer } from "@/lib/player-sheet";
-import { gameFor, gameLabel, useNflGames } from "@/lib/use-nfl-games";
+import { gameFor, shortStatus, useNflGames } from "@/lib/use-nfl-games";
 import { healthOf, useHealthReport } from "@/lib/use-player-health";
-import { setStatLines, useStatLines } from "@/lib/use-stat-lines";
-import { HEALTH_SHORT, type Health } from "@/lib/health";
 import { fanfare } from "@/lib/retro";
 import { biggestJump, fanfareText } from "@/lib/retro-cues";
 import { viceBanner } from "@/lib/vice";
@@ -18,7 +15,10 @@ import { feedMatchup } from "./BigMomentLayer";
 import { usePlayoffMode } from "./PlayoffMode";
 import { vicePlay, vicePlayText, type ViceReading as Reading } from "@/lib/vice-cues";
 import DuesNotice from "./DuesNotice";
-import { AppView, GroupSkeleton, Note, bigItalic, hairline, heroPanel, ink, listPanel, tagStyle, tint } from "./RowList";
+import { Face, Message, Screen, lastName, ordinal, personOf, shortCode } from "./ui";
+import { shortLine } from "@/lib/short-line";
+import { leadPath } from "@/lib/lead-path";
+import type { HomeGame } from "@/lib/home-types";
 
 interface Side {
   id: string;
@@ -26,6 +26,8 @@ interface Side {
   franchise: string;
   total: number;
   projected?: number;
+  yetToPlay?: number;
+  inPlay?: number;
   record?: { w: number; l: number; t: number };
 }
 
@@ -39,28 +41,28 @@ interface Board {
   final: boolean;
   mine?: boolean;
   winProbability?: number | null;
+  stage?: { bracket: string; round: number; forPlace: number | null } | null;
+  need?: { name: string; points: number; best: number; side: "home" | "away" } | null;
 }
 
 /** How long a scoring play's "+3.1" chip and row glow stay. */
 const FLASH_MS = 2_400;
 
 /**
- * The League → Matchup: your game, head to head. A lit hero with both scores,
- * win probability and projected finals, then the best-ball lineups slot by
- * slot with a two-sided bar per slot. When a player scores between two
- * readings his row glows and a "+3.1" chip flashes beside his points. From
- * the Matchup view in prototype/Pylon App.dc.html.
+ * Home → Matchup: one game on one screen. The two scores, who is likelier to
+ * win, then both best-ball lineups with the lead drawn down the field between
+ * them, slot by slot: it leans to whoever has more so far, and ends on the
+ * margin. Under it, what is still to be decided, and every other game this week.
  *
- * ?home=, ?week= and ?opponent= still name any other pairing, as the old board
- * did — Around the League opens other games here.
+ * When a player scores between two readings his row warms and a "+3.1" shows.
+ *
+ * ?home=, ?week= and ?opponent= name any other pairing.
  */
 export default function MatchupView() {
   return (
     <Suspense
       fallback={
-        <AppView>
-          <GroupSkeleton rows={10} label={false} />
-        </AppView>
+        <Message busy />
       }
     >
       <Switch />
@@ -84,7 +86,6 @@ function View() {
   const asWeek = params.get("week") ?? "";
   const opponent = params.get("opponent") ?? "";
   const { games } = useNflGames();
-  const lines = useStatLines();
 
   const [board, setBoard] = useState<Board | null>(null);
   const [bye, setBye] = useState<number | null>(null);
@@ -157,6 +158,9 @@ function View() {
         return;
       }
       setBye(null);
+      // Before the first kickoff the totals are projections. They have a line
+      // of their own; a score is only ever what has been scored.
+      if (!body.started && !body.final) body.home.total = body.away.total = 0;
       notice(body);
       setBoard(body);
       setError(null);
@@ -185,327 +189,301 @@ function View() {
     return () => clearTimeout(t);
   }, [flash]);
 
-  if (error && !board) {
-    return (
-      <AppView>
-        <Note tag="MATCHUP" tone="warn">{error}</Note>
-      </AppView>
-    );
-  }
+  if (error && !board) return <Message>{error}</Message>;
   if (bye != null) {
     return (
-      <AppView>
+      <Screen>
         <DuesNotice />
-        <Note tag={postseason ? (postseason.kind === "champion" ? "CHAMPIONS" : `WEEK ${bye} · PLAYOFFS`) : `WEEK ${bye}`}>
-          {postseason ? postseason.message : "A bye this week — no fixture, so no board."}{" "}
-          <Link href={playoffs ? "/playoffs" : postseason ? "/standings?view=playoffs" : "/the-league"} style={{ color: "var(--ap-a300)" }}>
-            {postseason ? "See the bracket →" : "See the rest of the league →"}
+        <div role="status" style={{ margin: "auto", maxWidth: 300, textAlign: "center" }}>
+          <h1 style={{ fontSize: 26, fontWeight: 600 }}>{postseason?.kind === "champion" ? "You won it all" : `No game in Week ${bye}`}</h1>
+          <p style={{ marginTop: 6, fontSize: 16, lineHeight: "23px", color: "var(--text-3)" }}>{postseason?.message ?? "You have a bye this week."}</p>
+          <Link href={playoffs || postseason ? "/playoffs" : "/standings"} className="py-link" style={{ display: "inline-block", padding: "14px 10px", fontSize: 16 }}>
+            {playoffs || postseason ? "See the bracket" : "See the standings"}
           </Link>
-        </Note>
-      </AppView>
+        </div>
+        <Picker current={null} week={bye} />
+      </Screen>
     );
   }
-  if (!board) {
-    return (
-      <AppView>
-        <GroupSkeleton rows={2} label={false} />
-        <GroupSkeleton rows={10} label={false} />
-      </AppView>
-    );
-  }
+  if (!board) return <Message busy />;
 
   const { home, away } = board;
-  const homeLead = home.total >= away.total;
-  const prob = board.winProbability != null ? Math.round(board.winProbability * 100) : null;
-  const sub = (s: Side) => [s.name?.split(" ")[0], s.record ? recordText(s.record.w, s.record.l, s.record.t) : null].filter(Boolean).join(" · ");
-  // Somebody else's game is stated, not taken personally: who leads, by how
-  // much, rather than "your" chance of winning it.
-  const gap = Math.abs(home.total - away.total);
-  const theirs = !board.mine && board.started
-    ? gap < 0.05
-      ? "LEVEL"
-      : `${(home.total > away.total ? home.franchise : away.franchise).toUpperCase()} BY ${gap.toFixed(1)}`
-    : null;
-  const probLabel = theirs ?? (board.final
-    ? board.mine
-      ? home.total > away.total
-        ? "FINAL · WON"
-        : home.total < away.total
-          ? "FINAL · LOST"
-          : "FINAL · TIED"
-      : "FINAL"
-    : prob != null
-      ? `WIN PROB ${prob}%`
-      : board.started
-        ? "IN PROGRESS"
-        : `WEEK ${board.week}`);
-  const projLabel =
-    home.projected != null && away.projected != null
-      ? `PROJ ${home.projected.toFixed(1)} – ${away.projected.toFixed(1)}`
-      : "";
+  const lead = home.total - away.total;
+  const prob = board.winProbability;
+  const chance = prob == null ? null : prob > 0.995 ? "99%+" : prob < 0.005 ? "<1%" : `${Math.round(prob * 100)}%`;
+  const big = (on: boolean): React.CSSProperties => ({ fontSize: on ? 64 : 42, lineHeight: "54px", fontWeight: on ? 600 : 400, fontStretch: "78%" });
+  const nfl = games.some((g) => g.state === "in");
 
   return (
-    <AppView>
+    <Screen least={590} label={`Week ${board.week} matchup`}>
       <DuesNotice />
-      {!board.mine ? (
-        <Note tag={`WEEK ${board.week}`}>
-          {home.franchise} against {away.franchise}.{" "}
-          <Link href="/lineup" style={{ color: "var(--ap-a300)" }}>
-            Back to your own matchup →
-          </Link>
-        </Note>
-      ) : null}
-
-      <div style={{ ...heroPanel, marginBottom: 8 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "end", gap: 8, padding: "10px 12px" }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{home.franchise}</div>
-            <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2 }}>{sub(home)}</div>
-            <div style={{ ...bigItalic(28, homeLead), marginTop: 4 }}>{home.total.toFixed(1)}</div>
-          </div>
-          <span style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n600)", paddingBottom: 10 }}>VS</span>
-          <div style={{ minWidth: 0, textAlign: "right" }}>
-            <div style={{ fontSize: 12, fontWeight: 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{away.franchise}</div>
-            <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2 }}>{sub(away)}</div>
-            <div style={{ ...bigItalic(28, !homeLead), marginTop: 4 }}>{away.total.toFixed(1)}</div>
-          </div>
-        </div>
-        <div style={{ padding: "0 12px 10px" }}>
-          <div style={{ height: 4, borderRadius: 2, background: ink(10), overflow: "hidden" }}>
-            <div
-              style={{
-                height: "100%",
-                width: `${prob ?? (home.total + away.total ? (home.total / (home.total + away.total)) * 100 : 50)}%`,
-                background: "linear-gradient(90deg,var(--ap-a600),var(--ap-a200))",
-                boxShadow: "0 0 10px var(--ap-accent)",
-                transition: "width .8s ease",
-              }}
-            />
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, marginTop: 6, fontSize: 10, letterSpacing: ".1em", color: "var(--ap-n400)" }}>
-            <span>{probLabel}</span>
-            {/* The whole season, a tap away. In this row rather than a row of
-                its own, because the board has to fit one screen. */}
-            {board.mine ? (
-              <Link href="/schedule" style={{ marginLeft: "auto", color: "var(--ap-a300)", textDecoration: "none", padding: "12px 4px", margin: "-12px 0 -12px auto" }}>
-                SEASON ›
-              </Link>
-            ) : null}
-            {/* A preference rather than the point of the page, so it is small;
-                but on the page, because the reader who wants a stat line wants
-                it seconds after a score he does not believe. It swaps each
-                player's game status for his line, so the board stays one screen. */}
-            <button
-              type="button"
-              onClick={() => setStatLines(!lines)}
-              aria-pressed={lines}
-              style={{
-                border: 0,
-                background: "transparent",
-                padding: "0 4px",
-                margin: "-14px 0",
-                font: "inherit",
-                letterSpacing: ".1em",
-                whiteSpace: "nowrap",
-                cursor: "pointer",
-                color: lines ? "var(--ap-a200)" : "var(--ap-n500)",
-              }}
-            >
-              STAT LINES
-            </button>
-            <span>{projLabel}</span>
-          </div>
-        </div>
+      <div className="py-head" style={{ minHeight: 18 }}>
+        <h1 style={{ fontSize: 14, lineHeight: "18px", fontWeight: 400, color: "var(--text-dim)" }}>
+          Week {board.week}
+          {stageName(board.stage)}
+        </h1>
+        <Link href="/games" className="py-link" style={{ margin: "-12px -6px", padding: "12px 6px", color: nfl ? "#ffb46a" : undefined }}>
+          {nfl ? <><i aria-hidden className="py-live" />GameCast</> : "NFL games ›"}
+        </Link>
       </div>
-
-      <div style={listPanel}>
-        {board.rows.map((r, i) => (
-          <SlotRow key={`${r.slot}:${i}`} row={r} first={i === 0} flash={flash} games={games} lines={lines} />
+      <div style={{ flex: "none", display: "flex", alignItems: "baseline", justifyContent: "space-between", height: 54 }}>
+        <span className="py-score" data-behind={lead < 0 || undefined} style={{ ...big(lead >= 0), color: "#ff9a52", textShadow: lead >= 0 ? "0 0 22px rgba(255,138,61,.42)" : undefined }}>{home.total.toFixed(2)}</span>
+        <span className="py-score" data-behind={lead > 0 || undefined} style={{ ...big(lead <= 0), color: "#8fd0ff", textShadow: lead <= 0 ? "0 0 22px rgba(107,190,255,.42)" : undefined }}>{away.total.toFixed(2)}</span>
+      </div>
+      <div style={{ flex: "none", display: "flex", justifyContent: "space-between", gap: 14, fontWeight: 500, fontStretch: "84%", lineHeight: "17px", whiteSpace: "nowrap" }}>
+        {[home, away].map((t, i) => (
+          <Link key={t.id} href={i === 0 && board.mine ? "/my-team" : `/team/${t.id}`} className="py-cut" style={{ margin: "-10px 0", padding: "10px 0", color: i ? "var(--text-3)" : "var(--text)" }}>
+            {t.franchise}
+          </Link>
         ))}
       </div>
-    </AppView>
+      <div style={{ flex: "none", height: 20, marginTop: 2 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", lineHeight: "15px", fontSize: 13, fontStretch: "80%", whiteSpace: "nowrap" }}>
+          <span style={{ color: "#ff9a52" }}>
+            {board.final ? (lead > 0 ? "Won" : lead < 0 ? "Lost" : "Tied") : `${chance ? `${chance} to win, ` : ""}projected ${(home.projected ?? 0).toFixed(1)}`}
+          </span>
+          <span style={{ color: "#8fd0ff" }}>{board.final ? (lead < 0 ? "Won" : lead > 0 ? "Lost" : "Tied") : `projected ${(away.projected ?? 0).toFixed(1)}`}</span>
+        </div>
+        <div role="img" aria-label={chance ? `${home.franchise} have a ${chance} chance to win` : "Final"} style={{ marginTop: 2, height: 3, display: "flex", gap: 2 }}>
+          <span style={{ width: `${Math.min(98, Math.max(2, (prob ?? (lead >= 0 ? 1 : 0)) * 100))}%`, background: "#ff8a3d", boxShadow: "0 0 7px rgba(255,138,61,.8)", transition: "width .8s ease" }} />
+          <span style={{ flex: 1, background: "#6bbeff" }} />
+        </div>
+      </div>
+
+      <Field board={board} flash={flash} games={games} />
+      <Decider board={board} lead={lead} mine={!!board.mine} />
+      <Picker current={[home.id, away.id]} week={board.week} />
+    </Screen>
   );
 }
 
-function SlotRow({
-  row,
-  first,
-  flash,
-  games,
-  lines,
-}: {
-  row: MatchupRow;
-  first: boolean;
-  flash: Record<string, { d: number; until: number }>;
-  games: ReturnType<typeof useNflGames>["games"];
-  lines: boolean;
-}) {
-  const a = row.home?.points ?? 0;
-  const b = row.away?.points ?? 0;
-  const mx = Math.max(a, b, 1);
-  // Expired chips are pruned by the board's timer, so presence is enough.
+function stageName(stage: Board["stage"]): string {
+  if (!stage) return "";
+  if (stage.bracket === "toilet") return ", toilet bowl";
+  if (stage.forPlace === 1) return ", title game";
+  if (stage.forPlace) return `, ${ordinal(stage.forPlace)} place game`;
+  if (stage.bracket === "title") return stage.round === 1 ? ", first round" : ", title semi";
+  return stage.round === 1 ? ", consolation" : ", consolation semi";
+}
+
+type Games = ReturnType<typeof useNflGames>["games"];
+
+/** Both lineups, and the lead running down the field between them. */
+function Field({ board, flash, games }: { board: Board; flash: Record<string, { d: number; until: number }>; games: Games }) {
   const report = useHealthReport();
-  const fm = row.home ? (flash[row.home.name] ?? null) : null;
-  const ft = row.away ? (flash[row.away.name] ?? null) : null;
-  const label = (e: SideEntry | null) => {
-    if (!e) return "";
-    const g = gameFor(games, e.team);
-    if (g && !(e.game?.state === "pre")) return gameLabel(g);
-    if (e.game) {
-      if (e.game.state === "post") return "FINAL";
-      if (e.game.state === "in") return "LIVE";
-      // Not kicked off: who he plays and when, as the design writes it.
-      const at = new Date(e.game.startsAt);
-      const when = Number.isNaN(at.getTime())
-        ? ""
-        : at.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).toUpperCase();
-      return `${e.game.away ? "@" : "vs "}${e.game.opponent} ${when}`.trim();
-    }
-    return e.team ? "BYE" : "";
-  };
-  const started = (e: SideEntry | null) => !!e && (e.game ? e.game.state !== "pre" : e.live || e.points !== 0);
-  // Before his game, a player shows what he is expected to score — his average
-  // over his last five starts — quietly, so it never reads as points scored.
-  const pts = (e: SideEntry | null, v: number) =>
-    started(e) ? v.toFixed(1) : e && e.projected > 0 ? e.projected.toFixed(1) : "–";
-  const ptsStyle = (lead: boolean, right?: boolean, expected?: boolean): React.CSSProperties => ({
-    flex: "0 0 auto",
-    width: 38,
-    textAlign: right ? "left" : "right",
-    fontSize: 13,
-    fontWeight: 500,
-    fontVariantNumeric: "tabular-nums",
-    color: expected ? "var(--ap-n500)" : lead ? "var(--ap-a200)" : "var(--ap-n400)",
-    ...(expected ? { fontStyle: "italic", fontWeight: 400 } : {}),
-  });
-  const chip = (f: { d: number } | null, mine: boolean) =>
-    f ? (
-      <span
-        key={`${f.d}`}
-        style={{
-          flex: "0 0 auto",
-          fontSize: 10,
-          fontWeight: 600,
-          padding: "1px 4px",
-          borderRadius: 2,
-          animation: "ap-flash 2.4s ease both",
-          ...(mine
-            ? { color: "var(--ap-a100)", background: tint(38), boxShadow: "0 0 10px var(--ap-accent)" }
-            : { color: "var(--ap-n200)", background: ink(14) }),
-        }}
+  const rows = board.rows;
+  const { line, end } = leadPath(rows.map((r) => [r.home && played(r.home, board) ? r.home.points : 0, r.away && played(r.away, board) ? r.away.points : 0]));
+  const lead = board.home.total - board.away.total;
+  const n = rows.length || 1;
+  return (
+    <div style={{ position: "relative", flex: 1, minHeight: n * 32 + 24, marginTop: 4, paddingBottom: 24, boxSizing: "border-box" }}>
+      <svg
+        role="img"
+        aria-label={`Running lead, slot by slot. ${lead === 0 ? "Level" : `${(lead > 0 ? board.home : board.away).franchise} lead by ${Math.abs(lead).toFixed(2)}`}.`}
+        viewBox="-36 0 72 100"
+        preserveAspectRatio="none"
+        style={{ position: "absolute", left: "calc(50% - 36px)", top: 0, width: 72, height: "calc(100% - 24px)", overflow: "visible" }}
       >
-        +{f.d.toFixed(1)}
-      </span>
-    ) : null;
-  // Only the injury report's own word; the pool's preseason flag is stale.
-  const health = (e: SideEntry | null) => {
-    const h = e ? healthOf(report, e.name) : null;
-    // Squared to the status line, so a tagged row is no taller than the rest.
-    return h ? (
-      <span style={{ ...tagStyle("warn"), padding: "0 4px", lineHeight: "12px" }}>{HEALTH_SHORT[h.status as Health]}</span>
-    ) : null;
+        <defs>
+          <clipPath id="mu-l"><rect x="-60" y="0" width="60" height="100" /></clipPath>
+          <clipPath id="mu-r"><rect x="0" y="0" width="60" height="100" /></clipPath>
+        </defs>
+        {rows.map((_, i) => {
+          const [y, z] = [(i * 100) / n, ((i + 1) * 100) / n];
+          const w = (v: number) => 22 + v / 10;
+          return <path key={i} d={`M${-w(y)} ${y}H${w(y)}L${w(z)} ${z}H${-w(z)}Z`} fill={i % 2 ? "#124550" : "#16505b"} />;
+        })}
+        <path d="M-22 0L-32 100H32L22 0Z" fill="none" stroke="#5f97a1" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <path d={`${line}L0 100L0 0Z`} fill="#ff8a3d" clipPath="url(#mu-l)" style={{ filter: "drop-shadow(0 0 5px rgba(255,138,61,.6))" }} />
+        <path d={`${line}L0 100L0 0Z`} fill="#6bbeff" clipPath="url(#mu-r)" style={{ filter: "drop-shadow(0 0 5px rgba(107,190,255,.6))" }} />
+        <path d="M0 0V100" stroke="#f2fafa" strokeOpacity=".55" vectorEffect="non-scaling-stroke" />
+        <path d={line} fill="none" stroke="#f2fafa" strokeWidth="3" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span aria-hidden style={{ position: "absolute", left: `calc(50% + ${end}px - 7px)`, bottom: 17, width: 14, height: 14, boxSizing: "border-box", borderRadius: "50%", background: "#f2fafa", border: "2px solid var(--bg)", boxShadow: "0 0 7px rgba(255,255,255,.7)" }} />
+      <b aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: -3, textAlign: "center", fontSize: 19, lineHeight: "20px" }}>
+        {lead === 0 ? "Level" : `+${Math.abs(lead).toFixed(2)}`}
+      </b>
+      <div style={{ position: "relative", height: "100%", display: "grid", gridTemplateRows: `repeat(${n}, minmax(0, 1fr))` }}>
+        {rows.map((r, i) => {
+          const [a, b] = [r.home?.points ?? 0, r.away?.points ?? 0];
+          const cell = (e: SideEntry | null, other: number, side: "a" | "b") => (
+            <Cell entry={e} slot={r.slot} side={side} up={!!e && played(e, board) && e.points >= other} gain={e ? (flash[e.name]?.d ?? null) : null} games={games} board={board} out={e ? ["out", "ir", "suspended"].includes(String(healthOf(report, e.name)?.status ?? "")) : false} />
+          );
+          return (
+            <div key={`${r.slot}:${i}`} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 72px minmax(0,1fr)", alignItems: "center" }}>
+              {cell(r.home, b, "a")}
+              <span />
+              {cell(r.away, a, "b")}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Whether his number is something he has scored, rather than what he might. */
+const played = (e: SideEntry, board: Board) => board.final || (e.game ? e.game.state !== "pre" : board.started && (e.live || e.points !== 0));
+
+function Cell({ entry: e, slot, side, up, gain, games, board, out }: { entry: SideEntry | null; slot: string; side: "a" | "b"; up: boolean; gain: number | null; games: Games; board: Board; out: boolean }) {
+  const left = side === "a";
+  if (!e) {
+    return <span style={{ color: "var(--text-off)", textAlign: left ? "left" : "right", fontStretch: "80%", padding: "0 4px" }}>No {slot}</span>;
+  }
+  const on = played(e, board);
+  const g = gameFor(games, e.team);
+  const live = e.game?.state === "in";
+  const at = e.game ? `${e.game.away ? "@" : "v"} ${e.game.opponent}` : "";
+  const when = () => {
+    const d = new Date(e.game!.startsAt);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(" AM", "").replace(" PM", "");
   };
-  const name = (e: SideEntry | null, right?: boolean) => (
+  const game = !e.game ? (board.final ? "" : e.team ? "Bye" : "") : live ? `${at} ${g?.state === "in" ? shortStatus(g.statusDetail) : ""}` : e.game.state === "post" ? `${at} F` : `${at} ${when()}`;
+  // Before his game, what he is expected to score. Out means nothing at all.
+  const pts = on ? e.points.toFixed(1) : out ? "Out" : e.projected > 0 ? e.projected.toFixed(1) : "–";
+  const name = (
+    <span style={{ display: "flex", alignItems: "baseline", gap: 4, minWidth: 0, flexDirection: left ? "row" : "row-reverse" }}>
+      <span className="py-cut" style={{ fontStretch: "66%" }}>{lastName(e.name)}</span>
+      <span style={{ fontSize: 12, fontStretch: "72%", fontWeight: 400, color: "var(--text-dim)" }}>{/^FLEX/i.test(slot) ? "Flex" : e.position}</span>
+    </span>
+  );
+  const score = (
+    <span style={{ fontStretch: "84%", fontWeight: on ? 600 : 400, color: on ? undefined : "var(--text-dim)" }} title={on ? undefined : "Projected"}>
+      {pts}
+    </span>
+  );
+  const status = <span style={{ flex: "none", color: live ? "#ffb46a" : "var(--text-faint)" }}>{live ? <i aria-hidden className="py-live" /> : null}{game}</span>;
+  const line = <span className="py-cut py-stat">{on ? shortLine(e.statLine, e.position) : out ? "Projected 0.0" : "projected"}</span>;
+  return (
     <button
       type="button"
-      onClick={() => e && openPlayer(e.name)}
-      disabled={!e}
-      style={{
-        minWidth: 0,
-        flex: 1,
-        textAlign: right ? "right" : "left",
-        cursor: e ? "pointer" : "default",
-        border: 0,
-        background: "transparent",
-        padding: 0,
-        // The phone rule grows every button to a 40px target; it reaches into
-        // the row's padding instead of making the row taller.
-        margin: "-6px 0 -5px",
-        font: "inherit",
-        color: "inherit",
-      }}
+      className="py-bare"
+      onClick={() => openPlayer(e.name)}
+      aria-label={`${e.name}, ${on ? `${e.points.toFixed(1)} points` : `projected ${out ? 0 : e.projected.toFixed(1)}`}`}
+      style={{ position: "relative", height: "100%", minHeight: 32, width: "100%", display: "flex", flexDirection: left ? "row" : "row-reverse", alignItems: "center", gap: 6, whiteSpace: "nowrap", borderRadius: 4, padding: left ? "0 4px 0 0" : "0 0 0 4px", transition: "background-color .6s ease", background: gain ? (left ? "rgba(255,138,61,.38)" : "rgba(143,208,255,.34)") : undefined }}
     >
-      <div style={{ fontSize: 12, lineHeight: "15px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: right ? "var(--ap-n300)" : undefined }}>
-        {e ? e.name : "—"}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 4,
-          justifyContent: right ? "flex-end" : "flex-start",
-          fontSize: 10,
-          lineHeight: "12px",
-          color: "var(--ap-n500)",
-          marginTop: 2,
-          whiteSpace: "nowrap",
-        }}
-      >
-        {health(e)}
-        {lines && e?.statLine ? (
-          <span className="gl-mcell-line" style={{ overflow: "hidden", textOverflow: "ellipsis", color: "var(--ap-n300)" }}>
-            {e.statLine}
-          </span>
-        ) : (
-          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{label(e)}</span>
-        )}
-      </div>
+      <Face name={e.name} size={27} />
+      <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 4, lineHeight: "17px", fontWeight: 500, color: up ? "#fff" : "var(--text-dim)" }}>
+          {left ? <>{name}{score}</> : <>{score}{name}</>}
+        </span>
+        <span style={{ display: "flex", justifyContent: "space-between", gap: 4, lineHeight: "14px", fontSize: 12, fontStretch: "62%", color: "var(--text-3)" }}>
+          {left ? <>{status}{line}</> : <>{line}{status}</>}
+        </span>
+      </span>
+      {gain ? (
+        <b className="py-gain" style={{ background: left ? "#ff8a3d" : "#8fd0ff", ...(left ? { right: 2 } : { left: 2 }) }}>
+          +{gain.toFixed(1)}
+        </b>
+      ) : null}
     </button>
   );
+}
 
+/** What the game still turns on, in a sentence. */
+function Decider({ board, lead, mine }: { board: Board; lead: number; mine: boolean }) {
+  const { home, away, need } = board;
+  const gap = Math.abs(lead).toFixed(2);
+  const [us, them] = [mine ? "You" : personOf(home), personOf(away)];
+  const left = (s: Side) => (s.yetToPlay ?? 0) + (s.inPlay ?? 0);
+  const count = (k: number) => (k === 0 ? "nobody" : k === 1 ? "one player" : `${k} players`);
+  let title: string;
+  let note: string;
+  if (board.final) {
+    title = lead === 0 ? "It ended level" : `${lead > 0 ? us : them} won by ${gap}`;
+    note = `Week ${board.week} is final.`;
+  } else if (!board.started) {
+    const edge = (home.projected ?? 0) - (away.projected ?? 0);
+    title = Math.abs(edge) < 0.05 ? "Projected dead level" : `${edge > 0 ? (mine ? "You’re" : `${us} is`) : `${them} is`} projected to win by ${Math.abs(edge).toFixed(1)}`;
+    note = "Best ball: your highest scores fill the lineup by themselves.";
+  } else if (need) {
+    const yours = need.side === "home";
+    title = `${lastName(need.name)} needs ${need.points.toFixed(2)} ${mine ? (yours ? "to win it for you" : "to beat you") : `for ${yours ? us : them}`}`;
+    const others = left(yours ? away : home);
+    note = others ? `${yours ? them : us} still ${yours || !mine ? "has" : "have"} ${count(others)} to play.` : `${yours ? them : us} ${yours || !mine ? "has" : "have"} nobody left.`;
+  } else {
+    title = lead === 0 ? "Dead level" : `${lead > 0 ? us : them} lead${lead > 0 && mine ? "" : "s"} by ${gap}`;
+    note = `${us} ${mine ? "have" : "has"} ${count(left(home))} still to play. ${them} has ${count(left(away))}.`;
+  }
+  const max = need ? Math.max(need.best, need.points) * 1.15 : 0;
+  const x = need ? (need.points / max) * 100 : 0;
   return (
-    <div
-      style={{
-        padding: "6px 10px 5px",
-        transition: "background-color .6s ease",
-        ...(first ? {} : hairline),
-        ...(fm ? { backgroundColor: tint(14) } : {}),
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        {name(row.home)}
-        {chip(fm, true)}
-        <span
-          style={ptsStyle(a >= b && started(row.home), false, !started(row.home))}
-          title={started(row.home) ? undefined : "Average of his last 5 starts"}
-        >
-          {pts(row.home, a)}
-        </span>
-        <span style={{ fontSize: 10, letterSpacing: ".12em", color: "var(--ap-n500)", width: 34, textAlign: "center", flex: "0 0 auto" }}>
-          {row.slot}
-        </span>
-        <span
-          style={ptsStyle(b > a && started(row.away), true, !started(row.away))}
-          title={started(row.away) ? undefined : "Average of his last 5 starts"}
-        >
-          {pts(row.away, b)}
-        </span>
-        {chip(ft, false)}
-        {name(row.away, true)}
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3, marginTop: 4 }}>
-        <div style={{ display: "flex", justifyContent: "flex-end", height: 3, borderRadius: "2px 0 0 2px", overflow: "hidden", background: ink(6) }}>
-          <div
-            style={{
-              height: "100%",
-              transition: "width .6s ease",
-              width: `${Math.round((Math.max(0, a) / mx) * 100)}%`,
-              background: a >= b ? "linear-gradient(270deg,var(--ap-a200),var(--ap-a600))" : "var(--ap-n600)",
-              boxShadow: a >= b ? "0 0 6px var(--ap-accent)" : undefined,
-            }}
-          />
+    <section aria-live="polite" style={{ flex: "none", marginTop: 4, minHeight: need ? 84 : 48 }}>
+      <h2 className="py-key py-cut" style={{ fontSize: 21, lineHeight: "26px", fontStretch: "88%" }}>{title}</h2>
+      <p className="py-cut" style={{ lineHeight: "19px", fontStretch: "92%" }}>{note}</p>
+      {need && need.best > 0 ? (
+        <div role="img" aria-label={`His best this season is ${need.best.toFixed(1)}. He needs ${need.points.toFixed(2)}.`} style={{ position: "relative", marginTop: 8, height: 6, background: "#1b4a56", fontSize: 13, lineHeight: 1 }}>
+          <div style={{ position: "absolute", inset: 0, right: "auto", width: `${(need.best / max) * 100}%`, background: "#8fd0ff" }} />
+          <div style={{ position: "absolute", left: `${x}%`, top: -5, width: 3, height: 16, background: "#ffe14a" }} />
+          <span style={{ position: "absolute", left: 0, right: 0, top: 13, display: "flex", justifyContent: "space-between", color: "var(--text-3)" }}>
+            <span>Season best {need.best.toFixed(1)}</span>
+            <span style={{ color: "#ffe14a", fontWeight: 600 }}>Needs {need.points.toFixed(2)}</span>
+          </span>
         </div>
-        <div style={{ display: "flex", height: 3, borderRadius: "0 2px 2px 0", overflow: "hidden", background: ink(6) }}>
-          <div
-            style={{
-              height: "100%",
-              transition: "width .6s ease",
-              width: `${Math.round((Math.max(0, b) / mx) * 100)}%`,
-              background: b > a ? "linear-gradient(90deg,var(--ap-n200),var(--ap-n400))" : "var(--ap-n700)",
-            }}
-          />
-        </div>
-      </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** Every game this week along the bottom; a tap puts it on the field. */
+function Picker({ current, week }: { current: [string, string] | null; week: number }) {
+  const router = useRouter();
+  const [all, setAll] = useState<{ week: number | null; games: HomeGame[] }>({ week: null, games: [] });
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/home", { cache: "no-store" });
+      if (!res.ok) return;
+      const body = await res.json();
+      const zero = (g: HomeGame): HomeGame => (body.started || g.final ? g : { ...g, home: { ...g.home, total: 0 }, away: { ...g.away, total: 0 } });
+      setAll({ week: body.week ?? null, games: (body.games ?? []).map(zero) });
+    } catch {
+      // The game on the field is still there.
+    }
+  }, []);
+  useRefreshable(load);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+    const t = setInterval(() => void load(), 60_000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  // Another week's game: the way back is where this week's games would be.
+  if (all.week != null && all.week !== week) {
+    return (
+      <Link href="/lineup" className="py-link" style={{ flex: "none", height: 52, display: "grid", placeItems: "center", borderTop: "1px solid #24525e" }}>
+        Back to this week
+      </Link>
+    );
+  }
+  if (!all.games.length) return <div style={{ flex: "none", height: 52 }} />;
+  const people = all.games.flatMap((g) => [personOf(g.home), personOf(g.away)]);
+  const list = [...all.games].sort((x, y) => Number(y.mine) - Number(x.mine));
+  return (
+    <div role="group" aria-label="Pick a matchup" style={{ flex: "none", marginTop: 4, display: "grid", gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))`, columnGap: list.length > 5 ? 8 : 16 }}>
+      {list.map((g) => {
+        const on = !!current && current.includes(g.home.id) && current.includes(g.away.id);
+        const row = (t: HomeGame["home"], quiet: boolean) => (
+          <span style={{ display: "flex", justifyContent: "space-between", gap: 4, fontWeight: quiet ? 400 : 600, color: quiet ? "var(--text-faint)" : undefined }}>
+            <span>{shortCode(personOf(t), people)}</span>
+            <span>{t.total.toFixed(1)}</span>
+          </span>
+        );
+        return (
+          <button
+            key={`${g.home.id}:${g.away.id}`}
+            type="button"
+            className="py-bare"
+            aria-pressed={on}
+            aria-label={`${g.home.franchise} ${g.home.total.toFixed(1)}, ${g.away.franchise} ${g.away.total.toFixed(1)}`}
+            onClick={() => router.replace(g.mine ? "/lineup" : `/lineup?home=${g.home.id}&opponent=${g.away.id}`, { scroll: false })}
+            style={{ minHeight: 48, borderTop: `3px solid ${on ? "#ff8a3d" : "#24525e"}`, boxShadow: on ? "0 -9px 9px -8px rgba(255,138,61,.7)" : undefined, color: on ? "#fff" : "var(--text-dim)", fontSize: 13, fontStretch: "62%", lineHeight: "18px", display: "flex", flexDirection: "column", justifyContent: "center" }}
+          >
+            {row(g.home, g.home.total < g.away.total)}
+            {row(g.away, g.away.total <= g.home.total)}
+          </button>
+        );
+      })}
     </div>
   );
 }

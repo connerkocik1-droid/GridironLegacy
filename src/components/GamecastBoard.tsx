@@ -211,7 +211,6 @@ const SURFACE: React.CSSProperties = {
 
 const EYEBROW: React.CSSProperties = {
   font: "600 10px/1 inherit",
-  letterSpacing: ".1em",
   color: "var(--text-muted)",
 };
 
@@ -310,7 +309,6 @@ function TeamLine({
           <span
             style={{
               font: "600 15.5px/1.15 var(--font-heading)",
-              letterSpacing: "-.2px",
               color: "var(--text)",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -344,7 +342,6 @@ function TeamLine({
             textAlign: "right",
             font: "600 30px/1 var(--font-heading)",
             fontVariantNumeric: "tabular-nums",
-            letterSpacing: "-1px",
             color: leading ? "var(--text)" : "var(--text-quiet)",
           }}
         >
@@ -496,7 +493,6 @@ function EndZone({ abbrev, accent = false }: { abbrev: string; accent?: boolean 
       <span
         style={{
           font: "700 9px/1 inherit",
-          letterSpacing: ".1em",
           color: accent ? "var(--accent-link)" : "var(--text-dim)",
           transform: `rotate(${accent ? 90 : -90}deg)`,
         }}
@@ -524,7 +520,7 @@ function PlayerRow({ player, mine }: { player: OwnedPlayer; mine: boolean }) {
           <PlayerName name={player.name} style={{ fontFamily: "var(--font-heading)", fontSize: 14 }} />
           <TeamMark team={player.team} />
         </div>
-        <div style={{ fontSize: 10.5, color: "var(--text-dim)", marginTop: 3, lineHeight: 1.45 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 3, lineHeight: 1.45 }}>
           {player.position ? `${player.position} · ` : ""}
           {player.franchise ?? "free agent"}
           {player.statLine ? ` · ${player.statLine}` : ""}
@@ -578,7 +574,7 @@ function Section({
         >
           {title}
         </h2>
-        {note ? <span style={{ fontSize: 10.5, color: "var(--text-dim)" }}>{note}</span> : null}
+        {note ? <span style={{ fontSize: 12, color: "var(--text-dim)" }}>{note}</span> : null}
       </div>
 
       <div
@@ -669,7 +665,6 @@ function BoxScore({
                   font: "inherit",
                   fontFamily: "var(--font-heading)",
                   fontSize: 13,
-                  letterSpacing: ".06em",
                   cursor: on ? "default" : "pointer",
                 }}
               >
@@ -684,8 +679,7 @@ function BoxScore({
         <div key={g.group} style={{ borderTop: "1px solid rgb(var(--accent-rgb) / .12)" }}>
           <div
             style={{
-              fontSize: 10,
-              letterSpacing: ".2em",
+              fontSize: 12,
               color: "var(--text-dim)",
               padding: "10px 16px 7px",
             }}
@@ -714,8 +708,7 @@ function BoxScore({
                         ...cell,
                         color: "var(--text-dim)",
                         fontWeight: 400,
-                        fontSize: 10,
-                        letterSpacing: ".08em",
+                        fontSize: 12,
                       }}
                     >
                       {label}
@@ -1114,7 +1107,7 @@ function LastPlay({ play }: { play: GamecastPlay }) {
   return (
     <div style={{ ...SURFACE, padding: 13 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 8 }}>
-        <span style={{ font: "600 9.5px/1 inherit", letterSpacing: ".1em", color: "var(--accent-link)" }}>
+        <span style={{ font: "600 9.5px/1 inherit", color: "var(--accent-link)" }}>
           LAST PLAY
         </span>
         <span

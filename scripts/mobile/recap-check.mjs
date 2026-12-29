@@ -66,7 +66,7 @@ let page, ctx;
   const seen = await open({ unseen: false });
   await seen.page.waitForTimeout(1500);
   ok("a manager who has seen it gets the app", (await stage(seen.page).count()) === 0);
-  ok("and the matchup is really there", /WIN PROB/.test(await seen.page.locator("body").innerText()));
+  ok("and the matchup is really there", /to win, projected/.test(await seen.page.locator("body").innerText()));
   await seen.ctx.close();
 
   ({ page, ctx } = await open());
@@ -113,7 +113,7 @@ console.log("\n--- beat two: your MVP ---");
 {
   const t = await beat(page, 2).innerText();
   // Jayden Daniels, 34.7 — not Bijan, who is first in the list.
-  ok("the MVP is whoever scored most, not the first listed", /DANIELS/.test(t) && /34\.7/.test(t));
+  ok("the MVP is whoever scored most, not the first listed", /daniels/i.test(t) && /34\.7/.test(t));
   ok("his share of the week", /PTS · 26% OF YOUR WEEK/.test(t));
   ok("and the note branches on it", /Carried the week almost alone\. Next best: Ja'Marr Chase, 27\.8\./.test(t));
   ok("with the next three behind him", /Chase/.test(t) && /Robinson/.test(t) && /Gibbs/.test(t));
@@ -151,7 +151,7 @@ console.log("\n--- beat four: the share card, and out ---");
   await page.getByRole("button", { name: "DONE" }).click();
   await page.waitForTimeout(1000);
   ok("done closes it", (await stage(page).count()) === 0);
-  ok("the matchup is underneath it", /WIN PROB/.test(await page.locator("body").innerText()));
+  ok("the matchup is underneath it", /to win, projected/.test(await page.locator("body").innerText()));
   ok(`and the week is marked seen (${JSON.stringify(marked)})`, marked?.week === 3);
   await ctx.close();
 }

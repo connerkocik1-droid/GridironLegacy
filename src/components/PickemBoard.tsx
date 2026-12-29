@@ -58,8 +58,7 @@ const card: React.CSSProperties = {
 };
 
 const kicker: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".28em",
+  fontSize: 12,
   color: "var(--text-dim)",
 };
 
@@ -190,7 +189,6 @@ export default function PickemBoard() {
               fontFamily: "var(--font-heading)",
               fontSize: 44,
               lineHeight: 1.04,
-              letterSpacing: "-.035em",
               margin: "8px 0 0",
             }}
           >
@@ -201,7 +199,7 @@ export default function PickemBoard() {
           <div style={{ fontFamily: "var(--font-heading)", fontSize: 26, color: "var(--accent-text)" }}>
             {made} / {board.games.length}
           </div>
-          <div style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)" }}>PICKS MADE</div>
+          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>PICKS MADE</div>
         </div>
       </div>
 
@@ -266,8 +264,7 @@ export default function PickemBoard() {
                   style={{
                     width: 112,
                     flex: "0 0 auto",
-                    fontSize: 10,
-                    letterSpacing: ".12em",
+                    fontSize: 12,
                     color: "var(--text-dim)",
                   }}
                 >
@@ -356,8 +353,7 @@ export default function PickemBoard() {
                           <span
                             style={{
                               marginLeft: locked ? 8 : "auto",
-                              fontSize: 10,
-                              letterSpacing: ".14em",
+                              fontSize: 12,
                               color: won ? "var(--good)" : "var(--warn)",
                             }}
                           >
@@ -376,7 +372,7 @@ export default function PickemBoard() {
         <div style={{ ...card, padding: "16px 18px" }}>
           <h6 style={{ margin: "0 0 10px", color: "var(--accent-text)" }}>Season standings</h6>
           {board.standings.length === 0 ? (
-            <div style={{ fontSize: 11, color: "var(--text-dim)" }}>Nothing graded yet.</div>
+            <div style={{ fontSize: 12, color: "var(--text-dim)" }}>Nothing graded yet.</div>
           ) : null}
           {board.standings.map((s, i) => (
             <div
@@ -389,7 +385,7 @@ export default function PickemBoard() {
                 borderTop: "1px solid rgb(var(--accent-rgb) / .12)",
               }}
             >
-              <span style={{ width: 18, fontSize: 11, color: "var(--text-dim)", flex: "0 0 auto" }}>{i + 1}</span>
+              <span style={{ width: 18, fontSize: 12, color: "var(--text-dim)", flex: "0 0 auto" }}>{i + 1}</span>
               <span
                 style={{
                   fontFamily: "var(--font-heading)",
@@ -406,7 +402,7 @@ export default function PickemBoard() {
               </span>
               <span
                 style={{
-                  fontSize: 11,
+                  fontSize: 12,
                   color: "var(--text-muted)",
                   flex: "0 0 auto",
                   // "40/60" is one token.

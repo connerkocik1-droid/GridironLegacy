@@ -57,8 +57,6 @@ export const heroPanel: CSSProperties = {
 export const bigItalic = (size: number, lead: boolean): CSSProperties => ({
   fontSize: size,
   fontWeight: 300,
-  fontStyle: "italic",
-  letterSpacing: "-.05em",
   lineHeight: 1,
   color: lead ? "var(--ap-a100)" : "var(--ap-n300)",
 });
@@ -125,8 +123,7 @@ export interface RowSpec {
 
 export function tagStyle(tone: TagTone): CSSProperties {
   const base: CSSProperties = {
-    fontSize: 10,
-    letterSpacing: ".1em",
+    fontSize: 12,
     padding: "2px 5px",
     borderRadius: 2,
     flex: "0 0 auto",
@@ -156,9 +153,8 @@ export function tileStyle(me?: boolean, size = 24): CSSProperties {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: 600,
-    letterSpacing: "-.02em",
     ...(me
       ? { color: "var(--bg)", background: "var(--ap-a300)" }
       : { color: "var(--ap-a200)", background: tint(14), border: `1px solid ${tint(22)}` }),
@@ -170,8 +166,7 @@ export function btnStyle(on?: boolean, tone?: "quiet", disabled?: boolean): CSSP
     cursor: disabled ? "default" : "pointer",
     flex: "0 0 auto",
     fontFamily: "inherit",
-    fontSize: 10,
-    letterSpacing: ".12em",
+    fontSize: 12,
     padding: "6px 8px",
     minHeight: 32,
     minWidth: 32,
@@ -192,8 +187,7 @@ export function wideBtnStyle(enabled: boolean, quiet?: boolean): CSSProperties {
     cursor: enabled ? "pointer" : "default",
     width: "100%",
     fontFamily: "inherit",
-    fontSize: 10,
-    letterSpacing: ".14em",
+    fontSize: 12,
     padding: "10px 0",
     minHeight: 38,
     borderRadius: 3,
@@ -210,8 +204,7 @@ export function optStyle(tone?: "danger" | "warn" | "quiet"): CSSProperties {
   return {
     cursor: "pointer",
     fontFamily: "inherit",
-    fontSize: 10,
-    letterSpacing: ".12em",
+    fontSize: 12,
     padding: "8px 12px",
     minHeight: 34,
     borderRadius: 3,
@@ -233,8 +226,6 @@ export function numStyle(lit?: boolean): CSSProperties {
     width: 24,
     fontSize: 19,
     fontWeight: 300,
-    fontStyle: "italic",
-    letterSpacing: "-.06em",
     lineHeight: 1,
   };
   return lit
@@ -336,7 +327,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
           <span
             role="img"
             aria-label={chgSpoken(row.chg)}
-            style={{ flex: "0 0 auto", width: 26, fontSize: 10, fontWeight: 500, color: chgColor(row.chg.tone) }}
+            style={{ flex: "0 0 auto", width: 26, fontSize: 12, fontWeight: 500, color: chgColor(row.chg.tone) }}
           >
             {row.chg.label}
           </span>
@@ -352,7 +343,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              fontSize: 10,
+              fontSize: 12,
               color: "var(--bg)",
               ...(row.check
                 ? { background: "var(--ap-a300)", border: "1px solid var(--ap-a300)" }
@@ -390,7 +381,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
           {row.sub != null && row.sub !== "" ? (
             <div
               style={{
-                fontSize: 10,
+                fontSize: 12,
                 color: "var(--ap-n500)",
                 marginTop: 2,
                 whiteSpace: "nowrap",
@@ -408,7 +399,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
             <div
               style={{
                 ...(row.bigVal
-                  ? { fontSize: 15, fontWeight: 300, fontStyle: "italic", letterSpacing: "-.03em" }
+                  ? { fontSize: 15, fontWeight: 300 }
                   : { fontSize: 13, fontWeight: 500 }),
                 color: row.valColor ?? "var(--text)",
                 fontVariantNumeric: "tabular-nums",
@@ -417,7 +408,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
               {row.val}
             </div>
             {row.valSub ? (
-              <div style={{ fontSize: 10, letterSpacing: ".06em", color: "var(--ap-n500)", marginTop: 2 }}>{row.valSub}</div>
+              <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 2 }}>{row.valSub}</div>
             ) : null}
           </div>
         ) : null}
@@ -511,7 +502,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
             ))}
           </div>
           {row.optNote ? (
-            <div style={{ fontSize: 10, color: "var(--ap-n500)", padding: "2px 12px 10px 46px" }}>{row.optNote}</div>
+            <div style={{ fontSize: 12, color: "var(--ap-n500)", padding: "2px 12px 10px 46px" }}>{row.optNote}</div>
           ) : null}
         </>
       ) : null}
@@ -519,7 +510,7 @@ export function Row({ row, first }: { row: RowSpec; first?: boolean }) {
         ? row.detail?.map(([k, v], i) => (
             <div
               key={i}
-              style={{ display: "flex", gap: 10, padding: "0 12px 6px 46px", fontSize: 10.5, lineHeight: 1.45, animation: "ap-rise .2s ease both" }}
+              style={{ display: "flex", gap: 10, padding: "0 12px 6px 46px", fontSize: 12, lineHeight: 1.45, animation: "ap-rise .2s ease both" }}
             >
               <span style={{ color: "var(--ap-n500)", flex: "0 0 auto", width: 46 }}>{k}</span>
               <span style={{ color: "var(--ap-n300)", minWidth: 0 }}>{v}</span>
@@ -537,19 +528,16 @@ export function GroupLabel({ label, note }: { label: ReactNode; note?: ReactNode
     <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 2px 6px" }}>
       <span
         style={{
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: 500,
-          fontStyle: "italic",
-          letterSpacing: ".18em",
           color: "var(--ap-a200)",
           flex: "0 0 auto",
-          textTransform: "uppercase",
         }}
       >
         {label}
       </span>
       <span style={{ flex: 1, height: 1, background: "linear-gradient(90deg,var(--ap-a700),transparent)" }} />
-      {note != null ? <span style={{ fontSize: 10, color: "var(--ap-n500)", flex: "0 0 auto" }}>{note}</span> : null}
+      {note != null ? <span style={{ fontSize: 12, color: "var(--ap-n500)", flex: "0 0 auto" }}>{note}</span> : null}
     </div>
   );
 }
@@ -632,7 +620,7 @@ export function Chips<T extends string>({
               cursor: "pointer",
               flex: "0 0 auto",
               fontFamily: "inherit",
-              fontSize: 10.5,
+              fontSize: 12,
               padding: "5px 9px",
               minHeight: 32,
               borderRadius: 2,
@@ -672,8 +660,7 @@ export function Note({ tag, children, tone = "accent" }: { tag: string; children
       <span
         style={{
           flex: "0 0 auto",
-          fontSize: 10,
-          letterSpacing: ".14em",
+          fontSize: 12,
           padding: "2px 5px",
           borderRadius: 2,
           whiteSpace: "nowrap",
@@ -683,14 +670,14 @@ export function Note({ tag, children, tone = "accent" }: { tag: string; children
       >
         {tag}
       </span>
-      <span style={{ fontSize: 10.5, lineHeight: 1.45, color: "var(--ap-n300)", minWidth: 0 }}>{children}</span>
+      <span style={{ fontSize: 12, lineHeight: 1.45, color: "var(--ap-n300)", minWidth: 0 }}>{children}</span>
     </div>
   );
 }
 
 /** The small grey line under a screen. */
 export function Foot({ children }: { children: ReactNode }) {
-  return <div style={{ fontSize: 10, lineHeight: 1.5, color: "var(--ap-n500)", padding: "2px 4px" }}>{children}</div>;
+  return <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--ap-n500)", padding: "2px 4px" }}>{children}</div>;
 }
 
 /** A loading placeholder in the shape of a list panel. */

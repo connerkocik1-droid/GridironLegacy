@@ -233,7 +233,7 @@ function Picture({ picture, crest }: { picture: NonNullable<Playoffs["picture"]>
           )}
         />
       ) : null}
-      <p style={{ fontSize: 11, color: "var(--ap-n500)", lineHeight: 1.6, margin: "-4px 4px 0" }}>
+      <p style={{ fontSize: 12, color: "var(--ap-n500)", lineHeight: 1.6, margin: "-4px 4px 0" }}>
         BYE ✓ clinched a first-round bye · DIV ✓ clinched the division · IN ✓ clinched a playoff place · OUT eliminated. Marks are
         only given once nothing left to play can change them.
       </p>

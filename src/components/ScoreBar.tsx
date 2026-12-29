@@ -109,8 +109,7 @@ export default function ScoreBar({
             justifyContent: "space-between",
             alignItems: "baseline",
             marginTop: 6,
-            fontSize: 10.5,
-            letterSpacing: ".1em",
+            fontSize: 12,
             color: "var(--text-dim)",
           }}
         >
@@ -138,7 +137,7 @@ export default function ScoreBar({
                     : leading
                       ? "UP "
                       : "DOWN "}
-                <LiveNumber value={margin} style={{ letterSpacing: "normal" }} />
+                <LiveNumber value={margin} style={{  }} />
               </>
             )}
           </span>

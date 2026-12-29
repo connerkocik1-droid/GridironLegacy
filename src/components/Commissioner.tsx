@@ -97,8 +97,6 @@ const action = (enabled: boolean): React.CSSProperties => ({
   borderRadius: "var(--radius-sm)",
   font: "inherit",
   fontSize: 12,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
   cursor: enabled ? "pointer" : "default",
   opacity: enabled ? 1 : 0.45,
 });
@@ -631,12 +629,11 @@ export default function Commissioner() {
 
   return (
     <div style={{ padding: "24px 26px 40px", maxWidth: 780 }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>LEAGUE OFFICE</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>LEAGUE OFFICE</div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 40,
-          letterSpacing: "-.035em",
           margin: "8px 0 20px",
           fontWeight: 500,
         }}
@@ -681,7 +678,7 @@ export default function Commissioner() {
 
         <div style={{ display: "flex", gap: 20, alignItems: "flex-end", flexWrap: "wrap" }}>
           <div>
-            <label htmlFor="teams" style={{ display: "block", fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 6 }}>
+            <label htmlFor="teams" style={{ display: "block", fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}>
               FRANCHISES
             </label>
             <input
@@ -695,7 +692,7 @@ export default function Commissioner() {
           </div>
 
           <div>
-            <label htmlFor="rounds" style={{ display: "block", fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 6 }}>
+            <label htmlFor="rounds" style={{ display: "block", fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}>
               ROUNDS
             </label>
             <input
@@ -713,7 +710,7 @@ export default function Commissioner() {
           </button>
         </div>
 
-        <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 12 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 12 }}>
           {admin.canResize
             ? `Board: ${admin.board.picks} picks.`
             : `The draft has started — ${admin.board.made} picks are in, so the size is fixed now.`}
@@ -731,7 +728,7 @@ export default function Commissioner() {
           <div>
             <label
               htmlFor="draftAt"
-              style={{ display: "block", fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 6 }}
+              style={{ display: "block", fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}
             >
               DATE AND TIME
             </label>
@@ -748,7 +745,7 @@ export default function Commissioner() {
           </button>
         </div>
 
-        <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "14px 0 0" }}>
+        <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "14px 0 0" }}>
           Before the night itself, walk through the reveal, the chime and the
           countdown at{" "}
           <a href="/draft/rehearsal" style={{ color: "var(--accent-link)" }}>
@@ -788,7 +785,7 @@ export default function Commissioner() {
           <div style={{ flex: "1 1 240px", minWidth: 0 }}>
             <label
               htmlFor="duesNote"
-              style={{ display: "block", fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 6 }}
+              style={{ display: "block", fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}
             >
               WHAT TO SAY
             </label>
@@ -816,10 +813,10 @@ export default function Commissioner() {
             margin: "16px 0 10px",
           }}
         >
-          <span style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)" }}>
+          <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
             WHO HAS PAID
           </span>
-          <span style={{ fontSize: 11.5, color: owing === 0 ? "var(--good)" : "var(--warn)" }}>
+          <span style={{ fontSize: 12, color: owing === 0 ? "var(--good)" : "var(--warn)" }}>
             {owing === 0
               ? "Everybody is square."
               : owing === 1
@@ -847,7 +844,7 @@ export default function Commissioner() {
                 background: m.duesPaid ? "transparent" : "rgb(var(--warn-rgb) / .08)",
               }}
             >
-              <span style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)", flex: "0 0 auto" }}>
+              <span style={{ fontSize: 12, color: "var(--text-dim)", flex: "0 0 auto" }}>
                 {m.slot}
               </span>
               <span
@@ -927,7 +924,7 @@ export default function Commissioner() {
           >
             Moves
           </button>
-          <span style={{ fontSize: 11.5, color: "var(--text-dim)" }}>
+          <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
             {movesTabOn ? "Showing Moves." : "Showing the draft room."}
           </span>
         </div>
@@ -981,7 +978,7 @@ export default function Commissioner() {
           are settled — it cannot be rebuilt after a week has been played,
           because that would discard results that already stand.
         </p>
-        <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
+        <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
           {seasonWeeks > 15
             ? "That is longer than an NFL regular season leaves room for once you add playoffs — consider fewer franchises, or divisional rivals once."
             : "That leaves room for playoffs inside an 18-week NFL season."}
@@ -1032,7 +1029,7 @@ export default function Commissioner() {
                     : `This is the ${admin.season.postseason.round?.toLowerCase()}. Locking it draws the next round straight away, best seed left against the lowest.`}
               </Note>
             ) : null}
-            <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
+            <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
               {admin.season.scored === 0
                 ? "Nobody has been scored in this week yet, so there is nothing to lock in. Pull the scores first."
                 : `A settled week is never recomputed, so a trade later cannot change who won it. ` +
@@ -1086,7 +1083,7 @@ export default function Commissioner() {
               borderTop: "1px solid rgb(var(--accent-rgb) / .12)",
             }}
           >
-            <span style={{ fontSize: 10, color: "var(--text-dim)", width: 44, flex: "0 0 auto" }}>
+            <span style={{ fontSize: 12, color: "var(--text-dim)", width: 44, flex: "0 0 auto" }}>
               {m.slot}
             </span>
             {/* A floor, not just a share. The row wraps, and with a bare
@@ -1097,7 +1094,7 @@ export default function Commissioner() {
             <span style={{ fontFamily: "var(--font-heading)", fontSize: 14, minWidth: 0, flex: "1 1 140px" }}>
               {m.franchise}
               {m.isCommissioner ? (
-                <span style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--accent-link)", marginLeft: 8 }}>
+                <span style={{ fontSize: 12, color: "var(--accent-link)", marginLeft: 8 }}>
                   COMMISSIONER
                 </span>
               ) : null}
@@ -1110,8 +1107,7 @@ export default function Commissioner() {
                   disabled={busy || m.division === d}
                   style={{
                     padding: "3px 8px",
-                    fontSize: 10,
-                    letterSpacing: ".12em",
+                    fontSize: 12,
                     border: `1px solid ${m.division === d ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .22)"}`,
                     background: m.division === d ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                     color: m.division === d ? "var(--text)" : "var(--text-dim)",
@@ -1127,8 +1123,7 @@ export default function Commissioner() {
 
             <span
               style={{
-                fontSize: 10,
-                letterSpacing: ".14em",
+                fontSize: 12,
                 padding: "2px 7px",
                 borderRadius: 2,
                 flex: "0 0 auto",
@@ -1139,11 +1134,11 @@ export default function Commissioner() {
               {m.claimed ? m.name : "OPEN"}
             </span>
             {m.claimed ? (
-              <button onClick={() => clearPin(m)} disabled={busy} style={{ ...action(!busy), padding: "5px 10px", fontSize: 10 }}>
+              <button onClick={() => clearPin(m)} disabled={busy} style={{ ...action(!busy), padding: "5px 10px", fontSize: 12 }}>
                 Clear PIN
               </button>
             ) : (
-              <button onClick={() => issueCode(m)} disabled={busy} style={{ ...action(!busy), padding: "5px 10px", fontSize: 10 }}>
+              <button onClick={() => issueCode(m)} disabled={busy} style={{ ...action(!busy), padding: "5px 10px", fontSize: 12 }}>
                 Claim code
               </button>
             )}
@@ -1154,7 +1149,7 @@ export default function Commissioner() {
                 style={{
                   ...action(!busy),
                   padding: "5px 10px",
-                  fontSize: 10,
+                  fontSize: 12,
                   border: "1px solid rgb(var(--bad-rgb) / .4)",
                   color: "var(--bad)",
                 }}
@@ -1187,7 +1182,7 @@ export default function Commissioner() {
           in week three. The rosters are saved to the league&rsquo;s backups
           first, so they can be read back out with the service key.
         </p>
-        <p style={{ fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
+        <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "0 0 14px" }}>
           Unlike the draft reset, this is not refused once weeks have been
           played. That is what it is for. You will need to build the schedule
           again afterwards.
@@ -1229,8 +1224,6 @@ export default function Commissioner() {
             borderRadius: "var(--radius-sm)",
             font: "inherit",
             fontSize: 12,
-            letterSpacing: ".1em",
-            textTransform: "uppercase",
             cursor: busy ? "default" : "pointer",
             opacity: busy ? 0.45 : 1,
           }}
@@ -1359,7 +1352,7 @@ function OfficeMenu() {
             padding: "0 12px",
             borderRadius: "var(--radius-sm)",
             border: "1px solid rgb(var(--accent-rgb) / .28)",
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--accent-link)",
             textDecoration: "none",
             whiteSpace: "nowrap",
@@ -1413,30 +1406,29 @@ function IssuedCode({
       }}
     >
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-        <div style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)", marginBottom: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 4 }}>
           CLAIM CODE · {issued.franchise.toUpperCase()}
         </div>
         <div
           style={{
             fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
             fontSize: 22,
-            letterSpacing: ".12em",
             color: "var(--text)",
             userSelect: "all",
           }}
         >
           {issued.code}
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 4, lineHeight: 1.5 }}>
           Send it to the manager privately. It works once{until ? `, until ${until}` : ""}, and only for{" "}
           {issued.franchise}. It will not be shown again.
         </div>
       </div>
       <div style={{ display: "flex", gap: 8 }}>
-        <button onClick={copy} style={{ ...action(true), padding: "6px 12px", fontSize: 11 }}>
+        <button onClick={copy} style={{ ...action(true), padding: "6px 12px", fontSize: 12 }}>
           {copied ? "Copied" : "Copy"}
         </button>
-        <button onClick={onDone} style={{ ...action(true), padding: "6px 12px", fontSize: 11 }}>
+        <button onClick={onDone} style={{ ...action(true), padding: "6px 12px", fontSize: 12 }}>
           Done
         </button>
       </div>

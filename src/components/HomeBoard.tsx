@@ -129,8 +129,7 @@ export default function HomeBoard() {
           <div style={{ marginTop: 14 }}>
             <div
               style={{
-                fontSize: 10,
-                letterSpacing: ".28em",
+                fontSize: 12,
                 color: "var(--text-dim)",
                 margin: "0 2px 8px",
               }}

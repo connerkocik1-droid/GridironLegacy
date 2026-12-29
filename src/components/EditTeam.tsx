@@ -51,7 +51,7 @@ export default function EditTeam() {
             display: "inline-flex",
             alignItems: "center",
             minHeight: 34,
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--accent-link)",
             textDecoration: "none",
           }}
@@ -63,12 +63,11 @@ export default function EditTeam() {
       <div style={{ display: "flex", alignItems: "center", gap: 13, marginBottom: 18 }}>
         <TeamCrest franchise={manager.franchise} logo={manager.logo} size={48} shape="box" />
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)" }}>EDIT TEAM</div>
+          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>EDIT TEAM</div>
           <h1
             style={{
               fontFamily: "var(--font-heading)",
               fontSize: 26,
-              letterSpacing: "-.02em",
               margin: "6px 0 0",
               fontWeight: 500,
               color: "var(--text)",

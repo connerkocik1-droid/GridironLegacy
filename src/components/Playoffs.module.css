@@ -2,7 +2,6 @@
    beside it. Colours come from the --ap-* ramp, so light, sixteen-bit and Vice
    follow; the pylon's orange is the one colour of its own. */
 .page { --hot: #ffb46a; --line: color-mix(in oklch, var(--text) 9%, transparent); position: relative; max-width: 1080px; margin: 0 auto; padding: 0 12px 20px; box-sizing: border-box; font-family: var(--font-body); font-size: 15px; line-height: 1.45; color: var(--text); }
-:global(:root[data-theme="light"]) .page { --hot: #b4540f; }
 :global(:root[data-retro="1"]) .page { --hot: #ffb46a; }
 .inline { padding: 0; display: grid; gap: 14px; margin-bottom: 18px; }
 .page * { box-sizing: border-box; min-width: 0; }
@@ -151,8 +150,6 @@
 .page [data-f="l"] { fill: url(#po-hl); }
 .page [data-f="r"] { fill: url(#po-hr); }
 .page [data-f="t"] { fill: #ffd9b3; }
-:global(:root[data-theme="light"]:not([data-retro="1"])) .page [data-holo] polygon { stroke: #e0772f; }
-:global(:root[data-theme="light"]:not([data-retro="1"])) .page [data-holo] line { stroke: #c25f1c; }
 
 /* Sixteen-bit: its own faces and square corners, no italics or tracking. */
 /* Its 5 and its S, and its 2 and its 8, are near enough the same letter, on a

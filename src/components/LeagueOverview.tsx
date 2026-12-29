@@ -28,8 +28,7 @@ const panelHead: React.CSSProperties = {
   gap: 8,
   padding: "12px 15px 10px",
   borderBottom: "1px solid rgb(var(--accent-rgb) / .14)",
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--accent-link)",
 };
 
@@ -49,7 +48,7 @@ export default function LeagueOverview({ home }: { home: Home }) {
       <div style={panel}>
         <div style={panelHead}>
           TOP OF EACH POSITION
-          <span style={{ marginLeft: "auto", letterSpacing: ".14em", color: "var(--text-dim)" }}>
+          <span style={{ marginLeft: "auto", color: "var(--text-dim)" }}>
             {leaderBasis === "scored" ? "SEASON POINTS" : "PROJECTED"}
           </span>
         </div>
@@ -76,8 +75,7 @@ export default function LeagueOverview({ home }: { home: Home }) {
                   width: 40,
                   textAlign: "center",
                   fontFamily: "var(--font-heading)",
-                  fontSize: 10,
-                  letterSpacing: ".1em",
+                  fontSize: 12,
                   color: "var(--accent-link)",
                   background: "rgb(var(--accent-rgb) / .12)",
                   borderRadius: "var(--radius-sm)",
@@ -108,7 +106,7 @@ export default function LeagueOverview({ home }: { home: Home }) {
                     </div>
                     <div
                       style={{
-                        fontSize: 10,
+                        fontSize: 12,
                         color: "var(--text-dim)",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -142,7 +140,7 @@ export default function LeagueOverview({ home }: { home: Home }) {
       <div style={panel}>
         <div style={panelHead}>
           POWER RANKINGS
-          <span style={{ marginLeft: "auto", letterSpacing: ".14em", color: "var(--text-dim)" }}>
+          <span style={{ marginLeft: "auto", color: "var(--text-dim)" }}>
             {played ? "RECORD + POINTS" : "POINTS ONLY"}
           </span>
         </div>
@@ -188,9 +186,9 @@ export default function LeagueOverview({ home }: { home: Home }) {
                 }}
               >
                 {t.franchise}
-                {t.mine ? <span style={{ color: "var(--accent-link)", fontSize: 10 }}> · YOU</span> : null}
+                {t.mine ? <span style={{ color: "var(--accent-link)", fontSize: 12 }}> · YOU</span> : null}
               </div>
-              <div style={{ fontSize: 10, color: "var(--text-dim)" }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                 {played ? `${t.wins}-${t.losses}${t.ties ? `-${t.ties}` : ""} · ` : ""}
                 {t.pointsFor.toFixed(1)} PF
               </div>
@@ -215,7 +213,7 @@ export default function LeagueOverview({ home }: { home: Home }) {
                   }}
                 />
               </div>
-              <div style={{ fontSize: 10, color: "var(--text-dim)", textAlign: "right", marginTop: 3 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", textAlign: "right", marginTop: 3 }}>
                 {t.rating.toFixed(1)}
               </div>
             </div>

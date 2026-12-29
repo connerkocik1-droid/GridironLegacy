@@ -59,17 +59,17 @@ export default function MatchupHero({ upcoming, meFranchise }: { upcoming: Upcom
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-        <span style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)" }}>
+        <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
           WEEK {g.week}
         </span>
-        <span style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--accent-link)" }}>
+        <span style={{ fontSize: 12, color: "var(--accent-link)" }}>
           {g.live ? "LIVE" : g.atHome ? "AT HOME" : "ON THE ROAD"}
         </span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) auto minmax(0,1fr)", gap: 10, alignItems: "start" }}>
         <SideName franchise={meFranchise} who="You" total={g.mine.total} align="left" />
-        <span style={{ fontSize: 11, color: "var(--text-dim)", paddingTop: 6 }}>vs</span>
+        <span style={{ fontSize: 12, color: "var(--text-dim)", paddingTop: 6 }}>vs</span>
         <SideName
           franchise={g.opponent.franchise}
           who={g.opponent.name}
@@ -106,8 +106,7 @@ export default function MatchupHero({ upcoming, meFranchise }: { upcoming: Upcom
             </div>
             <div
               style={{
-                fontSize: 10,
-                letterSpacing: ".12em",
+                fontSize: 12,
                 color: "var(--text-dim)",
                 marginTop: 3,
                 overflowWrap: "anywhere",
@@ -139,8 +138,7 @@ const doorway: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   minHeight: 36,
-  fontSize: 11.5,
-  letterSpacing: ".1em",
+  fontSize: 12,
   color: "var(--accent-link)",
   textDecoration: "none",
 };
@@ -162,7 +160,6 @@ function SideName({
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 17,
-          letterSpacing: "-.02em",
           color: "var(--text)",
           overflow: "hidden",
           textOverflow: "ellipsis",
@@ -171,14 +168,13 @@ function SideName({
       >
         {franchise}
       </div>
-      <div style={{ fontSize: 10.5, color: "var(--text-dim)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {who}
       </div>
       <div
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 30,
-          letterSpacing: "-.03em",
           color: "var(--text)",
           fontVariantNumeric: "tabular-nums",
           marginTop: 6,

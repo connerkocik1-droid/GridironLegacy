@@ -44,9 +44,7 @@ const action = (enabled: boolean): React.CSSProperties => ({
   color: "var(--ap-a100)",
   borderRadius: 3,
   font: "inherit",
-  fontSize: 10,
-  letterSpacing: ".14em",
-  textTransform: "uppercase",
+  fontSize: 12,
   cursor: enabled ? "pointer" : "default",
   opacity: enabled ? 1 : 0.45,
 });
@@ -210,10 +208,10 @@ export default function TeamSettings({ manager }: { manager: EditableManager }) 
   return (
     <>
       {error ? (
-        <div style={{ padding: "4px 16px 10px", fontSize: 11.5, color: "var(--warn)" }}>{error}</div>
+        <div style={{ padding: "4px 16px 10px", fontSize: 12, color: "var(--warn)" }}>{error}</div>
       ) : null}
       {done ? (
-        <div style={{ padding: "4px 16px 10px", fontSize: 11.5, color: "var(--good)" }}>{done}</div>
+        <div style={{ padding: "4px 16px 10px", fontSize: 12, color: "var(--good)" }}>{done}</div>
       ) : null}
 
       {/* ------------------------------------------------ team name --- */}
@@ -264,7 +262,7 @@ export default function TeamSettings({ manager }: { manager: EditableManager }) 
 
       {section === "email" ? (
         <div style={menuBody}>
-          <p style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 12px" }}>
+          <p style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.6, margin: "0 0 12px" }}>
             The league already tells you things under Notices in this
             menu. Give an address and it will tell you by email as well &mdash;
             when you are on the clock, when somebody offers you a trade, when a
@@ -351,7 +349,7 @@ export default function TeamSettings({ manager }: { manager: EditableManager }) 
         <div style={menuBody}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
             <TeamCrest franchise={manager.franchise} logo={preview ?? manager.logo} size={54} />
-            <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.55, flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.55, flex: 1, minWidth: 0 }}>
               {preview
                 ? "This is how it will look. Save it to make it yours."
                 : "A square is taken from the middle and shrunk to 256 pixels, on this machine — the original never leaves it."}
@@ -433,7 +431,7 @@ export default function TeamSettings({ manager }: { manager: EditableManager }) 
             style={field}
           />
 
-          <p style={{ fontSize: 11, color: "var(--text-dim)", lineHeight: 1.55, margin: "10px 0 0" }}>
+          <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.55, margin: "10px 0 0" }}>
             Four digits. Your current one is asked for so a browser left open
             cannot lock you out of your own franchise.
           </p>

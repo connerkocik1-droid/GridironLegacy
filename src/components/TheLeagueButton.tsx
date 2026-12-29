@@ -31,13 +31,12 @@ export default function TheLeagueButton() {
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 22,
-            letterSpacing: "-.02em",
             color: "var(--text)",
           }}
         >
           The League
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
           Standings, the overview, league news, rankings and free agents.
         </div>
       </div>

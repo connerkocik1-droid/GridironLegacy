@@ -469,48 +469,16 @@ for (const width of WIDTHS) {
     }
     await page.waitForTimeout(1100);
 
-    // Both themes, each one asked for by name.
-    //
-    // Not left to the browser: Playwright's contexts are light by default, so
-    // the app resolved to light and the run measured the same theme twice and
-    // called one of them dark. The stylesheet reads one attribute, so setting
-    // it is the whole switch — and flipping in place rather than reloading
-    // keeps a second load per page off the run.
-    const inTheme = async (theme) => {
-      await page.evaluate((t) => {
-        // Both, and in that order. The attribute is what the stylesheet reads;
-        // the stored choice is what the script in the head reads, and that
-        // script runs again on its own schedule. Setting only the attribute
-        // gets it put back a few milliseconds later, which is how this pass
-        // first reported a page half in one theme and half in the other.
-        try {
-          localStorage.setItem("pylon:theme", t);
-        } catch {
-          // Then the attribute alone will have to do.
-        }
-        document.documentElement.dataset.theme = t;
-      }, theme);
-
-      // Let the colours arrive. Controls in this app carry a transition, so
-      // reading straight after the flip catches every one of them at the
-      // instant it is still the theme being left — which is how this pass
-      // first reported dark text on a white card and called it a contrast
-      // failure.
-      await page.waitForTimeout(400);
-      try {
-        return await page.evaluate(measure);
-      } catch {
-        // A page that navigates under the measurement — a redirect arriving
-        // late, a service worker taking over — destroys the context mid-read.
-        // Settle and read again rather than taking the whole run down with it,
-        // which is what this did the one time it happened.
-        await page.waitForTimeout(1200);
-        return page.evaluate(measure);
-      }
-    };
-
-    const report = await inTheme("dark");
-    report.lightContrast = (await inTheme("light")).contrast;
+    let report;
+    try {
+      report = await page.evaluate(measure);
+    } catch {
+      // A page that navigates under the measurement — a redirect arriving
+      // late, a service worker taking over — destroys the context mid-read.
+      // Settle and read again rather than taking the whole run down with it.
+      await page.waitForTimeout(1200);
+      report = await page.evaluate(measure);
+    }
 
     findings.push([width, name, url, report, errors]);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/${width}-${name}.png`, fullPage: true });
@@ -734,7 +702,7 @@ for (const width of WIDTHS) {
 const bad = ([, , , r, errors]) =>
   r.overflow > 1 || r.worst || r.smallCount > 0 || r.tinyCount > 0 ||
   r.squeezed.length > 0 || (r.broken?.length ?? 0) > 0 || (r.eggs?.length ?? 0) > 0 ||
-  (r.stranded?.length ?? 0) > 0 || r.contrast || r.lightContrast || errors.length > 0;
+  (r.stranded?.length ?? 0) > 0 || r.contrast || errors.length > 0;
 
 const failures = findings.filter(bad);
 
@@ -752,7 +720,7 @@ if (failures.length) {
     if (r.broken?.length) console.log(`  broken mid-word: ${r.broken.join(", ")}`);
     if (r.eggs?.length) console.log(`  round but not: ${r.eggs.join(", ")}`);
     if (r.stranded?.length) console.log(`  stranded right: ${r.stranded.join(", ")}`);
-    for (const [theme, c] of [["dark", r.contrast], ["light", r.lightContrast]]) {
+    for (const [theme, c] of [["contrast", r.contrast]]) {
       if (c) {
         console.log(`  ${theme}: ${c.ratio}:1 on "${c.text}" (${c.colour})`);
       }

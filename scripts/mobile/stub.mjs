@@ -148,6 +148,13 @@ createServer((req, res) => {
     }]));
   }
 
+  // How the server decides it is the playoffs: a count of the seeds drawn.
+  // Off unless a check asks for it through /__state.
+  if (url.pathname === "/rest/v1/playoff_seeds" && state.playoffs) {
+    res.setHeader("content-range", "0-5/6");
+    return res.end("[]");
+  }
+
   if (url.pathname === "/rest/v1/pylon_reports") {
     // Two published weeks, so the in-app report has movement to draw: a team
     // that held, one up, one down and a newcomer on each board. The report

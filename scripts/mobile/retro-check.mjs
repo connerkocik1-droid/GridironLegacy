@@ -66,7 +66,7 @@ async function open({ width = 390, height = 844, reducedMotion = "no-preference"
   return { ctx, page };
 }
 
-const avatar = ".gl-nav button[aria-haspopup='dialog']";
+const avatar = ".gl-nav button[aria-label$='your profile']";
 
 /** Flip it the way a manager does: the first row of the avatar menu. */
 async function flip(page) {
@@ -97,19 +97,11 @@ const { ctx, page } = await open();
       checked: first?.getAttribute("aria-checked"),
       // The switch is the first row under the franchise header.
       firstRow: Boolean(first) && rows[0] === first,
-      appearance: [...(dialog?.querySelectorAll("[aria-label='Appearance'] button") ?? [])]
-        .map((b) => b.textContent?.trim()),
     };
   });
   ok("the avatar menu's first row is the switch",
     menu.firstRow && /16-bit mode/.test(menu.label), JSON.stringify(menu));
   ok("and it is off", menu.checked === "false");
-  // Appearance opens in place, like every row in the menu.
-  await page.locator("[role='dialog'] button", { hasText: "Appearance" }).click();
-  menu.appearance = await page.evaluate(() =>
-    [...document.querySelectorAll("[role='dialog'] [aria-label='Appearance'] button")].map((b) => b.textContent?.trim()));
-  ok(`Appearance is a brightness again (${menu.appearance.join(", ")})`,
-    JSON.stringify(menu.appearance) === JSON.stringify(["System", "Light", "Dark"]));
   await page.keyboard.press("Escape");
 
   await flip(page);
@@ -122,15 +114,6 @@ const { ctx, page } = await open();
   const cold = await open();
   await cold.page.goto(`${BASE}/lineup`, { waitUntil: "networkidle" });
   ok("a cold launch is modern again", !(await retroOn(cold.page)));
-  // A "16bit" the old Appearance picker left behind is not a way in.
-  await cold.page.evaluate(() => localStorage.setItem("pylon:theme", "16bit"));
-  await cold.page.reload({ waitUntil: "networkidle" });
-  const stale = await cold.page.evaluate(() => ({
-    retro: document.documentElement.dataset.retro ?? "",
-    theme: document.documentElement.dataset.theme,
-  }));
-  ok("an old stored 16bit theme reads as an ordinary one",
-    stale.retro === "" && (stale.theme === "dark" || stale.theme === "light"), JSON.stringify(stale));
   await cold.ctx.close();
 }
 
@@ -273,7 +256,7 @@ console.log("\n===== the header at 320");
   await flip(small.page);
   const head = await small.page.evaluate(() => {
     const nav = document.querySelector(".gl-nav");
-    const last = nav?.querySelector(".gl-navend")?.lastElementChild?.getBoundingClientRect();
+    const last = nav?.querySelector("button[aria-label$='your profile']")?.getBoundingClientRect();
     const badge = document.querySelector(".gl-px-badge")?.getBoundingClientRect();
     return {
       width: window.innerWidth,

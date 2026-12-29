@@ -44,8 +44,7 @@ function Half({ label, items }: { label: string; items: string[] }) {
     <div style={{ minWidth: 0 }}>
       <div
         style={{
-          fontSize: 10,
-          letterSpacing: ".16em",
+          fontSize: 12,
           color: "var(--text-dim)",
           marginBottom: 4,
         }}
@@ -115,8 +114,7 @@ export default function TradeAsks({ trades }: { trades: TradeAsk[] }) {
           <div style={{ minWidth: 0, flex: 1 }}>
             <div
               style={{
-                fontSize: 10,
-                letterSpacing: ".2em",
+                fontSize: 12,
                 color: "var(--warn)",
                 marginBottom: 4,
               }}
