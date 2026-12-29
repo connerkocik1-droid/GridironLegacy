@@ -1,6 +1,7 @@
 import { profileFor, resolvePlayerName } from "@/lib/player-profile";
 import { teamGames } from "@/lib/nfl-week";
 import { currentWeek } from "@/lib/week";
+import { movesShut } from "@/lib/playoff-mode";
 import { formatStatLine, sumStatLines, type StatLine } from "@/lib/scoring";
 import { fetchNews } from "@/lib/news";
 import { normalizeName } from "@/lib/player-names";
@@ -197,7 +198,12 @@ export async function GET(_req: Request, ctx: { params: Promise<{ name: string }
   // whatever the league's default is.
   const onWaivers = Boolean(wire?.clears_at && Date.parse(wire.clears_at) > Date.now());
 
+  const [movesClosed, tradesClosed] = await Promise.all([movesShut("free agency", me.league_id), movesShut("trades", me.league_id)]);
+
   const actions = {
+    /** Free agency, and trades, closed for the whole league — so no button for either. */
+    movesClosed,
+    tradesClosed,
     /** "mine", "theirs", or "free". */
     where: owner ? (owner.mine ? "mine" : "theirs") : "free",
     locked,

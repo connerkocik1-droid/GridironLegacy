@@ -68,6 +68,8 @@ interface Payload {
     rosterRoom: boolean;
     /** Whether he can come off the reserve (set_ir's rule). */
     canActivate?: boolean;
+    movesClosed?: boolean;
+    tradesClosed?: boolean;
     claim: boolean;
     clearsAt: string | null;
     tradeWith: string | null;
@@ -610,7 +612,7 @@ function Actions({
     said: (answer: Record<string, unknown>) => string,
   ) => void;
 }) {
-  const { where, locked, irEligible, onIr, irRoom, rosterRoom, claim, canActivate } = actions;
+  const { where, locked, irEligible, onIr, irRoom, rosterRoom, claim, canActivate, movesClosed, tradesClosed } = actions;
 
   const row: React.CSSProperties = {
     display: "flex",
@@ -626,7 +628,7 @@ function Actions({
           label="Drop"
           tone="warn"
           busy={busy}
-          why={locked ? "His game has started" : null}
+          why={movesClosed ? "Free agency is closed until the cut period" : locked ? "His game has started" : null}
           onClick={() =>
             act("drop", { drop: name }, (answer) =>
               answer.clearsAt
@@ -636,7 +638,7 @@ function Actions({
           }
         />
 
-        <TradeButton />
+        {tradesClosed ? null : <TradeButton />}
 
         {/* Only where the database will take it. The reserve is for the men
             the injury report puts there, and it has a size. */}
@@ -668,6 +670,7 @@ function Actions({
   if (where === "theirs") {
     // One button, because there is genuinely one thing you can do. A roster
     // is somebody's property and the only way through it is an offer.
+    if (tradesClosed) return <p style={{ ...row, color: "var(--text-dim)" }}>Trades are closed until there’s a champion.</p>;
     return (
       <div style={row}>
         <TradeButton with={actions.tradeWith} want={name} />
@@ -686,11 +689,13 @@ function Actions({
         // does not cost a roster spot — folding the two together here made
         // this one claim it would work when the database would refuse it.
         why={
-          locked
-            ? "His game has started"
-            : !rosterRoom
-              ? "Your roster is full — drop somebody first"
-              : null
+          movesClosed
+            ? "Free agency is closed until the cut period"
+            : locked
+              ? "His game has started"
+              : !rosterRoom
+                ? "Your roster is full — drop somebody first"
+                : null
         }
         onClick={() =>
           act("add", { add: name }, (answer) =>
@@ -704,7 +709,7 @@ function Actions({
       {/* The one add that costs no roster spot, and the reason it is safe:
           he cannot play. Offered even on a full roster, which is the whole
           point of it. */}
-      {irEligible ? (
+      {irEligible && !movesClosed ? (
         <Button
           label="Add to reserve"
           busy={busy}
