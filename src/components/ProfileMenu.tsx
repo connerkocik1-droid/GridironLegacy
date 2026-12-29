@@ -215,6 +215,7 @@ export default function ProfileMenu() {
                 </button>
               </div>
 
+              <WrappedRow onOpen={close} />
               <RetroSwitch first />
               <ViceRow />
               <RecapRow onPlay={close} />
@@ -313,6 +314,36 @@ function RecapRow({ onPlay }: { onPlay: () => void }) {
         </MenuLabel>
       </button>
     </div>
+  );
+}
+
+/**
+ * Season Wrapped, there only once the title game is final. Asked for when the
+ * menu opens, and absent until the answer is yes.
+ */
+function WrappedRow({ onOpen }: { onOpen: () => void }) {
+  const [season, setSeason] = useState<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void fetch("/api/wrapped", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body) => {
+        if (alive && typeof body?.season === "number") setSeason(body.season);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (season == null) return null;
+  return (
+    <Link href="/wrapped" onClick={onOpen} style={{ ...menuButton, ...menuRowStyle(false), textDecoration: "none" }}>
+      <MenuLabel hint="Play" tone="accent">
+        {season} Season Wrapped
+      </MenuLabel>
+    </Link>
   );
 }
 
