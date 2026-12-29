@@ -99,7 +99,7 @@ export function bestLineup(
  * pickup from outside it the position ESPN's own team sheet put on his stat
  * line — never inferred from what he did on the field.
  */
-function positionOf(name: string, scores: Map<string, Score>): string {
+export function positionOf(name: string, scores: Map<string, Score>): string {
   return player(name)?.p ?? scores.get(name)?.line?.position ?? "";
 }
 
@@ -110,7 +110,7 @@ function positionOf(name: string, scores: Map<string, Score>): string {
  */
 export type Averages = Map<string, number>;
 
-function expected(name: string, format: ScoringFormat, averages?: Averages): number {
+export function expected(name: string, format: ScoringFormat, averages?: Averages): number {
   return averages?.get(name) ?? proj(name, format);
 }
 

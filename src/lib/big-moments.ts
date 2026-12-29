@@ -24,11 +24,25 @@ export interface MomentReading {
   stats: Record<string, unknown> | null;
 }
 
+/** How a touchdown came: thrown, returned or taken away by a defence, or carried or caught. */
+export type TdHow = "pass" | "defense" | "score";
+
 export type Moment =
-  | { kind: "td"; name: string; gain: number; count: number }
+  | { kind: "td"; name: string; gain: number; count: number; how: TdHow }
   | { kind: "mark"; name: string; mark: Mark; points: number };
 
 const TD_KEYS = ["passTd", "rushTd", "recTd", "defTd", "kickReturnTd", "puntReturnTd"];
+
+/** Only the touchdowns out of a stat line, which is all a page needs sent to spot one. */
+export function tdStats(stats: Record<string, unknown> | null | undefined): MomentReading["stats"] {
+  return Object.fromEntries(TD_KEYS.flatMap((k) => (Number(stats?.[k]) ? [[k, Number(stats?.[k])]] : [])));
+}
+
+function howOf(before: MomentReading["stats"], after: MomentReading["stats"]): TdHow {
+  const more = (k: string) => (Number(after?.[k]) || 0) > (Number(before?.[k]) || 0);
+  if (more("rushTd") || more("recTd")) return "score";
+  return more("passTd") ? "pass" : "defense";
+}
 
 /** Every touchdown in a player's stats, thrown, run, caught or returned. */
 export function touchdownsIn(stats: MomentReading["stats"]): number {
@@ -53,7 +67,7 @@ export function bigMoments(before: MomentReading[] | null, after: MomentReading[
     const prior = was.get(r.name);
     if (!r.live || !prior) continue;
     const count = touchdownsIn(r.stats) - touchdownsIn(prior.stats);
-    if (count > 0) tds.push({ kind: "td", name: r.name, gain: r.points - prior.points, count });
+    if (count > 0) tds.push({ kind: "td", name: r.name, gain: r.points - prior.points, count, how: howOf(prior.stats, r.stats) });
     const mark = markCrossed(prior.points, r.points);
     if (mark) marks.push({ kind: "mark", name: r.name, mark, points: r.points });
   }

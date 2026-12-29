@@ -1,0 +1,174 @@
+/* The Playoffs page (PlayoffsView.tsx), and the finish table Standings shows
+   beside it. Colours come from the --ap-* ramp, so light, sixteen-bit and Vice
+   follow; the pylon's orange is the one colour of its own. */
+.page { --hot: #ffb46a; --line: color-mix(in oklch, var(--text) 9%, transparent); position: relative; max-width: 1080px; margin: 0 auto; padding: 0 12px 20px; box-sizing: border-box; font-family: var(--font-body); font-size: 15px; line-height: 1.45; color: var(--text); }
+:global(:root[data-theme="light"]) .page { --hot: #b4540f; }
+:global(:root[data-retro="1"]) .page { --hot: #ffb46a; }
+.inline { padding: 0; display: grid; gap: 14px; margin-bottom: 18px; }
+.page * { box-sizing: border-box; min-width: 0; }
+.page :is(h1, h2, p, ol, ul) { margin: 0; padding: 0; }
+.page :is(ol, ul) { list-style: none; }
+.page p { color: var(--ap-n300); text-wrap: pretty; }
+.page b { font-weight: 600; color: var(--text); }
+.page small { display: block; font-size: 13px; font-weight: 400; line-height: 1.35; color: var(--ap-n400); }
+
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 18px; padding: 16px 4px 14px; }
+.page h1 { width: fit-content; padding: 0 .12em .08em 0; font-family: var(--font-heading); font-size: clamp(40px, 11.5vw, 64px); font-weight: 300; font-style: italic; line-height: .95; letter-spacing: -.045em; background: linear-gradient(170deg, var(--ap-a100), var(--ap-accent) 82%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.top p { max-width: 46ch; }
+.page h2 { font-family: var(--font-body); font-size: 21px; font-weight: 500; line-height: 1.2; letter-spacing: -.02em; }
+
+/* One column on a phone, in reading order; two on a desk. */
+.grid { display: grid; gap: 14px; align-items: start; }
+.grid > div { display: contents; }
+.grid > div > div:empty { display: none; }
+@media (min-width: 880px) {
+  .grid { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .grid > div { display: grid; gap: 14px; }
+}
+
+.panel, .lit { border-radius: 6px; border: 1px solid var(--line); background: color-mix(in oklch, var(--text) 3.5%, transparent); overflow: hidden; }
+.lit { background: linear-gradient(165deg, color-mix(in oklch, var(--ap-accent) 18%, transparent), color-mix(in oklch, var(--text) 2%, transparent) 70%); box-shadow: inset 0 1px 0 color-mix(in oklch, var(--text) 12%, transparent); }
+.pad { padding: 16px; }
+.pad > .tag + h2, .head > .tag + h2 { margin-top: 10px; }
+.pad > h2 + p, .head > h2 + p { margin-top: 4px; }
+.head { padding: 16px 16px 12px; }
+.tag { display: inline-block; padding: 3px 7px; border-radius: 2px; font-size: 12px; font-weight: 600; line-height: 1.35; letter-spacing: .12em; color: var(--bg); background: var(--ap-a200); }
+.orange { background: var(--hot); }
+.quiet { color: var(--ap-n300); background: color-mix(in oklch, var(--text) 14%, transparent); }
+.big { font-family: var(--font-heading); font-size: 22px; font-weight: 300; font-style: italic; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; color: var(--ap-a100); }
+.page .dim, .page .dim :is(b, .big) { color: var(--ap-n500); font-weight: 500; }
+.page .dim .big { font-weight: 300; }
+.page .small { font-size: 13px; line-height: 1.35; color: var(--ap-n400); }
+.gapTop { margin-top: 12px !important; }
+.link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: 14px; color: var(--ap-a300); text-decoration: none; }
+.stack { display: grid; gap: 12px; margin-top: 12px; }
+
+/* The climb: two seats either side of the pylon, wired to the games below. */
+.climb { position: relative; padding: 18px 12px 16px; }
+.climb > h2 { padding: 0 4px; }
+.peak { display: grid; grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr); align-items: end; }
+.peak svg { display: block; width: 100%; overflow: visible; }
+.seat { display: grid; justify-items: center; gap: 5px; padding-bottom: 6px; text-align: center; font-size: 13px; line-height: 1.3; color: var(--ap-n400); }
+.seat b { font-size: 16px; }
+.halo { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; border: 1.5px dashed var(--ap-a600); }
+.halo > * { opacity: .5; }
+.sure { border: 1.5px solid var(--hot); box-shadow: 0 0 18px rgb(245 138 68 / .4); }
+.sure > * { opacity: 1; }
+.fifth { padding-bottom: 26px; font-family: var(--font-heading); font-size: 58px; font-weight: 300; font-style: italic; line-height: 1; letter-spacing: -.05em; text-align: center; color: var(--ap-a200); }
+.fifth small { font-family: var(--font-body); font-style: normal; letter-spacing: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.col { display: flex; flex-direction: column; }
+.wire { align-self: center; width: 2px; height: 20px; background: var(--hot); box-shadow: 0 0 8px rgb(245 138 68 / .6); }
+.short { height: 14px; opacity: .7; }
+.maybe { background: repeating-linear-gradient(0deg, var(--ap-a500) 0 4px, transparent 4px 8px); box-shadow: none; animation: run 1s linear infinite; }
+@keyframes run { to { background-position: 0 -8px; } }
+.cap { padding: 6px 0 0; font-size: 13px; line-height: 1.35; text-align: center; color: var(--ap-n400) !important; }
+
+.game { display: block; width: 100%; overflow: hidden; border-radius: 6px; border: 1px solid color-mix(in oklch, var(--text) 14%, transparent); background: color-mix(in oklch, var(--bg) 62%, transparent); color: var(--text); text-decoration: none; }
+.game:hover { border-color: var(--ap-a500); }
+.live { border-color: color-mix(in oklch, var(--ap-accent) 70%, transparent); }
+.side { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 9px; }
+.side + .side { border-top: 1px solid var(--line); }
+.page .me { background: color-mix(in oklch, var(--ap-accent) 24%, transparent); }
+.side b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; line-height: 1.2; }
+.side .big { font-size: 20px; }
+.side small { font-size: 12px; }
+.side i { font-style: normal; }
+.foot { display: block; padding: 7px 9px 9px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.35; color: var(--ap-n300); }
+.meter { display: flex; gap: 2px; height: 5px; margin-bottom: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in oklch, var(--text) 12%, transparent); }
+.meter i { background: var(--ap-accent); transition: flex .5s; }
+.meter .leading { background: var(--hot); }
+.mini .side { min-height: 44px; padding: 5px 9px; }
+.mini .side .big { font-size: 17px; }
+.mini .side b { font-size: 14px; }
+@media (max-width: 480px) {
+  .climb { padding-inline: 9px; }
+  .cols { gap: 8px; }
+  .climb .side { gap: 6px; padding: 7px; }
+  .climb .side b { font-size: 14px; }
+  .climb .side .big { font-size: 18.5px; }
+  .climb .mini .side .big { font-size: 16px; }
+  .climb .mini .side b { font-size: 13.5px; }
+}
+@media (max-width: 374px) {
+  .climb .side i { display: none; }
+  .climb .side b { font-size: 13px; }
+  .climb .side .big { font-size: 17px; }
+}
+
+/* Lists. */
+.rows > li { display: grid; grid-template-columns: var(--g, 26px minmax(0, 1fr) auto); gap: 10px; align-items: center; min-height: 46px; padding: 9px 16px; border-top: 1px solid var(--line); }
+.rows li b { line-height: 1.3; }
+.right { text-align: right; }
+.right b, .right .big { display: block; }
+.right .big { font-size: 20px; }
+.need { line-height: 1.4; color: var(--ap-n300); }
+.page .hot { color: var(--hot); font-weight: 600; }
+.who { display: flex; align-items: center; gap: 7px; font-size: 15px; line-height: 1.25; }
+.who a { font-weight: 600; color: var(--text); text-decoration: none; }
+.pos { padding: 2px 0; border-radius: 2px; font-size: 12px; font-weight: 600; text-align: center; color: var(--ap-a200); background: color-mix(in oklch, var(--ap-accent) 18%, transparent); }
+.more { padding: 0 16px; border-top: 1px solid var(--line); }
+.more summary { display: flex; align-items: center; min-height: 48px; cursor: pointer; color: var(--ap-a300); }
+.more .rows { margin: 0 -16px; }
+.rows > .finish, .finish { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.rows > .finish { cursor: pointer; }
+.cols3 { padding: 0 16px 8px; font-size: 13px; color: var(--ap-n400); }
+
+/* Your playoffs. */
+.duel { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; margin: 12px 0; }
+.duel > div { display: grid; justify-items: start; gap: 4px; }
+.duel > div:last-child { justify-items: end; text-align: right; }
+.duel .big { font-size: clamp(34px, 9.5vw, 46px); }
+.duel > span { font-size: 13px; text-align: center; color: var(--ap-n500); }
+.stakes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.stakes > div { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: color-mix(in oklch, var(--text) 5%, transparent); font-size: 14px; line-height: 1.35; color: var(--ap-n300); }
+.stakes b { display: block; font-size: 16px; }
+.stakes .good { border-color: rgb(var(--good-rgb) / .5); background: rgb(var(--good-rgb) / .1); }
+.held { margin-top: 14px; }
+.held .rows { margin: 6px -16px -16px; }
+
+.toilet { background: linear-gradient(165deg, rgb(245 138 68 / .16), transparent 75%); border-color: rgb(245 138 68 / .4); }
+.toilet table { width: 100%; margin-top: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.toilet th { padding: 4px 0; font-size: 13px; font-weight: 400; text-align: right; color: var(--ap-n400); }
+.toilet td { padding: 9px 0; border-top: 1px solid var(--line); text-align: right; }
+.toilet :is(th, td):first-child { text-align: left; }
+.toilet table + p { margin-top: 8px; }
+
+.tape { display: grid; grid-template-columns: 1fr auto 1fr; gap: 0 10px; align-items: center; margin-top: 10px; }
+.tape > span { display: flex; align-items: center; height: 100%; padding: 9px 0; border-top: 1px solid var(--line); font-weight: 600; line-height: 1.3; }
+.tape > span:nth-child(3n + 2) { justify-content: center; font-size: 13px; font-weight: 400; color: var(--ap-n400); }
+.tape > span:nth-child(3n) { justify-content: flex-end; text-align: right; }
+
+.crown { display: grid; justify-items: center; gap: 4px; padding: 10px 16px 22px; text-align: center; }
+.crown svg { width: 220px; height: 250px; margin-bottom: -6px; overflow: visible; }
+.winner { margin: 8px 0 4px; font-family: var(--font-heading); font-size: clamp(40px, 11vw, 60px); font-weight: 600; font-style: italic; line-height: .95; letter-spacing: -.045em; text-transform: uppercase; }
+
+/* The pylon. */
+.grow { transform-box: fill-box; transform-origin: 50% 100%; animation: grow .8s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes grow { from { transform: scaleY(0); } }
+.page [data-holo] polygon { stroke: #ffb46a; stroke-width: 1.1; stroke-linejoin: round; }
+.page [data-holo] line { stroke: #ffe2c4; stroke-width: 2; }
+.page [data-f="l"] { fill: url(#po-hl); }
+.page [data-f="r"] { fill: url(#po-hr); }
+.page [data-f="t"] { fill: #ffd9b3; }
+:global(:root[data-theme="light"]:not([data-retro="1"])) .page [data-holo] polygon { stroke: #e0772f; }
+:global(:root[data-theme="light"]:not([data-retro="1"])) .page [data-holo] line { stroke: #c25f1c; }
+
+/* Sixteen-bit: its own faces and square corners, no italics or tracking. */
+/* Its 5 and its S, and its 2 and its 8, are near enough the same letter, on a
+   page that is mostly numbers. The heading face draws them clearly. */
+@font-face { font-family: "Pylon Digits"; src: url("/fonts/silkscreen-400.woff2") format("woff2"); font-display: swap; unicode-range: U+0030-0039; size-adjust: 84%; }
+:global(:root[data-retro="1"]) .page { font-family: "Pylon Digits", var(--font-body); }
+:global(:root[data-retro="1"]) .page h2 { font-family: "Pylon Digits", var(--font-body); }
+:global(:root[data-retro="1"]) .page * { font-style: normal !important; letter-spacing: 0 !important; border-radius: 0 !important; }
+:global(:root[data-retro="1"]) .page h1 { background: none; color: var(--ap-a200); font-weight: 400; font-size: clamp(28px, 8vw, 46px); }
+:global(:root[data-retro="1"]) .page .big { font-size: 15px; font-weight: 400; }
+:global(:root[data-retro="1"]) .duel .big { font-size: 24px !important; }
+:global(:root[data-retro="1"]) .winner { font-size: clamp(28px, 8vw, 42px); font-weight: 400; }
+:global(:root[data-retro="1"]) .fifth { font-size: 36px; font-weight: 400; }
+:global(:root[data-retro="1"]) .grid, :global(:root[data-retro="1"]) .grid > div { gap: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .grow, .maybe { animation: none; }
+  .meter i { transition: none; }
+}

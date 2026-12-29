@@ -1355,6 +1355,9 @@ a.gl-row:active {
 
 /* Square, flat and upright. No glass, no italics, no soft text glow. */
 :root[data-retro="1"] * {
+  /* Pixelify Sans joins "fi" into one letter that reads as an "a", which does
+     something unfortunate to "final". */
+  font-variant-ligatures: none !important;
   border-radius: 0 !important;
   /* Unprefixed only: the build's CSS minifier writes the -webkit- one itself,
      and given both it kept the prefixed one and dropped this. */

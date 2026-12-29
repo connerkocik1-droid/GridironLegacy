@@ -1,4 +1,5 @@
 import { currentManager, leagueFacts } from "@/lib/session";
+import { playoffModeOn } from "@/lib/playoff-mode";
 import { isConfigured, serverClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,10 @@ export async function GET() {
     .maybeSingle();
 
   // One read of the league's settings for all three answers below.
-  const { movesTab, duesNote, scoring } = await leagueFacts(manager.league_id);
+  const [{ movesTab, duesNote, scoring }, playoffs] = await Promise.all([
+    leagueFacts(manager.league_id),
+    playoffModeOn(manager.league_id),
+  ]);
 
   return Response.json({
     manager: { ...manager, logo: logo?.image ?? null },
@@ -61,5 +65,9 @@ export async function GET() {
     // The reception rule, so the screens that project in the browser project
     // in the league's own format.
     scoring,
+    // Whether the league is in its playoffs, for the same reason as movesTab:
+    // the app changes shape for everybody already in it when the bracket is
+    // drawn, not at each of their next reloads.
+    playoffs,
   });
 }

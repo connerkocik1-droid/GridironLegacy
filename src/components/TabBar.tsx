@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { APP_TABS, appTabFor, type AppTab } from "@/lib/app-tabs";
+import { appTabFor, tabsFor, type AppTab } from "@/lib/app-tabs";
 import { useMe } from "@/lib/use-me";
+import { usePlayoffMode } from "./PlayoffMode";
 import { blip } from "@/lib/retro";
 import { viceTear } from "@/lib/vice";
 
@@ -26,6 +27,7 @@ import { viceTear } from "@/lib/vice";
 export default function TabBar({ signedIn }: { signedIn: boolean }) {
   const me = useMe();
   const pathname = usePathname() ?? "/";
+  const playoffs = usePlayoffMode();
 
   // Nothing for a signed-out visitor, or a league with no database yet —
   // every destination behind the bar would only ask them to sign in.
@@ -41,7 +43,8 @@ export default function TabBar({ signedIn }: { signedIn: boolean }) {
 
   if (!showing) return null;
 
-  const active = appTabFor(pathname);
+  const tabs = tabsFor(playoffs);
+  const active = appTabFor(pathname, tabs);
 
   return (
     <nav
@@ -65,7 +68,7 @@ export default function TabBar({ signedIn }: { signedIn: boolean }) {
         boxShadow: "inset 0 1px 0 color-mix(in oklch, var(--text) 10%, transparent)",
       }}
     >
-      {APP_TABS.map((tab) => (
+      {tabs.map((tab) => (
         <TabLink key={tab.id} tab={tab} active={active?.id === tab.id} />
       ))}
     </nav>

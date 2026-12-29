@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import CommissionerOnly from "./CommissionerOnly";
 import ProfileMenu from "./ProfileMenu";
 import HeaderMark from "./HeaderMark";
-import { APP_TABS, appTabFor } from "@/lib/app-tabs";
+import { appTabFor, tabsFor } from "@/lib/app-tabs";
 import { blip } from "@/lib/retro";
 import { panelMark } from "@/lib/liquid-glass";
+import { usePlayoffMode } from "./PlayoffMode";
 import ScoreChip from "./ScoreChip";
 import SubTabBar from "./SubTabBar";
 import Ticker from "./Ticker";
@@ -98,7 +99,8 @@ const quietLink: React.CSSProperties = {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export default function Nav({ current }: { current?: string }) {
   const pathname = usePathname() ?? "/";
-  const active = appTabFor(pathname);
+  const tabs = tabsFor(usePlayoffMode());
+  const active = appTabFor(pathname, tabs);
 
   return (
     <div className="gl-nav" style={strip}>
@@ -111,7 +113,7 @@ export default function Nav({ current }: { current?: string }) {
         className="gl-navlinks"
         style={{ display: "flex", gap: 2, marginLeft: 10, flexWrap: "wrap", rowGap: 4 }}
       >
-        {APP_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <Link
             key={tab.id}
             href={tab.href}
