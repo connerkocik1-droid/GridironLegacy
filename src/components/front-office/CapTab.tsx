@@ -8,7 +8,7 @@ import NegotiationRoom from "./NegotiationRoom";
 import { call, money, useFrontOffice, useView } from "./client";
 
 const cell: CSSProperties = { padding: "4px 6px", textAlign: "right", fontVariantNumeric: "tabular-nums" };
-const head: CSSProperties = { ...cell, fontSize: 9, letterSpacing: ".14em", color: "var(--ap-n500)", fontWeight: 400 };
+const head: CSSProperties = { ...cell, fontSize: 9, color: "var(--ap-n500)", fontWeight: 400 };
 
 const moveLabel = (m: LabMove, name: (id: string) => string) =>
   m.kind === "cut" ? `Cut ${name(m.id)}${m.designate ? " (post-June 1)" : ""}`
@@ -34,7 +34,7 @@ function Books({ years, after }: { years: LabYear[]; after?: LabYear[] }) {
   };
   return (
     <div style={{ overflowX: "auto", margin: "0 2px 12px" }}>
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
         <thead>
           <tr>
             <th style={{ ...head, textAlign: "left" }}>SEASON</th>
@@ -162,18 +162,18 @@ export default function CapTab() {
 
       {moves.length ? (
         <div style={{ ...heroPanel, padding: "12px 10px", marginBottom: 12 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--ap-a300)", margin: "0 2px 6px" }}>CAP LAB · ON PAPER</div>
+          <div style={{ fontSize: 12, color: "var(--ap-a300)", margin: "0 2px 6px" }}>CAP LAB · ON PAPER</div>
           <div style={{ fontSize: 12, margin: "0 2px 8px", lineHeight: 1.6 }}>
             {moves.map((m) => (
               <div key={m.id} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                 <span>{moveLabel(m, name)}</span>
-                <button type="button" className="gl-press" style={{ all: "unset", cursor: "pointer", fontSize: 10, color: "var(--ap-n500)" }} onClick={() => setMoves((ms) => ms.filter((x) => x !== m))}>remove</button>
+                <button type="button" className="gl-press" style={{ all: "unset", cursor: "pointer", fontSize: 12, color: "var(--ap-n500)" }} onClick={() => setMoves((ms) => ms.filter((x) => x !== m))}>remove</button>
               </div>
             ))}
           </div>
           {lab ? <Books years={lab.before} after={lab.after} /> : null}
-          {lab?.notes.map((n) => <div key={n} style={{ fontSize: 11, color: "var(--ap-n300)", margin: "0 2px 3px" }}>{n}</div>)}
-          {lab?.errors.map((n) => <div key={n} style={{ fontSize: 11, color: "var(--ap-bad-text)", margin: "0 2px 3px" }}>{n}</div>)}
+          {lab?.notes.map((n) => <div key={n} style={{ fontSize: 12, color: "var(--ap-n300)", margin: "0 2px 3px" }}>{n}</div>)}
+          {lab?.errors.map((n) => <div key={n} style={{ fontSize: 12, color: "var(--ap-bad-text)", margin: "0 2px 3px" }}>{n}</div>)}
           <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
             <button type="button" className="gl-press" style={btnStyle(true, undefined, busy || !v.open || !!lab?.errors.length)} disabled={busy || !v.open || !!lab?.errors.length} onClick={() => void makeAll()}>
               MAKE THESE MOVES

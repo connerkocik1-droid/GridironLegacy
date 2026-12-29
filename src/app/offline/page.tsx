@@ -36,7 +36,6 @@ export default function OfflinePage() {
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 28,
-            letterSpacing: "-.03em",
             fontWeight: 500,
             margin: "18px 0 8px",
           }}

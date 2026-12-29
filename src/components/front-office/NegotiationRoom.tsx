@@ -94,11 +94,11 @@ export default function NegotiationRoom({ id, onClose }: { id: string; onClose: 
     <div style={{ ...heroPanel, padding: "12px 12px 13px", marginBottom: 12 }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--ap-a300)" }}>
+          <div style={{ fontSize: 12, color: "var(--ap-a300)" }}>
             {KIND[v.kind].toUpperCase()} · {v.pos} · {v.age} YRS · {v.ovr} OVR{v.pot > v.ovr ? ` · POT ${v.pot}` : ""}
           </div>
-          <div style={{ fontSize: 20, fontStyle: "italic", fontWeight: 500, marginTop: 4 }}>{v.name}</div>
-          <div style={{ fontSize: 11, color: "var(--ap-n300)", marginTop: 4, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 20, fontWeight: 500, marginTop: 4 }}>{v.name}</div>
+          <div style={{ fontSize: 12, color: "var(--ap-n300)", marginTop: 4, lineHeight: 1.5 }}>
             Asks {money(q.apy)} a year for {q.years} year{q.years === 1 ? "" : "s"}, about {Math.round(q.guaranteedShare * 100)}% guaranteed.
             {" "}Cares most about {CARES[q.priority]}.
             {q.interest ? ` ${q.interest} club${q.interest === 1 ? " has" : "s have"} an offer in.` : ""}
@@ -110,7 +110,7 @@ export default function NegotiationRoom({ id, onClose }: { id: string; onClose: 
       </div>
 
       {v.current ? (
-        <div style={{ fontSize: 11, color: "var(--ap-n500)", marginTop: 8 }}>
+        <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 8 }}>
           His deal now: {v.current.filter((y) => y.capHit).map((y) => `${y.season} ${money(y.capHit)}`).join(" · ")}. The new years start after it.
         </div>
       ) : null}
@@ -123,11 +123,11 @@ export default function NegotiationRoom({ id, onClose }: { id: string; onClose: 
           onChange={(x) => set({ years: Number(x) })}
         />
         <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "2px 2px 8px" }}>
-          <span style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--ap-n500)", width: 70 }}>PER YEAR</span>
+          <span style={{ fontSize: 12, color: "var(--ap-n500)", width: 70 }}>PER YEAR</span>
           <button type="button" className="gl-press" style={btnStyle(false)} disabled={done} onClick={() => set({ apy: Math.max(q.minimum, shape.apy - step) })} aria-label="Less per year">−</button>
-          <span style={{ fontSize: 18, fontStyle: "italic", minWidth: 76, textAlign: "center" }}>{money(offer.apy)}</span>
+          <span style={{ fontSize: 18, minWidth: 76, textAlign: "center" }}>{money(offer.apy)}</span>
           <button type="button" className="gl-press" style={btnStyle(false)} disabled={done} onClick={() => set({ apy: shape.apy + step })} aria-label="More per year">+</button>
-          <span style={{ fontSize: 10, color: "var(--ap-n500)" }}>{Math.round((offer.apy / Math.max(1, q.apy)) * 100)}% of his ask</span>
+          <span style={{ fontSize: 12, color: "var(--ap-n500)" }}>{Math.round((offer.apy / Math.max(1, q.apy)) * 100)}% of his ask</span>
         </div>
         <Chips<string>
           label="Signing bonus"
@@ -151,14 +151,14 @@ export default function NegotiationRoom({ id, onClose }: { id: string; onClose: 
 
       {preview ? (
         <div style={{ marginTop: 6, borderTop: `1px solid ${ink(8)}`, paddingTop: 8 }}>
-          <div style={{ fontSize: 11, color: "var(--ap-n300)" }}>
+          <div style={{ fontSize: 12, color: "var(--ap-n300)" }}>
             {money(preview.total)} over {offer.years} yr{offer.years === 1 ? "" : "s"}, {money(preview.guaranteed)} guaranteed.
             {" "}This year: {money(preview.firstYear)} on the cap,{" "}
             <span style={{ color: preview.spaceAfter < 0 ? "var(--ap-bad-text)" : "var(--ap-a200)" }}>{money(preview.spaceAfter)} room left</span>.
           </div>
-          <table style={{ width: "100%", fontSize: 11, marginTop: 6, borderCollapse: "collapse" }}>
+          <table style={{ width: "100%", fontSize: 12, marginTop: 6, borderCollapse: "collapse" }}>
             <thead>
-              <tr style={{ color: "var(--ap-n500)", fontSize: 10 }}>
+              <tr style={{ color: "var(--ap-n500)", fontSize: 12 }}>
                 <th style={{ ...cell, textAlign: "left" }}>Season</th><th style={cell}>Cap hit</th><th style={cell}>Cash</th>
               </tr>
             </thead>

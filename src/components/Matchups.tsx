@@ -30,8 +30,7 @@ const tab = (active: boolean): React.CSSProperties => ({
   color: active ? "var(--text)" : "var(--text-quiet)",
   borderRadius: "var(--radius-sm)",
   font: "inherit",
-  fontSize: 10.5,
-  letterSpacing: ".14em",
+  fontSize: 12,
   padding: "7px 14px",
   cursor: "pointer",
 });
@@ -132,12 +131,11 @@ function Board() {
 
   return (
     <div style={{ padding: "24px 26px 40px" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>THE SEASON</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>THE SEASON</div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 40,
-          letterSpacing: "-.035em",
           margin: "8px 0 6px",
           fontWeight: 500,
         }}

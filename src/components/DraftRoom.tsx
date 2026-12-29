@@ -100,9 +100,7 @@ const control = (): React.CSSProperties => ({
   flex: "0 0 auto",
   whiteSpace: "nowrap",
   padding: "6px 13px",
-  fontSize: 10,
-  letterSpacing: ".12em",
-  textTransform: "uppercase",
+  fontSize: 12,
   border: "1px solid rgb(var(--accent-rgb) / .34)",
   background: "transparent",
   color: "var(--text-muted)",
@@ -761,14 +759,12 @@ export default function DraftRoom() {
                 color: lotteryDone ? "var(--text)" : "var(--text-faint)",
                 font: "inherit",
                 fontSize: 12,
-                letterSpacing: ".14em",
-                textTransform: "uppercase",
                 cursor: lotteryDone && picking == null ? "pointer" : "default",
               }}
             >
               Commence draft
             </button>
-            <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 10 }}>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 10 }}>
               {lotteryDone
                 ? "Round one, and the pick clock, start when you press it."
                 : "Available once every pick has been drawn."}
@@ -815,7 +811,7 @@ export default function DraftRoom() {
           style={{
             textAlign: "center",
             padding: "0 26px 18px",
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--text-dim)",
           }}
         >
@@ -853,7 +849,7 @@ export default function DraftRoom() {
             franchise name is worth less than the two of them being read in one
             glance, so it ellipses instead. */}
         <div style={{ flex: "1 1 150px", minWidth: 0 }}>
-          <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)" }}>ON THE CLOCK</div>
+          <div style={{ fontSize: 12, color: "var(--text-dim)" }}>ON THE CLOCK</div>
           <div
             style={{
               display: "flex",
@@ -891,7 +887,7 @@ export default function DraftRoom() {
                   : "Waiting to start"}
             </span>
           </div>
-          <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
             {board.onTheClock
               ? `Round ${board.onTheClock.round} · pick ${board.onTheClock.overall}` +
                 // The clock shortens as the draft goes on, so the round has to
@@ -941,9 +937,7 @@ export default function DraftRoom() {
               style={{
                 flex: "0 0 auto",
                 padding: "6px 13px",
-                fontSize: 10,
-                letterSpacing: ".12em",
-                textTransform: "uppercase",
+                fontSize: 12,
                 border: `1px solid ${view === v ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .24)"}`,
                 background: view === v ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                 color: view === v ? "var(--text)" : "var(--text-muted)",
@@ -967,9 +961,7 @@ export default function DraftRoom() {
               flex: "0 0 auto",
               minHeight: 34,
               padding: "6px 11px",
-              fontSize: 10,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
+              fontSize: 12,
               color: board.me.autodraft ? "var(--warn)" : "var(--text-muted)",
               border: `1px solid ${board.me.autodraft ? "rgb(var(--warn-rgb) / .55)" : "rgb(var(--accent-rgb) / .24)"}`,
               borderRadius: "var(--radius-sm)",
@@ -997,9 +989,7 @@ export default function DraftRoom() {
               gap: 7,
               flex: "0 0 auto",
               padding: "6px 11px",
-              fontSize: 10,
-              letterSpacing: ".1em",
-              textTransform: "uppercase",
+              fontSize: 12,
               color: "var(--text-muted)",
               border: "1px solid rgb(var(--accent-rgb) / .24)",
               borderRadius: "var(--radius-sm)",
@@ -1133,11 +1123,11 @@ export default function DraftRoom() {
             }}
           >
             <h6 style={{ margin: 0, color: "var(--accent-text)" }}>Your queue</h6>
-            <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
+            <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
               {queue.length ? `${queue.length} queued` : "Nobody yet"}
             </span>
             {board.me.autodraft ? (
-              <span style={{ fontSize: 11, color: "var(--warn)", marginLeft: "auto" }}>
+              <span style={{ fontSize: 12, color: "var(--warn)", marginLeft: "auto" }}>
                 Autodraft is on — these are who you get.
               </span>
             ) : null}
@@ -1150,7 +1140,7 @@ export default function DraftRoom() {
             // reads once and then scrolls past every pick for eighteen
             // rounds. The full version keeps its place where there is room
             // for it; the phone gets the sentence that matters.
-            <div style={{ padding: "12px 16px", fontSize: 11.5, color: "var(--text-dim)", lineHeight: 1.6 }}>
+            <div style={{ padding: "12px 16px", fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6 }}>
               <span className="gl-queue-short">
                 Queue players below and they are drafted for you, in order, if your clock runs out.
               </span>
@@ -1175,7 +1165,7 @@ export default function DraftRoom() {
               >
                 <span
                   style={{
-                    fontSize: 11,
+                    fontSize: 12,
                     color: "var(--text-dim)",
                     width: 18,
                     flex: "0 0 auto",
@@ -1263,8 +1253,7 @@ export default function DraftRoom() {
                     // Ten, not nine and a half. The audit's floor, and it is
                     // the right floor: this label is read at arm's length on
                     // a phone by somebody who has ninety seconds.
-                    fontSize: 10,
-                    letterSpacing: ".14em",
+                    fontSize: 12,
                     color: "var(--text-dim)",
                     flex: "0 0 auto",
                   }}
@@ -1280,8 +1269,7 @@ export default function DraftRoom() {
                       flex: "0 0 auto",
                       padding: "4px 8px",
                       fontFamily: "inherit",
-                      fontSize: 10,
-                      letterSpacing: ".08em",
+                      fontSize: 12,
                       cursor: "pointer",
                       borderRadius: "var(--radius-sm)",
                       border: `1px solid ${
@@ -1340,8 +1328,7 @@ export default function DraftRoom() {
                   style={{
                     flex: "0 0 auto",
                     padding: "5px 9px",
-                    fontSize: 10,
-                    letterSpacing: ".1em",
+                    fontSize: 12,
                     border: `1px solid ${filter === pos ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .24)"}`,
                     background: filter === pos ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                     color: filter === pos ? "var(--text)" : "var(--text-muted)",
@@ -1410,7 +1397,7 @@ export default function DraftRoom() {
                     </span>
                     <TeamMark team={p.team} />
                   </div>
-                  <div style={{ fontSize: 10, color: "var(--text-dim)", marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
                     {p.posRank} · ADP {p.adp} · bye {p.bye}
                   </div>
                 </div>
@@ -1448,9 +1435,7 @@ export default function DraftRoom() {
                   }
                   style={{
                     padding: "6px 12px",
-                    fontSize: 10,
-                    letterSpacing: ".12em",
-                    textTransform: "uppercase",
+                    fontSize: 12,
                     // Shrinks on a phone and wraps "Pick for them" over two
                     // lines rather than pushing itself onto a row of its own.
                     // It never shortens to "Pick": drafting for somebody else
@@ -1537,14 +1522,13 @@ function Waiting({
 }) {
   return (
     <div style={{ maxWidth: 640, margin: "0 auto", padding: "0 18px 48px", textAlign: "center" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)", marginTop: 40 }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 40 }}>
         DRAFT NIGHT
       </div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 34,
-          letterSpacing: "-.03em",
           margin: "8px 0 10px",
           fontWeight: 500,
           color: "var(--text)",
@@ -1581,8 +1565,6 @@ function Waiting({
             color: "var(--text)",
             font: "inherit",
             fontSize: 12,
-            letterSpacing: ".14em",
-            textTransform: "uppercase",
             cursor: busy ? "default" : "pointer",
           }}
         >
@@ -1606,7 +1588,7 @@ function Waiting({
           <span
             key={m.id}
             style={{
-              fontSize: 11,
+              fontSize: 12,
               padding: "5px 10px",
               borderRadius: "var(--radius-sm)",
               border: `1px solid ${m.ready ? "rgb(var(--good-rgb) / .4)" : "rgb(var(--accent-rgb) / .22)"}`,
@@ -1618,7 +1600,7 @@ function Waiting({
         ))}
       </div>
 
-      <div style={{ fontSize: 11.5, color: "var(--text-dim)", marginTop: 22 }}>
+      <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 22 }}>
         Pick clock — {clock}
       </div>
     </div>

@@ -1,10 +1,9 @@
 /* ---------------------------------------------------------------- theme ---
    Every colour this app draws, named once.
 
-   It was fifteen hundred literals written inline on components — a hex or an
-   rgba() at the point of use, nine hundred of them some shade of the same
-   purple. That is fine for one theme and impossible for two, so this is the
-   list, and the components name these rather than the values.
+   There is one look: deep teal ground, the reader's side in the pylon's orange,
+   everybody else in blue, and yellow for the one thing to act on. No light
+   mode, and it does not follow the phone's setting.
 
    Two kinds of token, for two reasons:
 
@@ -20,88 +19,79 @@
 
 :root {
   /* Ground, from the page up to the things that sit on it. */
-  --bg: #161826;
-  --bg-rgb: 22 24 38;
-  --surface-rgb: 26 28 43;
-  --sunken-rgb: 20 22 35;
-  --raised-rgb: 35 37 50;
-  --glow-rgb: 66 58 106;
+  --bg: #0b2a33;
+  --bg-rgb: 11 42 51;
+  --surface-rgb: 18 60 71;
+  --sunken-rgb: 10 36 44;
+  --raised-rgb: 23 70 81;
+  --glow-rgb: 31 111 126;
   /* Opaque, for the one place a sticky cell must hide what scrolls under it. */
-  --board-solid: #1b1d2c;
+  --board-solid: #0e333d;
 
   /* The accent, and the brighter one that means "this, now". */
-  --accent-rgb: 145 132 217;
-  --accent-bright-rgb: 181 171 252;
-  --accent-text: #d2cefd;
-  --accent-link: #b5abfc;
-  --accent-solid: #9184d9;
+  --accent-rgb: 111 166 176;
+  --accent-bright-rgb: 143 208 255;
+  --accent-text: #cfe9ff;
+  --accent-link: #8fd0ff;
+  --accent-solid: #ff9a52;
 
   /* Text, loudest to quietest. */
-  --text: #e9e9ed;
-  --text-2: #c8ccdc;
-  --text-3: #b2b6ca;
-  --text-muted: #9397ab;
-  --text-quiet: #8f94a8;
-  /* Lifted from #75798c, which measured 4.08:1 on the page — under the 4.5:1
-     that text at the sizes this app uses needs, and this is the most-used
-     quiet tone in it, three hundred and fifty times over. Now 4.8:1 on the
-     lightest ground it sits on, a raised fill, and 5.6:1 on the page. */
-  --text-dim: #8d90a0;
-  /* Lifted twice. From #5a5d6e, which measured 2.64:1 on a card — under even
-     the large-text floor, and this is the tone a rank number and an empty
-     roster slot are drawn in — and then from #6a6e82, still only 3.49:1 on
-     the page. Now 4.55:1 on a raised fill and 5.3:1 on the page. Still the
-     quietest thing in the palette that carries words: the scale from muted
-     down is closer together than it was, because the floor under it is. */
-  --text-faint: #898c9c;
+  --text: #f2fafa;
+  --text-2: #e3f1f4;
+  --text-3: #c2d8dc;
+  --text-muted: #b6ced3;
+  --text-quiet: #a9c6cc;
+  --text-dim: #a9c6cc;
+  /* The quietest tone that still carries words. */
+  --text-faint: #9fbec5;
 
   /* Gradient stops on the two bars that draw a share of something. */
-  --accent-deep: #5d5294;
-  --accent-mid: #8f83d6;
-  --accent-soft: #7a6fb8;
+  --accent-deep: #2f7f96;
+  --accent-mid: #6bbeff;
+  --accent-soft: #8fd0ff;
 
   /* Below the page: a video letterbox, an empty crest, a row that is not
      itself a surface. */
-  --well: #11131f;
+  --well: #08222a;
   --shadow-rgb: 0 0 0;
   /* Behind a dialog, and the ground the pick reveal is lit against. */
-  --scrim-rgb: 10 11 19;
-  --reveal-rgb: 46 40 78;
+  --scrim-rgb: 5 20 26;
+  --reveal-rgb: 31 92 140;
   /* The one card in the office that is about to break something. */
-  --danger-ground-rgb: 43 28 32;
+  --danger-ground-rgb: 74 36 38;
 
   /* Text that is off rather than quiet — a disabled control. */
-  --text-off: #4d5062;
+  --text-off: #5c7f88;
 
   /* Position, wherever a player is tinted by what he plays. Named after the
      position rather than after the feeling, because a quarterback is not a
      warning: they only look like the semantic colours below by coincidence,
      and in a second theme they will not. */
-  --pos-qb: #e5a3a3;
-  --pos-qb-rgb: 224 131 131;
-  --pos-rb: #8fd3b0;
-  --pos-rb-rgb: 127 209 168;
-  --pos-wr: #a8b8e8;
-  --pos-wr-rgb: 145 164 217;
-  --pos-te: #e0bb84;
-  --pos-te-rgb: 224 181 115;
-  --pos-k: #b0a8cc;
-  --pos-k-rgb: 160 150 190;
-  --pos-dst: #a8a8bb;
-  --pos-dst-rgb: 140 140 155;
+  --pos-qb: #ffb1a0;
+  --pos-qb-rgb: 255 150 130;
+  --pos-rb: #8fe0b8;
+  --pos-rb-rgb: 127 220 170;
+  --pos-wr: #8fd0ff;
+  --pos-wr-rgb: 107 190 255;
+  --pos-te: #ffc88a;
+  --pos-te-rgb: 255 190 120;
+  --pos-k: #c9c4f2;
+  --pos-k-rgb: 180 175 235;
+  --pos-dst: #c2d8dc;
+  --pos-dst-rgb: 169 198 204;
 
   /* What a number means. */
-  --good: #7fd1a8;
-  --good-rgb: 127 209 168;
-  --warn: #e0b573;
-  --warn-rgb: 224 181 115;
-  --bad: #c98f8f;
-  --bad-text: #e5a3a3;
-  --bad-rgb: 224 131 131;
+  --good: #7fe3ae;
+  --good-rgb: 127 227 174;
+  --warn: #ffe14a;
+  --warn-rgb: 255 225 74;
+  --bad: #ff9b8c;
+  --bad-text: #ffb1a5;
+  --bad-rgb: 255 130 115;
   /* The softer red, for a margin lost rather than a thing gone wrong. */
-  --bad-soft: #e0908f;
+  --bad-soft: #ffa598;
   /* Suspended, which is neither hurt nor fine. */
-  --suspended: #c98fd0;
+  --suspended: #dcb0f0;
 
   /* ------------------------------------------------------- the old names ---
      nocturne.css arrived with a token set of its own and a dark value written
@@ -142,144 +132,38 @@
      drawn in, one name per step, so the new screens can be ported value for
      value. Theme-aware, unlike nocturne.css's own --color-* copies, which only
      ever had dark values: light and sixteen-bit restate these below. */
-  --ap-accent: #9184d9;
-  --ap-a100: #f5f4ff;
-  --ap-a200: #e7e5fe;
-  --ap-a300: #d2cefd;
-  --ap-a400: #b5abfc;
-  --ap-a500: #968ae0;
-  --ap-a600: #796cbf;
-  --ap-a700: #5d5294;
-  --ap-a800: #423a6a;
-  --ap-n200: #e4e7f5;
-  --ap-n300: #cfd3e5;
-  --ap-n400: #b2b6ca;
-  --ap-n500: #9397ab;
-  --ap-n600: #75798c;
-  --ap-n700: #595d6c;
-  --ap-n800: #3f424d;
-  --ap-surface: #232532;
-  --ap-section: #262a60;
-  --ap-section-glow: #353b80;
+  --ap-accent: #ff8a3d;
+  --ap-a100: #ffffff;
+  --ap-a200: #dff1ff;
+  --ap-a300: #8fd0ff;
+  --ap-a400: #8fd0ff;
+  --ap-a500: #ff9a52;
+  --ap-a600: #5f97a1;
+  --ap-a700: #3e7483;
+  --ap-a800: #1e5c8c;
+  --ap-n200: #f2fafa;
+  --ap-n300: #c2d8dc;
+  --ap-n400: #b6ced3;
+  --ap-n500: #a9c6cc;
+  --ap-n600: #94b7bf;
+  --ap-n700: #3e7483;
+  --ap-n800: #24525e;
+  --ap-surface: #123c47;
+  --ap-section: #1f6f7e;
+  --ap-section-glow: #1f6f7e;
   /* The two semantic tones the design writes as literals. */
-  --ap-warn-text: #ffcf9e;
-  --ap-warn-rgb: 245 138 68;
-  --ap-bad-text: #e07a7a;
-  --ap-bad-rgb: 224 122 122;
-  --ap-good-text: #7fd8a8;
-  --ap-claim-text: #e0b573;
+  --ap-warn-text: #ffe14a;
+  --ap-warn-rgb: 255 225 74;
+  --ap-bad-text: #ffb1a5;
+  --ap-bad-rgb: 255 130 115;
+  --ap-good-text: #7fe3ae;
+  --ap-claim-text: #ffe14a;
 }
 
 @supports (height: 100dvh) {
   :root {
     --screen: 100dvh;
   }
-}
-
-/* ----------------------------------------------------------------- light ---
-   The same app in daylight, not an inversion of it.
-
-   Nothing here is a flipped channel. Text darkens and its scale turns over —
-   in the dark theme "faint" is darker than "muted", and on white it has to be
-   lighter — while the purples darken to stay legible on a pale ground and the
-   surfaces invert their relationship with the page: cards are darker than the
-   background in the dark theme and lighter than it here.
-
-   Which theme is on is decided by the script in layout.tsx and written onto
-   the root element, rather than by a media query here. That is one list of
-   values instead of two identical ones, and it is what lets a manager choose
-   Light on a phone that is set to Dark. */
-
-:root[data-theme="light"] {
-  --bg: #f1f0f7;
-  --bg-rgb: 255 255 255;
-  --surface-rgb: 255 255 255;
-  --sunken-rgb: 255 255 255;
-  --raised-rgb: 255 255 255;
-  /* The wash at the top of every page. Pale enough at .4 to be a suggestion. */
-  --glow-rgb: 214 208 242;
-  --board-solid: #ffffff;
-  /* Below the page rather than above it, which on a pale ground means darker. */
-  --well: #e4e2ee;
-
-  --accent-rgb: 132 118 214;
-  --accent-bright-rgb: 106 90 196;
-  --accent-text: #4a3f9e;
-  --accent-link: #5b4bc4;
-  --accent-solid: #6f61c9;
-  --accent-deep: #4a3f9e;
-  --accent-mid: #7a6bd4;
-  --accent-soft: #9c90e0;
-
-  /* The scale turns over: loudest is darkest here. */
-  --text: #1b1c26;
-  --text-2: #33364a;
-  --text-3: #454962;
-  --text-muted: #5a5e75;
-  --text-quiet: #666a80;
-  --text-dim: #61657b;
-  /* Darkened from #8a8fa3, which measured 2.84:1 on the page. Now 4.55:1 on
-     the page, the darkest ground it is drawn on, and still the lightest tone
-     that carries words. */
-  --text-faint: #696d7c;
-  --text-off: #a2a6b8;
-
-  --good: #1f8a5c;
-  --good-rgb: 31 138 92;
-  --warn: #8a6314;
-  --warn-rgb: 176 128 40;
-  --bad: #a33b3b;
-  --bad-text: #a33b3b;
-  --bad-soft: #b04a4a;
-  --bad-rgb: 176 70 70;
-  --suspended: #8b3f97;
-
-  --pos-qb: #a33b3b;
-  --pos-qb-rgb: 176 70 70;
-  --pos-rb: #1f7a55;
-  --pos-rb-rgb: 31 122 85;
-  --pos-wr: #3a4f96;
-  --pos-wr-rgb: 58 79 150;
-  --pos-te: #8a6314;
-  --pos-te-rgb: 176 128 40;
-  --pos-k: #5a5288;
-  --pos-k-rgb: 90 82 136;
-  --pos-dst: #55586b;
-  --pos-dst-rgb: 85 88 107;
-
-  /* Pale, because it sits on white. */
-  --danger-ground-rgb: 226 176 176;
-
-
-  /* The design ramp, turned over for a pale ground: 100 is the darkest ink. */
-  --ap-accent: #6f61c9;
-  --ap-a100: #2a2266;
-  --ap-a200: #3a3088;
-  --ap-a300: #4d40a8;
-  --ap-a400: #6355c2;
-  --ap-a500: #7c6fd2;
-  --ap-a600: #9a8fe0;
-  --ap-a700: #b9b0ea;
-  --ap-a800: #d8d2f5;
-  --ap-n200: #23252f;
-  --ap-n300: #343747;
-  --ap-n400: #4b4f63;
-  --ap-n500: #5f6378;
-  --ap-n600: #7f8396;
-  --ap-n700: #a9adbd;
-  --ap-n800: #d2d4de;
-  --ap-surface: #ffffff;
-  --ap-section: #e2ddf7;
-  --ap-section-glow: #d3cbf3;
-  --ap-warn-text: #9a4d12;
-  --ap-bad-text: #a33b3b;
-  --ap-good-text: #1f7a55;
-  --ap-claim-text: #8a6314;
-
-  /* Deliberately unchanged. A scrim darkens whatever is behind it in any
-     theme, and the pick reveal is a cinema: it is lit the same way at noon as
-     at midnight. Anything drawn on top of these opts back into the dark text
-     with gl-on-dark, below. */
 }
 
 /* ----------------------------------------------------------------- 16-bit ---
@@ -378,9 +262,9 @@
   --ap-section: #0d1a52;
   --ap-section-glow: #13205c;
 
-  --font-heading: "Silkscreen", var(--font-inter), "Inter", ui-monospace, monospace;
+  --font-heading: "Silkscreen", var(--font-saira), "Saira", ui-monospace, monospace;
   --font-heading-weight: 400;
-  --font-body: "Pixelify Sans", var(--font-inter), "Inter", ui-monospace, monospace;
+  --font-body: "Pixelify Sans", var(--font-saira), "Saira", ui-monospace, monospace;
 }
 
 /* ------------------------------------------------------- Vice City Fantasy ---
@@ -478,30 +362,28 @@
 }
 
 /* ------------------------------------------------------------ on the dark ---
-   The two places that stay dark in a light app: the film, and the pick reveal.
-   Both are full-screen and both are lit rather than laid out, so the text on
-   them has to keep the dark theme's colours whatever the rest of the app is
-   doing. Re-declaring the tokens on the subtree is the whole trick. */
+   The film and the pick reveal: full-screen, lit rather than laid out, and in
+   the app's own colours whatever skin is on. */
 
 .gl-on-dark {
-  --text: #e9e9ed;
-  --text-2: #c8ccdc;
-  --text-3: #b2b6ca;
-  --text-muted: #9397ab;
-  --text-quiet: #8f94a8;
-  --text-dim: #8d90a0;
-  --text-faint: #898c9c;
-  --text-off: #4d5062;
-  --accent-text: #d2cefd;
-  --accent-link: #b5abfc;
-  --accent-solid: #9184d9;
-  --accent-rgb: 145 132 217;
-  --accent-bright-rgb: 181 171 252;
-  --surface-rgb: 26 28 43;
-  --sunken-rgb: 20 22 35;
-  --raised-rgb: 35 37 50;
-  --warn: #e0b573;
-  --good: #7fd1a8;
-  --bad: #c98f8f;
-  --bad-soft: #e0908f;
+  --text: #f2fafa;
+  --text-2: #e3f1f4;
+  --text-3: #c2d8dc;
+  --text-muted: #b6ced3;
+  --text-quiet: #a9c6cc;
+  --text-dim: #a9c6cc;
+  --text-faint: #9fbec5;
+  --text-off: #5c7f88;
+  --accent-text: #cfe9ff;
+  --accent-link: #8fd0ff;
+  --accent-solid: #ff9a52;
+  --accent-rgb: 111 166 176;
+  --accent-bright-rgb: 143 208 255;
+  --surface-rgb: 18 60 71;
+  --sunken-rgb: 10 36 44;
+  --raised-rgb: 23 70 81;
+  --warn: #ffe14a;
+  --good: #7fe3ae;
+  --bad: #ff9b8c;
+  --bad-soft: #ffa598;
 }

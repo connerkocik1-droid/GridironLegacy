@@ -29,3 +29,21 @@ export async function playoffModeOn(leagueId: string | null | undefined): Promis
     return false;
   }
 }
+
+/**
+ * Whether trades, or signings and drops, are shut right now, asked of the
+ * database that would refuse them: trades until there is a champion, free
+ * agency until the cut period. Playoff mode outlasts both, so it is only the
+ * answer when the database cannot give one.
+ */
+export async function movesShut(what: "trades" | "free agency", leagueId: string | null | undefined): Promise<boolean> {
+  if (!isConfigured() || !leagueId) return false;
+  try {
+    const db = await serverClient();
+    const { data, error } = await db.rpc(what === "trades" ? "playoffs_running" : "free_agency_paused", { p_league_id: leagueId });
+    if (!error && typeof data === "boolean") return data;
+  } catch {
+    // Fall through to the bracket.
+  }
+  return playoffModeOn(leagueId);
+}

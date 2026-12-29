@@ -264,25 +264,19 @@ export async function GET() {
   });
 
   /**
-   * Where everybody stood before the most recent graded week.
+   * The same ranking, as it stood after each graded week.
    *
-   * Movement is the whole point of a power ranking — a number that never moves
-   * is a table — and it cannot be read out of the standings, which only hold
-   * where everybody is now. So the same ranking is run twice: once on the
-   * season as it stands, and once on the season with its last graded week
-   * taken back off. Before anything has been graded there is no "before", and
-   * every row shows a dash rather than a made-up arrow.
+   * It cannot be read out of the standings, which only hold where everybody is
+   * now, so the season is added up a week at a time. The one before last is
+   * what the arrows are measured from; all of them are the lines on League
+   * Power. Before anything has been graded there is neither.
    */
-  const graded = schedule.filter((f) => f.final).map((f) => f.week);
-  const lastGraded = graded.length ? Math.max(...graded) : null;
-
-  const previous = (() => {
-    if (lastGraded == null) return undefined;
-    const before: Team[] = roster.map((m) => ({ id: m.id, wins: 0, losses: 0, ties: 0, pointsFor: 0 }));
-    const at = new Map(before.map((t) => [t.id, t]));
-
+  const gradedWeeks = [...new Set(schedule.filter((f) => f.final).map((f) => f.week))].sort((a, b) => a - b);
+  const running: Team[] = roster.map((m) => ({ id: m.id, wins: 0, losses: 0, ties: 0, pointsFor: 0 }));
+  const at = new Map(running.map((t) => [t.id, t]));
+  const history = gradedWeeks.map((week) => {
     for (const f of schedule) {
-      if (!f.final || f.week >= lastGraded) continue;
+      if (!f.final || f.week !== week) continue;
       const h = at.get(f.home_manager);
       const a = at.get(f.away_manager);
       if (!h || !a) continue;
@@ -294,9 +288,9 @@ export async function GET() {
       else if (hp < ap) { h.losses++; a.wins++; }
       else { h.ties++; a.ties++; }
     }
-
-    return new Map(rank(before).map((t) => [t.id, t.rank]));
-  })();
+    return { week, ranks: new Map(rank(running).map((t) => [t.id, t.rank])) };
+  });
+  const previous = history.length ? history[history.length - 2]?.ranks : undefined;
 
   /**
    * The average age of a roster, which is the one number that says what kind
@@ -413,6 +407,7 @@ export async function GET() {
       // has not moved. The row draws a dash for both, which is honest about
       // each: nothing to compare, and nothing changed.
       movement: t.movement,
+      trend: history.map((h) => ({ week: h.week, rank: h.ranks.get(t.id) ?? 0 })),
       avgAge: ageOfRoster(t.id),
       // Five minutes, the same window the League tab uses. One definition of
       // "here" across the app, or the two pages disagree about who is about.

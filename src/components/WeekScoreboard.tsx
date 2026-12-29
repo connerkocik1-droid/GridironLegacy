@@ -35,7 +35,7 @@ function Row({ side, leading, align }: { side: HomeSide; leading: boolean; align
         >
           {side.franchise}
         </div>
-        <div style={{ fontSize: 10, letterSpacing: ".14em", color: "var(--text-dim)", marginTop: 2 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
           {side.slot}
         </div>
       </div>
@@ -108,8 +108,7 @@ export default function WeekScoreboard({
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
-                fontSize: 10,
-                letterSpacing: ".18em",
+                fontSize: 12,
                 color: g.mine ? "var(--accent-link)" : "var(--text-dim)",
                 marginBottom: 9,
               }}
@@ -129,7 +128,7 @@ export default function WeekScoreboard({
       </div>
 
       {byes.length ? (
-        <div style={{ fontSize: 11, color: "var(--text-dim)", marginTop: 10 }}>
+        <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 10 }}>
           Bye this week: {byes.map((b) => b.franchise).join(", ")}
         </div>
       ) : null}

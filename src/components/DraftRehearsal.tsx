@@ -40,8 +40,6 @@ const card: React.CSSProperties = {
 const button = (enabled = true): React.CSSProperties => ({
   padding: "9px 15px",
   fontSize: 12,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
   border: "1px solid rgb(var(--accent-bright-rgb) / .6)",
   background: "transparent",
   color: "var(--accent-text)",
@@ -215,12 +213,11 @@ export default function DraftRehearsal() {
       <audio ref={chime} src="/assets/nfl-draft-chime.mp3" preload="auto" />
       <DraftReveal pick={reveal} onClose={() => setReveal(null)} />
 
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>REHEARSAL</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>REHEARSAL</div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 40,
-          letterSpacing: "-.035em",
           margin: "8px 0 6px",
           fontWeight: 500,
         }}
@@ -320,7 +317,7 @@ export default function DraftRehearsal() {
               onClick={() => setChosen(p.n)}
               style={{
                 padding: "5px 10px",
-                fontSize: 11,
+                fontSize: 12,
                 border: `1px solid ${player === p.n ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .22)"}`,
                 background: player === p.n ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                 color: player === p.n ? "var(--text)" : "var(--text-muted)",
@@ -347,7 +344,7 @@ export default function DraftRehearsal() {
           </label>
         </div>
 
-        <div style={{ fontSize: 11.5, marginTop: 12, color: portrait === "failed" ? "var(--warn)" : "var(--text-dim)" }}>
+        <div style={{ fontSize: 12, marginTop: 12, color: portrait === "failed" ? "var(--warn)" : "var(--text-dim)" }}>
           {portrait === "ok"
             ? `Portrait for ${player} loads.`
             : portrait === "failed"
@@ -369,7 +366,7 @@ export default function DraftRehearsal() {
               onClick={() => setCountdownMins(m)}
               style={{
                 padding: "5px 11px",
-                fontSize: 11,
+                fontSize: 12,
                 border: `1px solid ${countdownMins === m ? "rgb(var(--accent-bright-rgb) / .6)" : "rgb(var(--accent-rgb) / .22)"}`,
                 background: countdownMins === m ? "rgb(var(--accent-rgb) / .26)" : "transparent",
                 color: countdownMins === m ? "var(--text)" : "var(--text-muted)",
@@ -409,7 +406,7 @@ export default function DraftRehearsal() {
             <div
               key={i}
               style={{
-                fontSize: 11.5,
+                fontSize: 12,
                 color: i === 0 ? "var(--text-muted)" : "var(--text-dim)",
                 fontVariantNumeric: "tabular-nums",
                 padding: "3px 0",

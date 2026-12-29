@@ -45,8 +45,6 @@ const action = (enabled: boolean): React.CSSProperties => ({
   borderRadius: "var(--radius-sm)",
   font: "inherit",
   fontSize: 12,
-  letterSpacing: ".1em",
-  textTransform: "uppercase",
   cursor: enabled ? "pointer" : "default",
   opacity: enabled ? 1 : 0.45,
 });
@@ -158,7 +156,7 @@ export default function InjuryDesk({ data, onChanged }: { data: InjuryDeskData; 
 
       {data.overrides.length ? (
         <div style={{ marginTop: 14, borderTop: "1px solid rgb(var(--accent-rgb) / .15)", paddingTop: 10 }}>
-          <div style={{ fontSize: 10.5, letterSpacing: ".12em", color: "var(--text-dim)", marginBottom: 6 }}>SET BY YOU</div>
+          <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}>SET BY YOU</div>
           {data.overrides.map((o) => (
             <div
               key={o.player_name}
@@ -169,7 +167,7 @@ export default function InjuryDesk({ data, onChanged }: { data: InjuryDeskData; 
                 <div style={{ fontSize: 13.5, fontWeight: 500 }}>
                   {o.player_name} · <span style={{ color: "var(--accent-text)" }}>{LABEL[o.status] ?? o.status}</span>
                 </div>
-                <div style={{ fontSize: 11.5, color: "var(--text-muted)", marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>
                   ESPN: {o.espn ? ESPN_LABEL[o.espn] ?? o.espn : "healthy"}
                   {o.note ? ` · ${o.note}` : ""}
                 </div>

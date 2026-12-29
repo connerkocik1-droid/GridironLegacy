@@ -54,8 +54,7 @@ const card: React.CSSProperties = {
 };
 
 const eyebrow: React.CSSProperties = {
-  fontSize: 10,
-  letterSpacing: ".2em",
+  fontSize: 12,
   color: "var(--text-dim)",
   marginBottom: 10,
 };
@@ -172,7 +171,6 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 28,
-            letterSpacing: "-.025em",
             margin: "0 0 10px",
             fontWeight: 500,
             color: "var(--text)",
@@ -380,7 +378,7 @@ export default function LeagueRules({ embedded = false }: { embedded?: boolean }
 
       <div
         hidden={embedded}
-        style={{ display: "flex", gap: 18, flexWrap: "wrap", marginTop: 18, fontSize: 11.5 }}
+        style={{ display: "flex", gap: 18, flexWrap: "wrap", marginTop: 18, fontSize: 12 }}
       >
         <Link
           href="/the-league"
@@ -449,7 +447,7 @@ function RulesMenu() {
             padding: "0 12px",
             borderRadius: "var(--radius-sm)",
             border: "1px solid rgb(var(--accent-rgb) / .28)",
-            fontSize: 11.5,
+            fontSize: 12,
             color: "var(--accent-link)",
             textDecoration: "none",
             whiteSpace: "nowrap",

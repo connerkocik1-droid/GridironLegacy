@@ -99,8 +99,6 @@ const card: React.CSSProperties = {
 const button = (enabled = true): React.CSSProperties => ({
   padding: "11px 24px",
   fontSize: 12,
-  letterSpacing: ".12em",
-  textTransform: "uppercase",
   border: "1px solid rgb(var(--accent-bright-rgb) / .6)",
   background: "rgb(var(--accent-rgb) / .14)",
   color: "var(--accent-text)",
@@ -115,7 +113,7 @@ const quiet: React.CSSProperties = {
   background: "transparent",
   color: "var(--text-dim)",
   font: "inherit",
-  fontSize: 11.5,
+  fontSize: 12,
   padding: 0,
   cursor: "pointer",
   textDecoration: "underline",
@@ -255,12 +253,11 @@ export default function TwentyZero() {
 
   return (
     <div style={{ padding: "20px 26px 44px" }}>
-      <div style={{ fontSize: 10, letterSpacing: ".32em", color: "var(--text-dim)" }}>20-0 MODE</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>20-0 MODE</div>
       <h1
         style={{
           fontFamily: "var(--font-heading)",
           fontSize: 38,
-          letterSpacing: "-.035em",
           margin: "8px 0 8px",
           fontWeight: 500,
         }}
@@ -298,7 +295,7 @@ export default function TwentyZero() {
 
           {groups.map((g) => (
             <div key={g.label} style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 10, letterSpacing: ".18em", color: "var(--text-dim)", marginBottom: 6 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 6 }}>
                 {g.label}
               </div>
               {g.list.map((pos, k) => {
@@ -327,8 +324,7 @@ export default function TwentyZero() {
                     <span
                       style={{
                         fontFamily: "var(--font-heading)",
-                        fontSize: 10,
-                        letterSpacing: ".1em",
+                        fontSize: 12,
                         color: "var(--text-muted)",
                         width: 54,
                         flex: "0 0 auto",
@@ -339,7 +335,7 @@ export default function TwentyZero() {
                     <span
                       style={{
                         fontFamily: "var(--font-heading)",
-                        fontSize: 10,
+                        fontSize: 12,
                         color: "var(--warn)",
                         width: 22,
                         flex: "0 0 auto",
@@ -349,7 +345,7 @@ export default function TwentyZero() {
                     </span>
                     <span
                       style={{
-                        fontSize: 11.5,
+                        fontSize: 12,
                         minWidth: 0,
                         overflow: "hidden",
                         textOverflow: "ellipsis",
@@ -363,7 +359,7 @@ export default function TwentyZero() {
                     {/* A filled slot reads as locked in, never as a number: the
                         score is a result, and revealing it early would turn each
                         round into arithmetic. */}
-                    <span style={{ color: "var(--good)", fontSize: 11 }}>{p ? "✓" : ""}</span>
+                    <span style={{ color: "var(--good)", fontSize: 12 }}>{p ? "✓" : ""}</span>
                   </div>
                 );
               })}
@@ -379,7 +375,7 @@ export default function TwentyZero() {
         <div style={{ ...card, overflow: "hidden", minHeight: 420 }}>
           {phase === "ready" || phase === "spinning" ? (
             <div style={{ padding: "26px 22px 30px", textAlign: "center" }}>
-              <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--text-dim)" }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                 {spinning
                   ? "SPINNING"
                   : `ROUND ${round + 1} · ${isDefense(round) ? "DEFENSE" : "OFFENSE"}`}
@@ -414,7 +410,6 @@ export default function TwentyZero() {
                   fontFamily: "var(--font-heading)",
                   fontSize: 64,
                   lineHeight: 1,
-                  letterSpacing: "-.04em",
                   transition: "color .12s ease, filter .12s ease",
                   color: spinning ? "var(--text-quiet)" : "var(--accent-text)",
                   filter: spinning ? "blur(1.1px)" : "none",
@@ -423,7 +418,7 @@ export default function TwentyZero() {
               >
                 {shownTeam ?? "···"}
               </div>
-              <div style={{ fontSize: 10, letterSpacing: ".26em", color: "var(--text-dim)", marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}>
                 FRANCHISE
               </div>
 
@@ -432,7 +427,6 @@ export default function TwentyZero() {
                   fontFamily: "var(--font-heading)",
                   fontSize: 40,
                   lineHeight: 1.4,
-                  letterSpacing: "-.03em",
                   marginTop: 14,
                   transition: "color .12s ease, filter .12s ease",
                   color: spinning && !eraLocked ? "var(--text-quiet)" : "var(--text)",
@@ -441,7 +435,7 @@ export default function TwentyZero() {
               >
                 {shownEra == null ? "····" : (ERA_LABELS[shownEra] ?? "—")}
               </div>
-              <div style={{ fontSize: 10, letterSpacing: ".26em", color: "var(--text-dim)", marginTop: 4 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 4 }}>
                 ERA
               </div>
 
@@ -488,7 +482,7 @@ export default function TwentyZero() {
                   <div style={{ fontFamily: "var(--font-heading)", fontSize: 16, color: "var(--text)" }}>
                     {NFL[spun.team] ?? spun.team}
                   </div>
-                  <div style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--text-dim)", marginTop: 2 }}>
+                  <div style={{ fontSize: 12, color: "var(--text-dim)", marginTop: 2 }}>
                     {ERA_LABELS[spun.era]} ·{" "}
                     {spun.candidates.filter((c) => c.own).length} FROM THIS FRANCHISE ·{" "}
                     {spun.candidates.filter((c) => !c.own).length} ERA WILDCARDS
@@ -521,19 +515,18 @@ export default function TwentyZero() {
                       <span
                         style={{
                           fontFamily: "var(--font-heading)",
-                          fontSize: 11,
-                          letterSpacing: ".1em",
+                          fontSize: 12,
                           color: c.own ? "var(--accent-link)" : "var(--text-dim)",
                         }}
                       >
                         {c.season.pos}
                       </span>
                       <span style={{ fontSize: 13.5, color: "var(--text)" }}>{c.season.n}</span>
-                      <span style={{ fontSize: 10.5, color: "var(--text-dim)" }}>
+                      <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
                         {c.season.yr} {c.season.t}
                       </span>
                       {!c.own ? (
-                        <span style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--warn)" }}>
+                        <span style={{ fontSize: 12, color: "var(--warn)" }}>
                           WILDCARD
                         </span>
                       ) : null}
@@ -541,8 +534,7 @@ export default function TwentyZero() {
                         style={{
                           marginLeft: "auto",
                           fontFamily: "var(--font-heading)",
-                          fontSize: 10,
-                          letterSpacing: ".14em",
+                          fontSize: 12,
                           color: onPosition ? "var(--accent-link)" : "var(--warn)",
                         }}
                       >
@@ -550,8 +542,8 @@ export default function TwentyZero() {
                         {target && MULT[target] ? ` ${MULT[target]}×` : ""}
                       </span>
                     </div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 3 }}>{c.season.line}</div>
-                    <div style={{ fontSize: 10.5, color: "var(--text-dim)" }}>{c.season.line2}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 3 }}>{c.season.line}</div>
+                    <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{c.season.line2}</div>
                   </button>
                 );
               })}
@@ -566,7 +558,7 @@ export default function TwentyZero() {
 
           {phase === "locked" ? (
             <div style={{ padding: "40px 26px", textAlign: "center" }}>
-              <div style={{ fontSize: 10, letterSpacing: ".28em", color: "var(--warn)" }}>
+              <div style={{ fontSize: 12, color: "var(--warn)" }}>
                 NOTHING LEFT TO PLACE
               </div>
               <p
@@ -590,7 +582,7 @@ export default function TwentyZero() {
 
           {phase === "done" ? (
             <div style={{ padding: "44px 26px", textAlign: "center" }}>
-              <div style={{ fontSize: 10, letterSpacing: ".3em", color: "var(--text-dim)" }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim)" }}>
                 {complete ? "RUN COMPLETE" : "RUN ENDED"}
               </div>
               <div
@@ -605,7 +597,7 @@ export default function TwentyZero() {
               >
                 {complete ? Math.round(score) : "INCOMPLETE"}
               </div>
-              <div style={{ fontSize: 11, color: "var(--text-dim)" }}>{filled} of 12 slots filled</div>
+              <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{filled} of 12 slots filled</div>
               {!complete ? (
                 <p
                   style={{
@@ -632,7 +624,7 @@ export default function TwentyZero() {
         {/* ------------------------------------------------- the leaderboard --- */}
         {complete ? (
           <div style={{ ...card, padding: "16px 14px" }}>
-            <div style={{ fontSize: 10, letterSpacing: ".22em", color: "var(--text-dim)", marginBottom: 10 }}>
+            <div style={{ fontSize: 12, color: "var(--text-dim)", marginBottom: 10 }}>
               YOUR BEST RUNS
             </div>
             {runs.map((r, i) => {
@@ -650,7 +642,7 @@ export default function TwentyZero() {
                     background: mine ? "rgb(var(--accent-rgb) / .18)" : "var(--well)",
                   }}
                 >
-                  <span style={{ fontSize: 10, color: "var(--text-dim)", width: 16 }}>{i + 1}</span>
+                  <span style={{ fontSize: 12, color: "var(--text-dim)", width: 16 }}>{i + 1}</span>
                   <span style={{ fontSize: 12, flex: 1, minWidth: 0, color: "var(--text)" }}>
                     {mine ? "this run" : when(r.at)}
                   </span>
@@ -660,7 +652,7 @@ export default function TwentyZero() {
                 </div>
               );
             })}
-            <p style={{ fontSize: 10.5, color: "var(--text-dim)", lineHeight: 1.6, margin: "12px 0 0" }}>
+            <p style={{ fontSize: 12, color: "var(--text-dim)", lineHeight: 1.6, margin: "12px 0 0" }}>
               {runs.length === 1
                 ? "Your first scored run. The next one has something to beat."
                 : "Your own runs, kept in this browser and nowhere else."}{" "}
@@ -684,7 +676,7 @@ function when(iso: string): string {
 function Stat({ label, value, big }: { label: string; value: string; big?: boolean }) {
   return (
     <div>
-      <div style={{ fontSize: 10, letterSpacing: ".2em", color: "var(--text-dim)" }}>{label}</div>
+      <div style={{ fontSize: 12, color: "var(--text-dim)" }}>{label}</div>
       <div
         style={{
           fontFamily: "var(--font-heading)",

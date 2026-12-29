@@ -55,7 +55,7 @@ export async function GET() {
 
   const { data: managers } = await db
     .from("managers")
-    .select("id, slot, franchise")
+    .select("id, slot, name, franchise")
     .eq("league_id", me.league_id);
 
   const { data: block } = await db

@@ -90,8 +90,6 @@ export default function AroundLeagueView() {
   const pts = (lead: boolean, right: boolean): React.CSSProperties => ({
     fontSize: 26,
     fontWeight: 300,
-    fontStyle: "italic",
-    letterSpacing: "-.05em",
     lineHeight: 1,
     minWidth: 64,
     textAlign: right ? "right" : "left",
@@ -150,14 +148,14 @@ export default function AroundLeagueView() {
                   {crest(a)}
                   <div style={{ minWidth: 0 }}>
                     <div style={name}>{a.franchise}</div>
-                    <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 3, whiteSpace: "nowrap" }}>{owner(a)}</div>
+                    <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 3, whiteSpace: "nowrap" }}>{owner(a)}</div>
                   </div>
                 </div>
-                <span style={{ fontSize: 10, letterSpacing: ".16em", color: "var(--ap-n600)" }}>VS</span>
+                <span style={{ fontSize: 12, color: "var(--ap-n600)" }}>VS</span>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, justifyContent: "flex-end" }}>
                   <div style={{ minWidth: 0, textAlign: "right" }}>
                     <div style={name}>{b.franchise}</div>
-                    <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 3, whiteSpace: "nowrap" }}>{owner(b)}</div>
+                    <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 3, whiteSpace: "nowrap" }}>{owner(b)}</div>
                   </div>
                   {crest(b)}
                 </div>

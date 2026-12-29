@@ -4,6 +4,10 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
+  /* Saira's own width axis, a step narrower than its default: figures line up
+     and a name keeps its place on a phone. */
+  font-stretch: 86%;
+  font-variant-numeric: tabular-nums;
 }
 
 a {
@@ -321,23 +325,6 @@ a:hover {
     justify-content: center;
     align-items: center;
   }
-
-  /* The header card on the smallest phones: the wordmark gives up its
-     tracking before anything else gets smaller, and at 360 and under the
-     score chip's crests go, so mark, score, bell and crest still fit one row.
-     !important because the wordmark and chip are styled inline. */
-  .gl-nav .gl-wordmark {
-    letter-spacing: 0.1em !important;
-  }
-}
-
-@media (max-width: 360px) {
-  .gl-score .gl-crest {
-    display: none !important;
-  }
-  .gl-nav .gl-wordmark > span + span {
-    display: none !important;
-  }
 }
 
 @media (max-width: 720px) {
@@ -623,9 +610,9 @@ a:hover {
 
 /* The nav is sticky at the top, so without this it sits under the clock. */
 .gl-nav {
-  padding-top: calc(8px + env(safe-area-inset-top)) !important;
-  padding-left: calc(10px + env(safe-area-inset-left)) !important;
-  padding-right: calc(10px + env(safe-area-inset-right)) !important;
+  padding-top: env(safe-area-inset-top) !important;
+  padding-left: env(safe-area-inset-left) !important;
+  padding-right: env(safe-area-inset-right) !important;
 }
 
 /* And the last row of any page clears the home indicator rather than sitting
@@ -2247,4 +2234,33 @@ a.gl-row:active {
 }
 .r2-reduced .r2-fade {
   animation: r2-in 0.4s ease both !important;
+}
+
+/* --------------------------------------------------------------- the mark ---
+   The light crosses the goal line right to left in the first 43% of the loop;
+   the pulse peaks as it lands on the pylon. One clock for both. */
+.py-logo {
+  display: block;
+  overflow: visible;
+  flex: none;
+  filter: drop-shadow(0 0 5px rgba(255, 138, 61, 0.45));
+  animation: py-beat 2.8s linear infinite;
+}
+.py-glint {
+  animation: py-glint 2.8s cubic-bezier(0.45, 0, 0.8, 0.6) infinite;
+}
+@keyframes py-beat {
+  0%, 41%, 96%, 100% { filter: drop-shadow(0 0 5px rgba(255, 138, 61, 0.45)); }
+  47% { filter: drop-shadow(0 0 16px rgba(255, 138, 61, 1)) brightness(1.25); }
+  60% { filter: drop-shadow(0 0 11px rgba(255, 138, 61, 0.8)) brightness(1.08); }
+}
+@keyframes py-glint {
+  0% { transform: translateX(76px); opacity: 0; }
+  7% { opacity: 1; }
+  43% { transform: translateX(0); opacity: 1; }
+  47%, 100% { transform: translateX(-5px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .py-logo { animation: none; }
+  .py-glint { display: none; }
 }

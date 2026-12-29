@@ -101,7 +101,7 @@ export default function FreeAgencyTab() {
       <Note tag={v.roundLabel ? v.roundLabel.toUpperCase() : v.stage === "re-sign" ? "RE-SIGN" : "FREE AGENCY"}>
         {STAGE_NOTE[v.stage] ?? ""}
       </Note>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: "var(--ap-n300)", margin: "0 2px 12px" }}>
         <span>{v.roster} of {v.rosterLimit} on the roster</span>
         <span style={{ color: v.space < 0 ? "var(--ap-bad-text)" : "var(--ap-a200)" }}>{money(v.space)} of cap room</span>
       </div>

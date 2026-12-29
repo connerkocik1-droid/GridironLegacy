@@ -163,8 +163,7 @@ export default function SinceYouLooked({ home }: Props) {
       <div style={{ minWidth: 0, flex: 1 }}>
         <div
           style={{
-            fontSize: 10,
-            letterSpacing: ".2em",
+            fontSize: 12,
             color: "var(--accent-link)",
             marginBottom: 6,
           }}

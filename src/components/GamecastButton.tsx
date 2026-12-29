@@ -31,13 +31,12 @@ export default function GamecastButton() {
           style={{
             fontFamily: "var(--font-heading)",
             fontSize: 22,
-            letterSpacing: "-.02em",
             color: "var(--text)",
           }}
         >
           NFL Gamecast
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, marginTop: 4 }}>
           Every game this week, and which of them your players are in.
         </div>
       </div>

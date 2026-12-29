@@ -48,7 +48,7 @@ export function MenuLabel({
           fontSize: 13,
           fontWeight: 500,
           ...(tone === "accent"
-            ? { color: "var(--ap-a200)", fontStyle: "italic" }
+            ? { color: "var(--ap-a200)" }
             : tone === "quiet"
               ? { color: "var(--ap-n400)" }
               : tone === "danger"
@@ -58,7 +58,7 @@ export function MenuLabel({
       >
         {children}
       </span>
-      <span style={{ marginLeft: "auto", fontSize: 11, color: "var(--ap-n500)", whiteSpace: "nowrap" }}>{hint}</span>
+      <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--ap-n500)", whiteSpace: "nowrap" }}>{hint}</span>
       <span
         aria-hidden
         style={{
@@ -80,10 +80,9 @@ export const menuBody: CSSProperties = { padding: "0 16px 12px" };
 
 export const fieldLabel: CSSProperties = {
   display: "block",
-  fontSize: 11,
+  fontSize: 12,
   color: "var(--ap-n500)",
   marginBottom: 6,
-  letterSpacing: ".04em",
 };
 
 export const fieldStyle: CSSProperties = {

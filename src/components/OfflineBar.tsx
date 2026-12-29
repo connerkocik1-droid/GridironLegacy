@@ -51,8 +51,7 @@ export default function OfflineBar() {
         zIndex: 45,
         padding: "9px 16px",
         textAlign: "center",
-        fontSize: 11.5,
-        letterSpacing: ".04em",
+        fontSize: 12,
         color: "var(--bg)",
         background: "var(--warn)",
       }}

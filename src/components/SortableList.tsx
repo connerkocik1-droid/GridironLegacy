@@ -100,7 +100,6 @@ export function GripHandle(props: DragHandleProps) {
         justifyContent: "center",
         color: "var(--text-faint)",
         fontSize: 14,
-        letterSpacing: "-1px",
         userSelect: "none",
       }}
     >

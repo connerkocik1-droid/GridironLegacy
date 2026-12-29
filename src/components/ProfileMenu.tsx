@@ -3,14 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { setTheme, useTheme, type Choice } from "@/lib/use-theme";
 import { setRetro, useRetro } from "@/lib/retro";
 import { canReplay, fetchRecap, replayRecap, type RecapAnswer } from "@/lib/recap-replay";
 import { viceDaysLeft, viceWindow } from "@/lib/vice-window";
 import { useMe } from "@/lib/use-me";
 import TeamCrest from "./TeamCrest";
 import TeamSettings from "./TeamSettings";
-import { NoticeList, useNotices } from "./Notices";
 import { MenuLabel, menuBody, menuButton, menuRowStyle } from "./menu-style";
 import { ink, tint, wideBtnStyle } from "./RowList";
 
@@ -18,15 +16,14 @@ import { ink, tint, wideBtnStyle } from "./RowList";
  * The manager's own corner of the app, behind their crest in the header.
  *
  * The redesign's avatar menu (prototype/Pylon App.dc.html): one glass panel
- * of rows that expand in place — sixteen-bit mode, notices, the team's name,
- * email, alerts, photo and PIN, the league rules, the commissioner's office
- * for the commissioner, appearance, and the way out. The editing itself lives
+ * of rows that expand in place — sixteen-bit mode, the team's name, email,
+ * alerts, photo and PIN, the league rules, the commissioner's office for the
+ * commissioner, and the way out. Notices are the bell's (NoticeBell). The editing itself lives
  * in TeamSettings, which the Edit Team page renders too, so the same forms
  * save the same ways wherever they are opened from.
  */
 export default function ProfileMenu() {
   const me = useMe();
-  const { unread } = useNotices();
   const [open, setOpen] = useState(false);
   const [row, setRow] = useState<string | null>(null);
   // Where the panel sits, measured from the header card when it opens. It is
@@ -99,13 +96,12 @@ export default function ProfileMenu() {
         }}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${manager.franchise} — your profile${unread ? `, ${unread} new notices` : ""}`}
-        // A 32px square crest, as the redesign draws it, inside a 40px target.
+        aria-label={`${manager.franchise} — your profile`}
         className="gl-press"
         style={{
           position: "relative",
-          width: 40,
-          height: 40,
+          width: 46,
+          height: 44,
           display: "grid",
           placeItems: "center",
           padding: 0,
@@ -117,34 +113,20 @@ export default function ProfileMenu() {
       >
         <span
           style={{
-            width: 32,
-            height: 32,
+            width: 34,
+            height: 34,
             display: "grid",
             placeItems: "center",
             overflow: "hidden",
-            borderRadius: 4,
-            border: `1px solid ${open ? "var(--ap-a100)" : ink(20)}`,
-            boxShadow: open ? "0 0 12px var(--ap-accent)" : undefined,
+            boxSizing: "border-box",
+            borderRadius: "50%",
+            background: "var(--board-solid)",
+            border: "1.5px solid var(--ap-accent)",
+            boxShadow: open ? "0 0 16px rgba(255,138,61,.9)" : "0 0 9px rgba(255,138,61,.4)",
           }}
         >
-          <TeamCrest franchise={manager.franchise} logo={manager.logo} size={30} shape="box" />
+          <TeamCrest franchise={manager.franchise} logo={manager.logo} size={24} />
         </span>
-        {unread ? (
-          <span
-            aria-hidden
-            style={{
-              position: "absolute",
-              top: 2,
-              right: 2,
-              width: 9,
-              height: 9,
-              borderRadius: "50%",
-              background: "var(--ap-a300)",
-              border: "2px solid var(--bg)",
-              boxShadow: "0 0 8px var(--ap-accent)",
-            }}
-          />
-        ) : null}
       </button>
 
       {open
@@ -172,7 +154,6 @@ export default function ProfileMenu() {
                 textAlign: "left",
                 color: "var(--text)",
                 textTransform: "none",
-                letterSpacing: "normal",
                 whiteSpace: "normal",
                 animation: "ap-drop .22s ease both",
               }}
@@ -183,7 +164,6 @@ export default function ProfileMenu() {
                     style={{
                       fontSize: 15,
                       fontWeight: 500,
-                      fontStyle: "italic",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -191,7 +171,7 @@ export default function ProfileMenu() {
                   >
                     {manager.franchise}
                   </div>
-                  <div style={{ fontSize: 11, color: "var(--ap-n500)", marginTop: 3 }}>
+                  <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 3 }}>
                     {manager.name}
                     {manager.is_commissioner ? " · Commissioner" : ""}
                   </div>
@@ -220,18 +200,14 @@ export default function ProfileMenu() {
               <ViceRow />
               <RecapRow onPlay={close} />
 
-              <ExpandRow
-                id="notices"
-                open={row === "notices"}
-                onToggle={toggleRow}
-                hint={unread ? `${unread} new` : "All read"}
-                label="Notices"
-              >
-                <NoticeList onNavigate={close} />
-              </ExpandRow>
-
               <TeamSettings manager={manager} />
 
+              <Link href="/activity" onClick={close} style={{ ...menuButton, ...menuRowStyle(false), textDecoration: "none" }}>
+                <MenuLabel hint="Every move">Transactions</MenuLabel>
+              </Link>
+              <Link href="/watchlist" onClick={close} style={{ ...menuButton, ...menuRowStyle(false), textDecoration: "none" }}>
+                <MenuLabel hint="Players you starred">Watchlist</MenuLabel>
+              </Link>
               <Link href="/rules" onClick={close} style={{ ...menuButton, ...menuRowStyle(false), textDecoration: "none" }}>
                 <MenuLabel hint="Rulebook">League rules</MenuLabel>
               </Link>
@@ -247,16 +223,6 @@ export default function ProfileMenu() {
                   </MenuLabel>
                 </Link>
               ) : null}
-
-              <ExpandRow
-                id="appearance"
-                open={row === "appearance"}
-                onToggle={toggleRow}
-                hint={<ThemeHint />}
-                label="Appearance"
-              >
-                <ThemeChoice />
-              </ExpandRow>
 
               <ExpandRow id="out" open={row === "out"} onToggle={toggleRow} label="Sign out" tone="quiet">
                 <button
@@ -393,12 +359,12 @@ function ViceRow() {
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 16px" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 500, color: "var(--ap-a200)" }}>Vice City Fantasy</div>
-          <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 2, lineHeight: 1.4 }}>
             A limited-time look for the whole league, through 10am CT Tuesday Dec 15. It switches back on its
             own. 16-bit mode still overrides it while that&rsquo;s on.
           </div>
         </div>
-        <span style={{ flex: "0 0 auto", fontSize: 10, letterSpacing: ".08em", color: "var(--ap-a300)" }}>
+        <span style={{ flex: "0 0 auto", fontSize: 12, color: "var(--ap-a300)" }}>
           {days} {days === 1 ? "day" : "days"} left
         </span>
       </div>
@@ -420,7 +386,7 @@ function RetroSwitch({ first }: { first?: boolean }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 16px" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 500, color: on ? "var(--ap-a200)" : undefined }}>16-bit mode</div>
-          <div style={{ fontSize: 10, color: "var(--ap-n500)", marginTop: 2, lineHeight: 1.4 }}>
+          <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 2, lineHeight: 1.4 }}>
             SNES-style skin. Same app, same data. Resets to modern on launch.
           </div>
         </div>
@@ -474,50 +440,3 @@ function RetroSwitch({ first }: { first?: boolean }) {
     </div>
   );
 }
-
-const THEME_LABEL: Record<Choice, string> = { system: "System", light: "Light", dark: "Dark" };
-
-function ThemeHint() {
-  return <>{THEME_LABEL[useTheme()]}</>;
-}
-
-/**
- * Light, dark, or whatever the phone says.
- *
- * System is the default and comes first: a phone that goes dark at sunset
- * should take the app with it, and most people never touch this at all.
- * Sixteen-bit is not one of these; it is the switch at the top of the menu.
- */
-function ThemeChoice() {
-  const choice = useTheme();
-  const options: Choice[] = ["system", "light", "dark"];
-
-  return (
-    <div role="group" aria-label="Appearance" style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-      {options.map((value) => {
-        const on = choice === value;
-        return (
-          <button
-            key={value}
-            onClick={() => setTheme(value)}
-            aria-pressed={on}
-            style={{
-              cursor: "pointer",
-              fontFamily: "inherit",
-              fontSize: 11,
-              padding: "5px 10px",
-              minHeight: 32,
-              borderRadius: 2,
-              border: `1px solid ${on ? "var(--ap-a600)" : "var(--ap-n700)"}`,
-              background: on ? tint(20) : "transparent",
-              color: on ? "var(--text)" : "var(--ap-n400)",
-            }}
-          >
-            {THEME_LABEL[value]}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-

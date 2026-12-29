@@ -79,8 +79,6 @@ export default async function HomePage() {
     <div
       style={{
         minHeight: "var(--screen)",
-        background:
-          "radial-gradient(120% 80% at 50% -10%,rgb(var(--glow-rgb) / .4),transparent 60%),var(--bg)",
       }}
     >
       {/* No nav for a signed-out visitor: every link behind it would only ask
@@ -99,7 +97,8 @@ export default async function HomePage() {
       >
         <SignIn leagueName={league} />
 
-        {franchises.length ? (
+        {/* Only while there is a team to take. */}
+        {open > 0 ? (
           <div>
             <div
               style={{
@@ -121,10 +120,8 @@ export default async function HomePage() {
               >
                 The league
               </h2>
-              <span style={{ fontSize: 11, color: "var(--text-dim)" }}>
-                {open > 0
-                  ? `${open} of ${franchises.length} still open`
-                  : "every franchise claimed"}
+              <span style={{ fontSize: 12, color: "var(--text-dim)" }}>
+                {open} of {franchises.length} still open
               </span>
             </div>
 
@@ -150,8 +147,7 @@ export default async function HomePage() {
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
-                      fontSize: 10,
-                      letterSpacing: ".18em",
+                      fontSize: 12,
                       color: "var(--text-dim)",
                     }}
                   >
@@ -171,8 +167,7 @@ export default async function HomePage() {
                   </div>
                   <div
                     style={{
-                      fontSize: 10,
-                      letterSpacing: ".14em",
+                      fontSize: 12,
                       marginTop: 5,
                       color: f.claimed ? "var(--good)" : "var(--text-dim)",
                     }}
