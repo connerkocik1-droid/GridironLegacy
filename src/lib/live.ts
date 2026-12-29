@@ -351,7 +351,34 @@ export async function maybeRefreshScores(
 
   if (!claimed) return { ...NOT_REFRESHED, note: "fresh enough" };
 
-  return refreshScores(db, leagueId);
+  const result = await refreshScores(db, leagueId);
+  if (result.week !== week) await mirrorLeagueWeek(db, leagueId, week);
+  return result;
+}
+
+/**
+ * Stores the fixtures of the week the league is on, when ESPN is on another.
+ *
+ * A refresh asks ESPN for "now", and the two turn over at different times: the
+ * league moves on when Monday's game is graded, ESPN in the middle of the
+ * week. In between, the league's week had no games stored at all, so nothing
+ * could say who anybody plays or when.
+ */
+export async function mirrorLeagueWeek(
+  db: Db,
+  leagueId: string,
+  week: number,
+  load: typeof fetchScoreboard = fetchScoreboard,
+): Promise<void> {
+  try {
+    const { data: league } = await db.from("leagues").select("season").eq("id", leagueId).single();
+    if (league?.season == null) return;
+    const games = await load(week, 2, Number(league.season));
+    // Only ever the week asked for, whatever came back.
+    await mirrorSchedule(db, games.filter((g) => g.week === week && g.seasonType === 2), Number(league.season));
+  } catch (err) {
+    console.warn("[live] could not store the league's week", err);
+  }
 }
 
 /**

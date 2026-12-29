@@ -6,7 +6,8 @@ import Link from "next/link";
 import type { MatchupRow, SideEntry } from "@/lib/matchup";
 import { useRefreshable } from "@/lib/use-refresh";
 import { openPlayer } from "@/lib/player-sheet";
-import { gameFor, shortStatus, useNflGames } from "@/lib/use-nfl-games";
+import { gameLine, playerGame } from "@/lib/player-game";
+import { useNflGames } from "@/lib/use-nfl-games";
 import { healthOf, useHealthReport } from "@/lib/use-player-health";
 import { fanfare } from "@/lib/retro";
 import { biggestJump, fanfareText } from "@/lib/retro-cues";
@@ -85,7 +86,7 @@ function View() {
   const asHome = params.get("home") ?? "";
   const asWeek = params.get("week") ?? "";
   const opponent = params.get("opponent") ?? "";
-  const { games } = useNflGames();
+  const slate = useNflGames();
 
   const [board, setBoard] = useState<Board | null>(null);
   const [bye, setBye] = useState<number | null>(null);
@@ -212,7 +213,7 @@ function View() {
   const prob = board.winProbability;
   const chance = prob == null ? null : prob > 0.995 ? "99%+" : prob < 0.005 ? "<1%" : `${Math.round(prob * 100)}%`;
   const big = (on: boolean): React.CSSProperties => ({ fontSize: on ? 64 : 42, lineHeight: "54px", fontWeight: on ? 600 : 400, fontStretch: "78%" });
-  const nfl = games.some((g) => g.state === "in");
+  const nfl = slate.games.some((g) => g.state === "in");
 
   return (
     <Screen least={590} label={`Week ${board.week} matchup`}>
@@ -250,7 +251,7 @@ function View() {
         </div>
       </div>
 
-      <Field board={board} flash={flash} games={games} />
+      <Field board={board} flash={flash} slate={slate} />
       <Decider board={board} lead={lead} mine={!!board.mine} />
       <Picker current={[home.id, away.id]} week={board.week} />
     </Screen>
@@ -266,10 +267,10 @@ function stageName(stage: Board["stage"]): string {
   return stage.round === 1 ? ", consolation" : ", consolation semi";
 }
 
-type Games = ReturnType<typeof useNflGames>["games"];
+type Slate = ReturnType<typeof useNflGames>;
 
 /** Both lineups, and the lead running down the field between them. */
-function Field({ board, flash, games }: { board: Board; flash: Record<string, { d: number; until: number }>; games: Games }) {
+function Field({ board, flash, slate }: { board: Board; flash: Record<string, { d: number; until: number }>; slate: Slate }) {
   const report = useHealthReport();
   const rows = board.rows;
   const { line, end } = leadPath(rows.map((r) => [r.home && played(r.home, board) ? r.home.points : 0, r.away && played(r.away, board) ? r.away.points : 0]));
@@ -307,7 +308,7 @@ function Field({ board, flash, games }: { board: Board; flash: Record<string, { 
         {rows.map((r, i) => {
           const [a, b] = [r.home?.points ?? 0, r.away?.points ?? 0];
           const cell = (e: SideEntry | null, other: number, side: "a" | "b") => (
-            <Cell entry={e} slot={r.slot} side={side} up={!!e && played(e, board) && e.points >= other} gain={e ? (flash[e.name]?.d ?? null) : null} games={games} board={board} out={e ? ["out", "ir", "suspended"].includes(String(healthOf(report, e.name)?.status ?? "")) : false} />
+            <Cell entry={e} slot={r.slot} side={side} up={!!e && played(e, board) && e.points >= other} gain={e ? (flash[e.name]?.d ?? null) : null} slate={slate} board={board} out={e ? ["out", "ir", "suspended"].includes(String(healthOf(report, e.name)?.status ?? "")) : false} />
           );
           return (
             <div key={`${r.slot}:${i}`} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 72px minmax(0,1fr)", alignItems: "center" }}>
@@ -325,20 +326,15 @@ function Field({ board, flash, games }: { board: Board; flash: Record<string, { 
 /** Whether his number is something he has scored, rather than what he might. */
 const played = (e: SideEntry, board: Board) => board.final || (e.game ? e.game.state !== "pre" : board.started && (e.live || e.points !== 0));
 
-function Cell({ entry: e, slot, side, up, gain, games, board, out }: { entry: SideEntry | null; slot: string; side: "a" | "b"; up: boolean; gain: number | null; games: Games; board: Board; out: boolean }) {
+function Cell({ entry: e, slot, side, up, gain, slate, board, out }: { entry: SideEntry | null; slot: string; side: "a" | "b"; up: boolean; gain: number | null; slate: Slate; board: Board; out: boolean }) {
   const left = side === "a";
   if (!e) {
     return <span style={{ color: "var(--text-off)", textAlign: left ? "left" : "right", fontStretch: "80%", padding: "0 4px" }}>No {slot}</span>;
   }
   const on = played(e, board);
-  const g = gameFor(games, e.team);
-  const live = e.game?.state === "in";
-  const at = e.game ? `${e.game.away ? "@" : "v"} ${e.game.opponent}` : "";
-  const when = () => {
-    const d = new Date(e.game!.startsAt);
-    return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(" AM", "").replace(" PM", "");
-  };
-  const game = !e.game ? (board.final ? "" : e.team ? "Bye" : "") : live ? `${at} ${g?.state === "in" ? shortStatus(g.statusDetail) : ""}` : e.game.state === "post" ? `${at} F` : `${at} ${when()}`;
+  const g = playerGame(e.team, e.game, slate, board.week);
+  const live = g !== "bye" && g?.state === "in";
+  const game = board.final && !e.game ? "" : g === "bye" ? "Bye" : gameLine(g);
   // Before his game, what he is expected to score. Out means nothing at all.
   const pts = on ? e.points.toFixed(1) : out ? "Out" : e.projected > 0 ? e.projected.toFixed(1) : "–";
   const name = (

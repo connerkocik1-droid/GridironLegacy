@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { appTabFor, APP_TABS, PLAYOFF_TABS, subTabFor } from "../app-tabs";
 import { leadPath } from "../lead-path";
 import { shortLine } from "../short-line";
+import { gameLine, playerGame } from "../player-game";
+import type { Game } from "../espn";
 
 const same = (label: string, got: unknown, want: unknown) => {
   assert.deepEqual(got, want, label);
@@ -38,3 +40,16 @@ same("a kicker", shortLine("3/4 FG · 2/2 XP", "K"), "3 FG, 2 XP");
 same("a defense", shortLine("4 sack · 1 FR · 2 INT · 17 pts allowed", "D/ST"), "4 sacks, 3 TO, 17 pts");
 same("one it cannot read is left alone", shortLine("DNP", "WR"), "DNP");
 same("nothing is nothing", shortLine("", "WR"), "");
+
+// ---- a bye is not the same as not knowing
+const club = (abbrev: string) => ({ abbrev, name: abbrev, score: 0, homeAway: "home", winner: false, logo: "" }) as Game["home"];
+const bal: Game = { id: "1", date: "2027-01-01T01:15:00Z", week: 17, seasonType: 2, state: "pre", completed: false, statusDetail: "", home: club("CIN"), away: club("BAL"), situation: null };
+const slate = { games: [bal], week: 17 };
+same("no games held for the week says nothing about anybody", playerGame("BAL", null, { games: [], week: null }, 17), null);
+same("nor does another week's slate", playerGame("DET", null, { games: [bal], week: 17 }, 16), null);
+same("and nothing is what the row says", gameLine(null), "");
+same("a club missing from the week we do hold is on its bye", playerGame("DET", null, slate, 17), "bye");
+same("the slate answers when the league has not stored the game", (playerGame("BAL", null, slate, 17) as { against: string }).against, "@ CIN");
+same("home and away the right way round", (playerGame("CIN", null, slate, 17) as { against: string }).against, "v BAL");
+same("the league's own game comes first", (playerGame("BAL", { state: "post", opponent: "KC", away: false, startsAt: "", left: 0 }, slate, 17) as { against: string }).against, "v KC");
+same("a free agent has no bye", playerGame("FA", null, slate, 17), null);

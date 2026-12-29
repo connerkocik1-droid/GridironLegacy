@@ -8,12 +8,14 @@ import { scoringOf } from "@/lib/scoring-format";
 import { shortLine } from "@/lib/short-line";
 import { optimalLineup } from "@/lib/start-rate";
 import { openPlayer } from "@/lib/player-sheet";
-import { gameFor, shortStatus, useNflGames } from "@/lib/use-nfl-games";
+import { gameLine, playerGame } from "@/lib/player-game";
+import { useNflGames } from "@/lib/use-nfl-games";
 import { useHealthReport, healthOf } from "@/lib/use-player-health";
 import DuesNotice from "./DuesNotice";
 import { Face, Message, Screen, YOU, lastName } from "./ui";
 
 interface Feed {
+  week?: number;
   me?: { franchise: string };
   settings: LeagueShape | null;
   mine?: boolean;
@@ -42,7 +44,7 @@ const POLL_MS = 60_000;
 export default function RosterView({ manager }: { manager?: string } = {}) {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { games } = useNflGames();
+  const slate = useNflGames();
   const report = useHealthReport();
 
   const load = useCallback(async () => {
@@ -89,8 +91,8 @@ export default function RosterView({ manager }: { manager?: string } = {}) {
     });
   // Still to play, then what they have, then nobody who can help.
   const hope = (n: string) => {
-    const g = gameFor(games, player(n)?.t);
-    return !g ? -3 : out(n) ? -2 : live && !feed.scores?.[n] && g.state === "pre" ? 999 : (values.get(n) ?? 0);
+    const g = playerGame(player(n)?.t, null, slate, feed.week);
+    return g === "bye" ? -3 : out(n) ? -2 : live && !feed.scores?.[n] && g?.state === "pre" ? 999 : (values.get(n) ?? 0);
   };
   const bench = feed.roster.filter((n) => !slots.has(n)).sort((a, b) => hope(b) - hope(a));
   const rows = Math.max(starters.length, bench.length, 1);
@@ -101,21 +103,17 @@ export default function RosterView({ manager }: { manager?: string } = {}) {
 
   const cell = (name: string, slot: string | null, reserve = false) => {
     const p = player(name);
-    const g = gameFor(games, p?.t);
+    const g = playerGame(p?.t, null, slate, feed.week);
+    const bye = g === "bye";
     const scored = feed.scores?.[name];
     const sits = reserve || out(name);
-    const playing = g?.state === "in";
+    const playing = !bye && g?.state === "in";
     const doubt = healthOf(report, name)?.status === "questionable";
-    const home = !!g?.home && g.home.abbrev === p?.t;
-    const opp = g ? `${home ? "v" : "@"} ${(home ? g.away : g.home)?.abbrev ?? ""}` : "";
-    const when = () => {
-      const d = new Date(g!.date);
-      return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(/ [AP]M/, "");
-    };
-    const game = !g ? "No game this week" : playing ? `${opp} ${shortStatus(g.statusDetail)}` : g.state === "post" ? `${opp} F` : `${opp} ${when()}`;
-    const waiting = !scored && g?.state === "pre";
-    const show = !g ? "Bye" : reserve ? "IR" : out(name) ? "Out" : scored ? scored.points.toFixed(1) : waiting ? proj(name, scoringOf(feed.settings)).toFixed(1) : "–";
-    const tag = !g || sits;
+    const game = gameLine(g);
+    // Yet to play, or a week whose games are not known: what he is expected to score.
+    const waiting = !scored && !bye && (g ? g.state === "pre" : !live);
+    const show = bye ? "Bye" : reserve ? "IR" : out(name) ? "Out" : scored ? scored.points.toFixed(1) : waiting ? proj(name, scoringOf(feed.settings)).toFixed(1) : "–";
+    const tag = bye || sits;
     const line = sits ? "Proj 0.0" : scored ? shortLine(scored.statLine, p?.p ?? "") : waiting ? "projected" : "";
     return (
       <button key={name} type="button" className="py-bare" onClick={() => openPlayer(name)} aria-label={`${name}, ${slot ?? (reserve ? "injured reserve" : "bench")}, ${show}`} style={{ minWidth: 0, width: "100%", padding: "0 6px", display: "flex", alignItems: "center", gap: 7, whiteSpace: "nowrap" }}>
@@ -126,7 +124,7 @@ export default function RosterView({ manager }: { manager?: string } = {}) {
               <span className="py-cut" style={{ fontStretch: "72%" }}>{lastName(name)}</span>
               <span style={{ fontSize: 12, fontWeight: 400, fontStretch: "75%", color: "var(--text-dim)" }}>{slot && /^FLEX/.test(slot) ? "Flex" : p?.p}{doubt ? <b style={{ color: "#ffe14a" }}> Q</b> : null}</span>
             </span>
-            <span style={{ fontStretch: "84%", fontWeight: waiting ? 400 : 600, color: waiting ? "var(--text-dim)" : undefined, ...(tag ? { padding: "0 5px", borderRadius: 3, fontSize: 13, boxShadow: `inset 0 0 0 1px ${!g ? "#ffe14a" : "#a9c6cc"}` } : {}) }}>{show}</span>
+            <span style={{ fontStretch: "84%", fontWeight: waiting ? 400 : 600, color: waiting ? "var(--text-dim)" : undefined, ...(tag ? { padding: "0 5px", borderRadius: 3, fontSize: 13, boxShadow: `inset 0 0 0 1px ${bye ? "#ffe14a" : "#a9c6cc"}` } : {}) }}>{show}</span>
           </span>
           <span style={{ display: "flex", justifyContent: "space-between", gap: 4, lineHeight: "15px", fontSize: 12, fontStretch: "64%", color: "var(--text-3)" }}>
             <span style={{ flex: "none", color: playing ? "#ffb46a" : "var(--text-dim)" }}>{playing ? <i aria-hidden className="py-live" /> : null}{game}</span>
