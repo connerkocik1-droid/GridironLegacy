@@ -4,7 +4,7 @@
 /* --------------------------------------------------------------- header ---
    How far the row sits below the clock, or the top of the window. The screens
    take it off their height, so they still fit. */
-:root { --py-drop: 12px; }
+:root { --py-drop: 26px; }
 .gl-navcard { padding: 0 2px 0 16px; }
 .py-bell { position: relative; margin-left: auto; width: 32px; height: 44px; margin-right: 4px; flex: none; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
 .py-count { position: absolute; left: 18px; top: 6px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 3px; border-radius: 8px; background: #fff; color: #0b2a33; font-size: 11px; line-height: 15px; font-weight: 700; text-align: center; box-shadow: 0 0 0 1.5px #0f3a45, 0 0 9px rgba(255, 255, 255, .45); }

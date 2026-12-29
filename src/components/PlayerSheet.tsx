@@ -27,8 +27,13 @@ interface Payload {
     clearsAt: string | null;
     tradeWith: string | null;
     canActivate?: boolean;
+    movesClosed?: boolean;
+    tradesClosed?: boolean;
   } | null;
 }
+
+/** Why there is no Add or Drop in the playoffs. */
+const CLOSED = "Free agency is closed until the cut period.";
 
 type Move = "add" | "drop" | "stash" | "recall" | "reserve";
 
@@ -120,8 +125,9 @@ export default function PlayerSheet() {
   const opts: { label: string; tone?: "danger" | "warn" | "quiet"; onClick?: () => void; href?: string }[] = [];
   const why: string[] = [];
   if (a?.where === "mine") {
-    opts.push({ label: "Trade", href: `/trade-builder?give=${encodeURIComponent(name)}` });
-    if (!a.locked) opts.push({ label: "Drop", tone: "danger", onClick: () => void act("drop", `${name} was dropped.`) });
+    if (!a.tradesClosed) opts.push({ label: "Trade", href: `/trade-builder?give=${encodeURIComponent(name)}` });
+    if (a.movesClosed) why.push(CLOSED);
+    else if (!a.locked) opts.push({ label: "Drop", tone: "danger", onClick: () => void act("drop", `${name} was dropped.`) });
     else why.push("Drop locks once his game kicks off.");
     if (a.onIr) {
       // canActivate is the server's answer; rosterRoom is the older one, for
@@ -131,15 +137,17 @@ export default function PlayerSheet() {
     } else if (a.irEligible) {
       if (a.irRoom && !a.locked) opts.push({ label: "Move to IR", tone: "warn", onClick: () => void act("stash", `${name} is on your injured reserve.`) });
       else why.push(!a.irRoom ? "Your injured reserve is full." : "IR locks once his game kicks off.");
-    } else why.push("IR needs an Out, Suspended or IR designation.");
+    } else if (!a.movesClosed) why.push("IR needs an Out, Suspended or IR designation.");
   } else if (a?.where === "free") {
-    if (!a.locked && a.rosterRoom) opts.push({ label: a.claim ? "Claim" : "Add", onClick: () => void act("add", `${name} is on your roster.`) });
+    if (a.movesClosed) why.push(CLOSED);
+    else if (!a.locked && a.rosterRoom) opts.push({ label: a.claim ? "Claim" : "Add", onClick: () => void act("add", `${name} is on your roster.`) });
     else why.push(a.locked ? "His game has started — adds reopen after it." : "Your roster is full — drop somebody first.");
-    if (a.irEligible && a.irRoom) opts.push({ label: "Add to IR", tone: "warn", onClick: () => void act("reserve", `${name} is on your injured reserve.`) });
+    if (!a.movesClosed && a.irEligible && a.irRoom) opts.push({ label: "Add to IR", tone: "warn", onClick: () => void act("reserve", `${name} is on your injured reserve.`) });
     opts.push({ label: watched ? "★ Watching" : "☆ Watch", tone: "quiet", onClick: () => void toggleWatch(name) });
     if (a.claim && a.clearsAt) why.push(`On waivers — claims settle on the next run, and he clears ${clearsIn(a.clearsAt)}.`);
   } else if (a?.where === "theirs") {
-    opts.push({
+    if (a.tradesClosed) why.push("Trades are closed until there’s a champion.");
+    else opts.push({
       label: "Offer a trade",
       href: `/trade-builder?${new URLSearchParams({ ...(a.tradeWith ? { with: a.tradeWith } : {}), want: name })}`,
     });
