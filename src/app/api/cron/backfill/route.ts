@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { refreshScores } from "@/lib/live";
 import { plan } from "@/lib/backfill";
 import { serviceClient } from "@/lib/supabase";
@@ -27,10 +28,8 @@ export const maxDuration = 300;
  * Not scheduled. It is a repair, not a routine.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   const leagueId = process.env.LEAGUE_ID;
   if (!leagueId) return Response.json({ error: "LEAGUE_ID is not set" }, { status: 500 });

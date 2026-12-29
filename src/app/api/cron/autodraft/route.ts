@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { find } from "@/data/league-data";
 import { autodraftPick } from "@/lib/autodraft";
 import { serviceClient } from "@/lib/supabase";
@@ -16,10 +17,8 @@ export const dynamic = "force-dynamic";
  * finish, and a browser cannot be relied on to be the thing that finishes it.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   // The every-few-minutes schedule does nothing until the league turns it on;
   // the daily run and a run by hand always go ahead. See lib/frequent-jobs.ts.

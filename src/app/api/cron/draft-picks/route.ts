@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { serviceClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -17,10 +18,8 @@ export const maxDuration = 60;
  * came from while there is still time to trade it.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   const leagueId = process.env.LEAGUE_ID;
   if (!leagueId) return Response.json({ error: "LEAGUE_ID is not set" }, { status: 500 });

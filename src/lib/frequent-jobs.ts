@@ -7,8 +7,8 @@
  * minutes" schedule about ten times a day besides. They then ran from
  * vercel.json, until the project moved to Vercel's Hobby plan, which only runs
  * daily cron jobs. They now run from Supabase pg_cron (migration 0073), which
- * sends the same secret and x-vercel-cron-schedule header Vercel Cron did, so
- * everything below still applies. The daily runs stay in vercel.json.
+ * sends the x-vercel-cron-schedule header Vercel Cron did and a secret of its
+ * own (see cron-auth.ts), so everything below still applies. The daily runs stay in vercel.json.
  *
  * Off until the league turns them on, because on is a change the league will
  * notice: the week settles minutes after its last game rather than at the

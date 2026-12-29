@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { maybeRefreshScores, refreshScores, weekState, type RefreshResult } from "@/lib/live";
 import { frequentJobsOff, isFrequentRun } from "@/lib/frequent-jobs";
 import { playoffPowerOrder } from "@/lib/playoff-power-order";
@@ -23,10 +24,8 @@ export const maxDuration = 60;
  * else may run it, because it writes with the service key.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   // The every-few-minutes schedule does nothing until the league turns it on;
   // the daily run and a run by hand always go ahead. See lib/frequent-jobs.ts.

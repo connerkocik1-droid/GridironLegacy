@@ -216,7 +216,7 @@ export async function vapidAuthorization(
 }
 
 /**
- * The signing key, rebuilt from the two halves stored in the environment.
+ * The signing key, rebuilt from its two halves.
  *
  * Web Crypto will not import a bare P-256 scalar, so it goes in as a JWK with
  * the public point beside it — which is also a check worth having: a private
@@ -269,6 +269,9 @@ export async function sendPush(
   keys: VapidKeys,
   ttlSeconds = 4 * 60 * 60,
 ): Promise<PushResult> {
+  // Nothing else is ever posted to, and nothing else is worth keeping.
+  if (!isPushEndpoint(subscription.endpoint)) return { ok: false, status: 0, gone: true };
+
   try {
     const body = await encryptPayload(JSON.stringify(payload), subscription);
     const res = await fetch(subscription.endpoint, {
@@ -298,22 +301,93 @@ export async function sendPush(
   }
 }
 
-/** The configured keys, or null when push is not set up. */
+/** A contact, not a credential: who a push service should complain to. */
+const subject = () => process.env.VAPID_SUBJECT || "https://www.pylonn.app";
+
+/** The keys the environment names, or null when it names none. */
 export function vapidKeys(): VapidKeys | null {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
-  if (!publicKey || !privateKey) return null;
-
-  return {
-    publicKey,
-    privateKey,
-    // A push service wants somebody to complain to. The league's own address
-    // if it has one, and a harmless default if not — this is a contact, not a
-    // credential, and an absent one is not worth turning push off for.
-    subject: process.env.VAPID_SUBJECT || "mailto:commissioner@example.com",
-  };
+  return publicKey && privateKey ? { publicKey, privateKey, subject: subject() } : null;
 }
 
-export function isPushConfigured(): boolean {
-  return vapidKeys() != null;
+/** A fresh matched pair, in the form both the browser and the services expect. */
+export async function newVapidPair(): Promise<{ publicKey: string; privateKey: string }> {
+  const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+  const publicKey = bytesToBase64url(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+  const { d } = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  return { publicKey, privateKey: d as string };
+}
+
+interface KeyStore {
+  rpc(
+    name: "push_keys",
+    args: { p_public?: string; p_private?: string },
+  ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+}
+
+let kept: VapidKeys | null = null;
+
+/**
+ * The keys this league signs with.
+ *
+ * The environment's if it names a pair. Otherwise the league's own: made by
+ * the first server that needs one, and kept in the database where only the
+ * service key can ask for it. Nobody has to generate, copy or paste a secret,
+ * which is what kept notifications switched off for as long as they existed.
+ *
+ * Null when the database cannot say. Never a pair that was not kept: a phone
+ * signed up against that would be one nobody could reach again.
+ */
+export async function pushKeys(db: KeyStore): Promise<VapidKeys | null> {
+  const named = vapidKeys();
+  if (named) return named;
+  if (kept) return kept;
+
+  const read = async (args: { p_public?: string; p_private?: string }) => {
+    const { data, error } = await db.rpc("push_keys", args);
+    if (error) throw new Error(error.message);
+    const row = (Array.isArray(data) ? data[0] : data) as { public_key?: string; private_key?: string } | null | undefined;
+    return row?.public_key && row.private_key ? { publicKey: row.public_key, privateKey: row.private_key } : null;
+  };
+
+  try {
+    let pair = await read({});
+    if (!pair) {
+      const fresh = await newVapidPair();
+      pair = await read({ p_public: fresh.publicKey, p_private: fresh.privateKey });
+    }
+    if (pair) kept = { ...pair, subject: subject() };
+    return kept;
+  } catch (err) {
+    console.error("[push] no signing key", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** The services browsers actually hand out addresses on. */
+const SERVICES = ["push.apple.com", "fcm.googleapis.com", "android.googleapis.com", "push.services.mozilla.com", "notify.windows.com"];
+
+/**
+ * Whether an address belongs to a push service.
+ *
+ * The address comes from the browser and this server posts to it, so without
+ * this a signed-in manager could have the server call anywhere he liked.
+ */
+export function isPushEndpoint(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && !url.port && SERVICES.some((s) => url.hostname === s || url.hostname.endsWith(`.${s}`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What the worker is given to show. Lead changes replace one another and buzz
+ * again; two offers, or two men ruled out, are two notifications.
+ */
+export function pushMessage(m: { id: string; kind: string; title: string; body: string; href: string | null }) {
+  const live = m.kind === "scores";
+  return { title: m.title, body: m.body, href: m.href ?? "/", kind: m.kind, tag: live ? "scores" : m.id, renotify: live };
 }

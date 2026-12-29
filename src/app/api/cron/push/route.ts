@@ -1,4 +1,5 @@
-import { isPushConfigured, sendPush, vapidKeys } from "@/lib/push";
+import { cronRefused } from "@/lib/cron-auth";
+import { pushKeys, pushMessage, sendPush } from "@/lib/push";
 import { serviceClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -33,19 +34,14 @@ interface Claimed {
  * is the right worst case — the alternative is one that arrives twice.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-
-  const keys = vapidKeys();
-  // Nothing is claimed when push is off. Claiming first would mark messages
-  // sent that nobody could send, and they would never go out again.
-  if (!keys || !isPushConfigured()) {
-    return Response.json({ ok: false, reason: "push is not configured" });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   const db = serviceClient();
+  const keys = await pushKeys(db);
+  // Nothing is claimed without a key to sign with. Claiming first would mark
+  // messages sent that nobody could send, and they would never go out again.
+  if (!keys) return Response.json({ ok: false, reason: "there is no signing key" }, { status: 500 });
 
   const { data, error } = await db.rpc("claim_push", { p_limit: BATCH });
   if (error) {
@@ -75,14 +71,7 @@ export async function GET(req: Request) {
     batch.map(async (row) => {
       const result = await sendPush(
         { endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth },
-        {
-          title: row.title,
-          body: row.body,
-          href: row.href ?? "/",
-          // The kind is the notification's tag, so four scoring updates across
-          // an afternoon replace one another rather than stacking up.
-          kind: row.kind,
-        },
+        pushMessage(row),
         keys,
       );
       return { row, result };

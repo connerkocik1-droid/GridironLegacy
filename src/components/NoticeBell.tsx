@@ -6,6 +6,7 @@ import { useRefreshable } from "@/lib/use-refresh";
 import { useMe } from "@/lib/use-me";
 import { NoticeList, useNotices } from "./Notices";
 import OpenOffers, { useOpenOffers } from "./OpenOffers";
+import { PushPrompt } from "./PushSettings";
 import { hairline } from "./RowList";
 
 /**
@@ -68,6 +69,7 @@ export default function NoticeBell() {
         ? createPortal(
             <div ref={panel} role="dialog" aria-label="Notices" className="py-drop" data-panel="1" style={{ top }}>
               <OpenOffers offers={offers} onNavigate={() => setOpen(false)} />
+              <PushPrompt />
               <div style={{ padding: "10px 16px 14px", ...(count ? hairline : {}) }}>
                 <NoticeList onNavigate={() => setOpen(false)} />
               </div>

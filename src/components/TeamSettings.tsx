@@ -320,14 +320,14 @@ export default function TeamSettings({ manager }: { manager: EditableManager }) 
       ) : null}
 
       {/* -------------------------------------------- notifications --- */}
-      {/* Under email, because it is the same question asked of a different
-          device: what should reach you when the app is shut. */}
+      {/* Under email, because it is the same question: what should reach you
+          when the app is shut. */}
       <button
         onClick={() => show("push")}
         aria-expanded={section === "push"}
         style={{ ...menuButton, ...menuRowStyle(section === "push") }}
       >
-        <MenuLabel open={section === "push"}>Notify me on this device</MenuLabel>
+        <MenuLabel open={section === "push"}>Phone alerts</MenuLabel>
       </button>
 
       {section === "push" ? (

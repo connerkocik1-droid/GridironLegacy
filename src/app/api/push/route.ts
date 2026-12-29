@@ -1,5 +1,5 @@
-import { isPushConfigured } from "@/lib/push";
-import { isConfigured, serverClient } from "@/lib/supabase";
+import { isPushEndpoint, pushKeys } from "@/lib/push";
+import { isConfigured, serverClient, serviceClient } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -8,11 +8,14 @@ const NOT_CONFIGURED = Response.json(
   { status: 503 },
 );
 
-/** The four, and nothing else. A body naming another key changes nothing. */
-const KINDS = ["scores", "recap", "injuries", "projections"] as const;
+/** These, and nothing else. A body naming another key changes nothing. */
+const KINDS = ["trades", "scores", "recap", "injuries", "projections", "moves", "draft"] as const;
 type Kind = (typeof KINDS)[number];
 
 const COLUMN: Record<Kind, string> = {
+  trades: "push_trades",
+  moves: "push_moves",
+  draft: "push_draft",
   scores: "push_scores",
   recap: "push_recap",
   injuries: "push_injuries",
@@ -27,7 +30,7 @@ async function currentManager(db: Awaited<ReturnType<typeof serverClient>>) {
 
   const { data } = await db
     .from("managers")
-    .select("id, push_scores, push_recap, push_injuries, push_projections")
+    .select("id, push_trades, push_scores, push_recap, push_injuries, push_projections, push_moves, push_draft")
     .eq("auth_user_id", user.id)
     .single();
 
@@ -69,11 +72,13 @@ export async function GET(req: Request) {
     .select("endpoint", { count: "exact", head: true })
     .eq("manager_id", me.id);
 
+  const keys = await pushKeys(serviceClient());
+
   return Response.json({
-    configured: isPushConfigured(),
+    configured: keys != null,
     // The browser needs this to subscribe at all, and it is a public key —
     // its whole job is to be handed out.
-    publicKey: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null,
+    publicKey: keys?.publicKey ?? null,
     subscribed,
     devices: count ?? 0,
     prefs: {
@@ -81,6 +86,9 @@ export async function GET(req: Request) {
       recap: me.push_recap,
       injuries: me.push_injuries,
       projections: me.push_projections,
+      trades: me.push_trades,
+      moves: me.push_moves,
+      draft: me.push_draft,
     },
   });
 }
@@ -104,6 +112,9 @@ export async function POST(req: Request) {
 
   if (!endpoint || !p256dh || !auth) {
     return Response.json({ error: "A subscription needs an endpoint and both keys" }, { status: 400 });
+  }
+  if (!isPushEndpoint(endpoint)) {
+    return Response.json({ error: "That is not a push service this app knows" }, { status: 400 });
   }
 
   const { error } = await db.rpc("subscribe_push", {
@@ -138,7 +149,7 @@ export async function DELETE(req: Request) {
   return Response.json({ ok: true });
 }
 
-/** Changing which of the four are wanted. */
+/** Changing which of them are wanted. */
 export async function PATCH(req: Request) {
   if (!isConfigured()) return NOT_CONFIGURED;
 
@@ -153,7 +164,7 @@ export async function PATCH(req: Request) {
     return Response.json({ error: "Body must be JSON" }, { status: 400 });
   }
 
-  // Only the four, and only as booleans. Building the patch from a fixed list
+  // Only those, and only as booleans. Building the patch from a fixed list
   // rather than from the body means an extra key in the request is an extra
   // key in the request and not an update to a column nobody meant to expose.
   const patch: Record<string, boolean> = {};

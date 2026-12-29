@@ -957,7 +957,7 @@ select expect('none of the league''s machinery is open to either key',
       and p.proname in ('place_player', 'apply_trade', 'execute_trade', 'purge_league_season',
         'grade_week', 'start_playoffs', 'advance_playoffs', 'award_draft_picks',
         'set_draft_pick_order', 'notify_manager', 'enqueue_push', 'claim_notice_mail',
-        'claim_push', 'process_waivers', 'sync_player_health',
+        'claim_push', 'push_keys', 'is_cron_secret', 'process_waivers', 'sync_player_health',
         'sync_nfl_players', 'settle_scheduled_trades', 'snapshot_rosters', 'archive_season')
       and (has_function_privilege('anon', p.oid, 'EXECUTE')
         or has_function_privilege('authenticated', p.oid, 'EXECUTE'))), 0);

@@ -1245,7 +1245,7 @@ export function routes(page, over = {}) {
   // Notifications. Configured, this device not signed up, nothing chosen —
   // which is the state a manager opening the panel for the first time is in,
   // and the one whose copy has to make sense.
-  let pushPrefs = { scores: false, recap: false, injuries: false, projections: false };
+  let pushPrefs = { trades: false, scores: false, recap: false, injuries: false, projections: false, moves: false, draft: false };
   page.route("**/api/push**", (r) => {
     const method = r.request().method();
 
