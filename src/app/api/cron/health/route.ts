@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { fetchInjuryReport } from "@/lib/espn";
 import { syncReport } from "@/lib/injury-sync";
 import { serviceClient } from "@/lib/supabase";
@@ -25,10 +26,8 @@ export const maxDuration = 60;
  * the league on the strength of somebody else's bad afternoon.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   const db = serviceClient();
 

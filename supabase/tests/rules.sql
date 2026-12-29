@@ -5534,7 +5534,7 @@ select expect('and the manager who traded it away has none',
 insert into auth.users (id) values (:'PU'), (:'PU2');
 
 insert into leagues (id, name, season, commissioner_slot, settings)
-values (:'P', 'Pocket', 2030, 'AAA',
+values (:'P', 'Pocket', 2034, 'AAA',
         '{"starters":{"QB":1,"RB":1,"WR":1,"TE":1},"bench":20}'::jsonb);
 
 insert into managers (league_id, slot, name, franchise, auth_user_id) values
@@ -5870,7 +5870,7 @@ select expect('being ruled out is', push_injury_news(:'P'), 1);
 
 select expect('and it says what is wrong with him',
   (select title || ' / ' || body from push_outbox where league_id = :'P' and kind = 'injuries'),
-  'Pocket Hurt / Out — Hamstring.');
+  'Pocket Hurt / Out, hamstring.');
 
 select expect('the same news the next night is not news again', push_injury_news(:'P'), 0);
 
@@ -5896,6 +5896,142 @@ select expect('a man already on the reserve is not reported again', push_injury_
 select expect('and a fit player is never mentioned at all',
   (select count(*)::int from push_outbox
     where league_id = :'P' and body like '%Pocket Fine%'), 0);
+
+\echo ''
+\echo '--- the bell reaches the phone, for whoever asked ---'
+
+\o /dev/null
+delete from push_outbox where league_id = :'P';
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'trade', 'Bravo has offered you a trade.', '/trade-builder');
+\o
+
+select expect('a notice nobody asked to have pushed stays in the bell',
+  (select count(*)::int from push_outbox where league_id = :'P'), 0);
+
+\o /dev/null
+update managers set push_trades = true, push_moves = true, push_draft = true
+ where league_id = :'P' and slot = 'AAA';
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'trade', 'Bravo has offered you a trade.', '/trade-builder');
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'waiver', 'You won Pocket RB on waivers.', '/free-agents');
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'draft', 'You are on the clock.', '/draft');
+\o
+
+select expect('and once asked for, an offer, a claim and a pick are all pushed',
+  (select string_agg(kind || ': ' || title || ' / ' || body, '; ' order by kind) from push_outbox
+    where league_id = :'P'),
+  'draft: Your pick / You are on the clock.; moves: Waivers / You won Pocket RB on waivers.; '
+  || 'trades: Trade / Bravo has offered you a trade.');
+
+select expect('leading where the notice led',
+  (select href from push_outbox where league_id = :'P' and kind = 'trades'), '/trade-builder');
+
+\echo ''
+\echo '--- nothing in the middle of the night but a game and a draft ---'
+
+select expect('a claim settled at two in the morning waits',
+  push_waits('moves', '2027-01-05 02:00 America/Chicago'), true);
+select expect('until eight',
+  push_waits('moves', '2027-01-05 08:00 America/Chicago'), false);
+select expect('eleven at night is already late',
+  push_waits('recap', '2027-01-05 23:00 America/Chicago'), true);
+select expect('ten to is not',
+  push_waits('recap', '2027-01-05 22:50 America/Chicago'), false);
+select expect('a draft clock does not wait',
+  push_waits('draft', '2027-01-05 02:00 America/Chicago'), false);
+select expect('nor does a game that runs late',
+  push_waits('scores', '2027-01-05 23:30 America/Chicago'), false);
+
+\echo ''
+\echo '--- old news is not news ---'
+
+\o /dev/null
+delete from push_outbox where league_id = :'P';
+insert into nfl_games (id, season, week, season_type, starts_at, home_team, away_team, state, completed)
+values ('pocket-w1', 2034, 1, 2, now() - interval '30 days', 'SEA', 'DAL', 'post', true);
+\o
+
+select expect('somebody who signs up in March is not told how December went',
+  push_recap_news(:'P', 1), 0);
+
+\o /dev/null
+update nfl_games set starts_at = now() - interval '5 hours' where id = 'pocket-w1';
+insert into season_finish (league_id, season, place, manager_id, franchise)
+  select :'P', 2034, 1, id, franchise from managers where league_id = :'P' and slot = 'AAA';
+\o
+
+select expect('the title game brings the result and Season Wrapped',
+  push_recap_news(:'P', 1), 2);
+select expect('which says what it is and where to go',
+  (select title || ' ' || href from push_outbox where league_id = :'P' and dedupe = 'wrapped:2034'),
+  'Your 2034 Season Wrapped is ready /wrapped');
+select expect('once', push_recap_news(:'P', 1), 0);
+
+\o /dev/null
+delete from season_finish where league_id = :'P';
+delete from nfl_games where id = 'pocket-w1';
+delete from push_outbox where league_id = :'P';
+update roster_slots set lineup_slot = 'BENCH' where league_id = :'P' and player_name = 'Pocket Hurt';
+update nfl_players set injury_since = now() - interval '10 days' where name = 'Pocket Hurt';
+\o
+
+select expect('nor is a man who was hurt last week', push_injury_news(:'P'), 0);
+
+\echo ''
+\echo '--- one signing key, kept ---'
+
+\o /dev/null
+select * from push_keys('pub-1', 'priv-1');
+\o
+select expect('the first pair offered is the pair', (select public_key from push_keys()), 'pub-1');
+select expect('and a second never replaces it', (select public_key from push_keys('pub-2', 'priv-2')), 'pub-1');
+select expect('no secret means no caller is the jobs', is_cron_secret('anything'), false);
+
+\o /dev/null
+insert into vault.decrypted_secrets (name, decrypted_secret) values ('pylon_cron_secret', 'shh');
+\o
+select expect('with one, the right answer is the only answer',
+  array[is_cron_secret('shh'), is_cron_secret('shhh'), is_cron_secret(null)], array[true, false, false]);
+
+\echo ''
+\echo '--- and it goes when it happens ---'
+
+\o /dev/null
+delete from net.calls;
+begin;
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'trade', 'One.', '/trade-builder');
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'AAA'),
+                      'trade', 'Two.', '/trade-builder');
+commit;
+\o
+select expect('two messages in one breath send the queue once',
+  (select count(*)::int from net.calls where url like '%/api/cron/push'), 1);
+
+\o /dev/null
+delete from net.calls;
+select notify_manager(:'P', (select id from managers where league_id = :'P' and slot = 'BBB'),
+                      'trade', 'Three.', '/trade-builder');
+\o
+select expect('and a manager with nothing turned on sends nothing',
+  (select count(*)::int from net.calls), 0);
+
+\o /dev/null
+delete from vault.decrypted_secrets;
+\o
+select expect('a queue that cannot be sent still lets the trade through',
+  refuses(format('select notify_manager(%L, (select id from managers where league_id = %L and slot = %L), %L, %L, %L)',
+                 :'P', :'P', 'AAA', 'trade', 'Four.', '/trade-builder')), null);
+select expect('and the message is still there for the next run',
+  (select count(*)::int from push_outbox where league_id = :'P' and body = 'Four.'), 1);
+
+\o /dev/null
+delete from push_outbox where league_id = :'P';
+delete from net.calls;
+\o
 
 \echo ''
 \echo '════════ a trade is two managers ════════'

@@ -1,3 +1,4 @@
+import { cronRefused } from "@/lib/cron-auth";
 import { optimalLineup } from "@/lib/start-rate";
 import { proj } from "@/lib/roster";
 import { scoringOf } from "@/lib/scoring-format";
@@ -23,10 +24,8 @@ export const maxDuration = 60;
  * kickoff sends one message.
  */
 export async function GET(req: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  const refused = await cronRefused(req);
+  if (refused) return refused;
 
   const leagueId = process.env.LEAGUE_ID;
   if (!leagueId) return Response.json({ error: "LEAGUE_ID is not set" }, { status: 500 });

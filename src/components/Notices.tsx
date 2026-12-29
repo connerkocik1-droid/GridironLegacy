@@ -3,7 +3,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRefreshable } from "@/lib/use-refresh";
-import { useMe } from "@/lib/use-me";
 import { hairline, tint } from "./RowList";
 
 interface Notice {
@@ -91,7 +90,6 @@ async function markRead() {
 
 /** The list, as the avatar menu's Notices row opens it. */
 export function NoticeList({ onNavigate }: { onNavigate?: () => void }) {
-  const me = useMe();
   const { notices } = useNotices();
 
   // Opening it is reading it.
@@ -101,22 +99,6 @@ export function NoticeList({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <div style={{ fontSize: 12.5, color: "var(--text)" }}>
-      {/* Offered here, because this is the one moment a manager is
-          demonstrably reading their notices — and the offer is to get these
-          same ones by email. Gone the moment there is an address. */}
-      {me.status === "signed-in" && !me.manager?.email ? (
-        <Link
-          href="/my-team/edit"
-          onClick={onNavigate}
-          style={{ display: "block", padding: "4px 0 10px", fontSize: 12, color: "var(--ap-a300)", textDecoration: "none", lineHeight: 1.5 }}
-        >
-          Get these by email too →
-          <span style={{ display: "block", color: "var(--ap-n500)", marginTop: 2 }}>
-            So you hear about your pick when the site is closed.
-          </span>
-        </Link>
-      ) : null}
-
       {notices.length === 0 ? (
         <div style={{ fontSize: 12, color: "var(--ap-n400)", lineHeight: 1.55 }}>
           Nothing yet. This is where the league tells you it is your pick, that somebody has offered
@@ -128,7 +110,7 @@ export function NoticeList({ onNavigate }: { onNavigate?: () => void }) {
             <>
               <div style={{ lineHeight: 1.5 }}>{n.body}</div>
               <div style={{ fontSize: 12, color: "var(--ap-n500)", marginTop: 3 }}>
-                {n.kind.toUpperCase()} · {when(n.created_at)}
+                {when(n.created_at)}
               </div>
             </>
           );
