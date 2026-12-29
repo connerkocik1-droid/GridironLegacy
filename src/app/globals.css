@@ -610,7 +610,7 @@ a:hover {
 
 /* The nav is sticky at the top, so without this it sits under the clock. */
 .gl-nav {
-  padding-top: env(safe-area-inset-top) !important;
+  padding-top: calc(var(--py-drop) + env(safe-area-inset-top)) !important;
   padding-left: env(safe-area-inset-left) !important;
   padding-right: env(safe-area-inset-right) !important;
 }
