@@ -1,8 +1,11 @@
 /* The new look's own pieces: the header row, the segmented views, and the
    frame every rebuilt screen sits in. Colours come from theme.css. */
 
-/* --------------------------------------------------------------- header --- */
-.gl-navcard { padding: 0 0 0 14px; }
+/* --------------------------------------------------------------- header ---
+   How far the row sits below the clock, or the top of the window. The screens
+   take it off their height, so they still fit. */
+:root { --py-drop: 12px; }
+.gl-navcard { padding: 0 2px 0 16px; }
 .py-bell { position: relative; margin-left: auto; width: 32px; height: 44px; margin-right: 4px; flex: none; padding: 0; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
 .py-count { position: absolute; left: 18px; top: 6px; min-width: 15px; height: 15px; box-sizing: border-box; padding: 0 3px; border-radius: 8px; background: #fff; color: #0b2a33; font-size: 11px; line-height: 15px; font-weight: 700; text-align: center; box-shadow: 0 0 0 1.5px #0f3a45, 0 0 9px rgba(255, 255, 255, .45); }
 .py-dot { position: absolute; left: 21px; top: 10px; width: 8px; height: 8px; border-radius: 50%; background: var(--ap-accent); box-shadow: 0 0 8px var(--ap-accent); }
@@ -24,7 +27,7 @@
    One phone, no scrolling: the frame is what the header and the bar leave, and
    the list inside it shares out the height. A phone too short for the least
    the screen can be scrolls rather than squashing. */
-.py-screen { box-sizing: border-box; max-width: 560px; margin: 0 auto; min-height: var(--py-least, 560px); height: calc(var(--screen) - 44px - env(safe-area-inset-top)); max-height: 860px; padding: 4px 16px 6px; display: flex; flex-direction: column; font-size: 14px; line-height: 1.25; }
+.py-screen { box-sizing: border-box; max-width: 560px; margin: 0 auto; min-height: var(--py-least, 560px); height: calc(var(--screen) - 44px - var(--py-drop) - env(safe-area-inset-top)); max-height: 860px; padding: 12px 16px 6px; display: flex; flex-direction: column; font-size: 14px; line-height: 1.25; }
 .py-screen h1, .py-screen h2, .py-screen p { margin: 0; }
 .py-screen button { font: inherit; color: inherit; min-height: 0; }
 .py-head { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 22px; white-space: nowrap; }
