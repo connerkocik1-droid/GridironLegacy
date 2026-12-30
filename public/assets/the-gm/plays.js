@@ -69,36 +69,44 @@ const PB={
   if(g.po){g.t=900;g.cr=0;return}if(g.dr)PB.end(g,'END','Overtime runs out');PB.over(g)},
  td(S,c,g,i,x,e){PB.pts(g,i,6);g.tdx=x;g.tde=e;const dec=g.q>4&&(g.otd+1>=2&&g.sc[i]>g.sc[1-i]||g.dr&&g.dr.i!==i)||g.q===4&&g.t<=0&&g.sc[i]>g.sc[1-i];if(dec){PB.end(g,'TD',x,e);return PB.over(g)}g.pos=i;g.ph='pat';g.cr=0},
  timeout(g,i){if(g.to[i]>0&&g.cr&&g.ph==='snap'){g.to[i]--;g.cr=0;g.pl.length&&(g.pl[0].v=(g.pl[0].v?g.pl[0].v+' ':'')+'Timeout.');return true}return false},
+ // The clock between plays. False if the half or the game ran out before the ball was snapped
+ wait(S,c,g,k,hum){const i=g.pos,j=1-i;if(g.cr){const lt=PB.late(g,i),tp=k==='spike'?'h':hum?g.tp:lt?'h':PB.ahead(g,i)?'b':'n',half=g.q===2||g.q>=4;if(half&&g.t<150&&g.to[j]>0&&g.sc[j]<g.sc[i]&&g.q>=4&&j!==c.me)PB.timeout(g,j);else if(!hum&&half&&lt&&g.t<75&&g.t>4&&g.to[i]>0&&i!==c.me)PB.timeout(g,i);
+   if(g.cr){const b=g.t,x=k==='fg'?Math.min(12,Math.max(1,b-3)):ri(...TEMPO[tp]);g.t=half&&b>120&&b-x<120?120:b-x;g.cr=0;if(g.t<=0){g.t=0;const go=g.q===1||g.q===3||g.q>4&&g.po;PB.clockOut(S,c,g);if(!go)return false}}}return true},
  // One event: a snap, a try after a touchdown or a kickoff
- step(S,c,g,co,cd){
+ // res is what happened when you played the snap yourself; without it the engine rolls the result
+ step(S,c,g,co,cd,res){
   const i=g.pos,j=1-i,me=c.L[i],op=c.L[j],qb=me.qb,nm=p=>p?last(p.n):'';
   if(g.ph==='over')return;
-  if(g.ph==='pat'){const k=co||PB.auto(g,c);let ok;if(k==='two'){ok=Math.random()<clamp(.47+(c.U[i].o-c.U[j].d)*.008,.3,.65);if(ok)PB.pts(g,i,2)}else{ok=Math.random()<clamp(.945+((me.k?me.k.o:66)-85)*.0015,.88,.99);if(ok)PB.pts(g,i,1)}
+  if(g.ph==='pat'){const k=co||PB.auto(g,c);let ok;if(res)ok=res.ok;if(res){if(ok)PB.pts(g,i,k==='two'?2:1)}else if(k==='two'){ok=Math.random()<clamp(.47+(c.U[i].o-c.U[j].d)*.008,.3,.65);if(ok)PB.pts(g,i,2)}else{ok=Math.random()<clamp(.945+((me.k?me.k.o:66)-85)*.0015,.88,.99);if(ok)PB.pts(g,i,1)}
    PB.say(g,k==='two'?(ok?'Two-point try is good':'Two-point try fails'):(ok?'Extra point is good':'Extra point is no good'),'',ok?'':'bad');PB.end(g,'TD',g.tdx+(k==='two'?ok?', two-point try good':', two-point try fails':ok?'':', extra point missed'),g.tde);if(PB.won(g))return PB.over(g);
    if(g.q===4&&g.t<300&&g.t>0&&g.sc[i]<g.sc[j]){g.ph='ko';return}return PB.then(S,c,g,()=>PB.kick(S,c,g,i))}
   if(g.ph==='ko'){const k=co||PB.auto(g,c);PB.kick(S,c,g,i,k==='onside');if(g.t<=0)PB.clockOut(S,c,g);return}
   let k=co||PB.auto(g,c);const d=cd||g.ai.d,hum=!!co,dv=(i===c.me?'They called ':'You called ')+DP[d][0].toLowerCase()+'.';
   // An offense goes looking for the counter when you sit in one defense
   g.seen[j].push(d);if(g.seen[j].length>8)g.seen[j].shift();
-  // Clock between plays
-  if(g.cr){const lt=PB.late(g,i),tp=k==='spike'?'h':hum?g.tp:lt?'h':PB.ahead(g,i)?'b':'n',half=g.q===2||g.q>=4;if(half&&g.t<150&&g.to[j]>0&&g.sc[j]<g.sc[i]&&g.q>=4&&j!==c.me)PB.timeout(g,j);else if(!hum&&half&&lt&&g.t<75&&g.t>4&&g.to[i]>0&&i!==c.me)PB.timeout(g,i);
-   if(g.cr){const b=g.t,x=k==='fg'?Math.min(12,Math.max(1,b-3)):ri(...TEMPO[tp]);g.t=half&&b>120&&b-x<120?120:b-x;g.cr=0;if(g.t<=0){g.t=0;const go=g.q===1||g.q===3||g.q>4&&g.po;PB.clockOut(S,c,g);if(!go)return}}}
+  if(!PB.wait(S,c,g,k,hum))return;
   g.dr.n++;const use=(s,run)=>{const b=g.t;g.t=Math.max(0,g.t-s);if((g.q===2||g.q===4)&&b>120&&g.t<=120)run=0;g.cr=run?1:0};
   const fin=()=>{if(g.ph==='over')return;if(g.ph==='snap'&&g.t<=0)PB.clockOut(S,c,g);if(g.ph==='snap')PB.ready(S,c,g)};
   const turn=(r,x,yl,p)=>{const at=g.yl;g.dn=Math.min(4,g.dn);PB.end(g,r,x,at);if(g.q>4&&g.otd>=2&&g.sc[0]!==g.sc[1])return PB.over(g);PB.then(S,c,g,()=>PB.drive(S,c,g,p==null?j:p,yl))};
   if(k==='punt'){g.dr.n--;const net=Math.round(rnd(36,48)+((me.p?me.p.o:66)-80)*.1),y=100-g.yl-net,x=nm(me.p)+' punts '+(y<=0?'into the end zone':net+' yards');PB.add(g,me.p,'pu',1);PB.say(g,x,'','');use(ri(6,10));return turn('PUNT',g.dr.n<=3?'Three and out, punt':'Drive stalls, punt',y<=0?20:clamp(y,3,80))}
-  if(k==='fg'){g.dr.n--;const ds=100-g.yl+17,ok=Math.random()<PB.fg(g,c,i);PB.add(g,me.k,'fa',1);use(5);const y=g.yl;if(ok){PB.add(g,me.k,'fm',1);PB.pts(g,i,3);PB.say(g,nm(me.k)+' is good from '+ds,'+3','big');PB.end(g,'FG',nm(me.k)+' good from '+ds,y);if(PB.won(g))return PB.over(g);if(g.q===4&&g.t<300&&g.t>0&&g.sc[i]<g.sc[j]){g.ph='ko';return}return PB.then(S,c,g,()=>PB.kick(S,c,g,i))}
+  if(k==='fg'){g.dr.n--;const ds=100-g.yl+17,ok=res?res.ok:Math.random()<PB.fg(g,c,i);PB.add(g,me.k,'fa',1);use(5);const y=g.yl;if(ok){PB.add(g,me.k,'fm',1);PB.pts(g,i,3);PB.say(g,nm(me.k)+' is good from '+ds,'+3','big');PB.end(g,'FG',nm(me.k)+' good from '+ds,y);if(PB.won(g))return PB.over(g);if(g.q===4&&g.t<300&&g.t>0&&g.sc[i]<g.sc[j]){g.ph='ko';return}return PB.then(S,c,g,()=>PB.kick(S,c,g,i))}
    PB.say(g,nm(me.k)+' misses from '+ds,'','bad');return turn('MISS',nm(me.k)+' misses from '+ds,Math.max(20,100-y+7))}
   if(k==='kneel'){PB.say(g,nm(qb)+' takes a knee',-1);use(2,1);g.tp=hum?'b':g.tp;g.yl=Math.max(1,g.yl-1);g.tg++;if(++g.dn>4)return turn('DOWNS','Takes a knee',100-g.yl);return fin()}
   if(k==='spike'){PB.say(g,nm(qb)+' spikes it','');use(2);if(++g.dn>4)return turn('DOWNS','Turned over on downs',100-g.yl);return fin()}
   // Flags
-  const pen=Math.random();if(pen<.05){const L=pen<.016?['False start',-5]:pen<.027?['Holding on the offense',-10]:pen<.037?['Offside, defense',5]:OP[k][0]==='pass'?['Pass interference',ri(7,22),1]:['Defensive holding',5,1];let y=L[1];if(y<0)y=-Math.min(-y,Math.floor(g.yl/2));else y=Math.min(y,99-g.yl);PB.say(g,'Flag. '+L[0],y,y<0?'bad':'');g.dr.n--;g.yl+=y;g.tg-=y;if(L[2]||g.tg<=0){g.dn=1;g.tg=Math.min(10,100-g.yl)}use(L[1]===-10||L[2]?5:0);return fin()}
+  const pen=Math.random();if(!res&&pen<.05){const L=pen<.016?['False start',-5]:pen<.027?['Holding on the offense',-10]:pen<.037?['Offside, defense',5]:OP[k][0]==='pass'?['Pass interference',ri(7,22),1]:['Defensive holding',5,1];let y=L[1];if(y<0)y=-Math.min(-y,Math.floor(g.yl/2));else y=Math.min(y,99-g.yl);PB.say(g,'Flag. '+L[0],y,y<0?'bad':'');g.dr.n--;g.yl+=y;g.tg-=y;if(L[2]||g.tg<=0){g.dn=1;g.tg=Math.min(10,100-g.yl)}use(L[1]===-10||L[2]?5:0);return fin()}
   const M=DM[d],O=OP[k],E=c.E[i],D=(c.U[i].o-c.U[j].d),n=g.cnt[i],tot=n[0]+n[1];n[O[0]==='run'?0:1]++;if(k==='deep')n[2]++;
   // Defenses sit on a play they have seen too often in your last eight calls
   const rc=g.rec[i],stale=Math.max(0,rc.filter(z=>z===k).length-2);rc.push(k);if(rc.length>8)rc.shift();const room=100-g.yl;
   let y=0,x='',run=1,car=null,big='';const df=(w)=>wpick(op.df,w);
-  const tack=()=>PB.add(g,df(p=>p.p==='LB'?1.9:p.p==='S'?1.7:p.p==='CB'?1.1:.8),'tk',1);
-  if(O[0]==='run'){const A=E.run*.25+D*.85,m=RM[k];car=k==='sneak'?qb:wpick(me.rb.length?me.rb:me.wr,p=>Math.pow(Math.max(1,p.o-55),1.3)*(p===me.rb[0]?1.3:1));
+  const tack=()=>PB.add(g,res&&res.df||df(p=>p.p==='LB'?1.9:p.p==='S'?1.7:p.p==='CB'?1.1:.8),'tk',1);
+  if(res){y=res.y;car=res.car||null;const live=!res.ob;
+   if(res.k==='sack'){const w=res.df||op.df[0];PB.add(g,w,'sk',1);PB.add(g,qb,'sx',1);use(ri(5,8),1);x=nm(w)+' sacks '+nm(qb);car=null;if(Math.random()<.05&&g.yl+y>0){g.yl=clamp(g.yl+y,1,99);PB.say(g,x+', and strips the ball',y,'bad',dv);return turn('FUM',nm(qb)+' strip-sacked by '+nm(w),100-g.yl)}big='bad'}
+   else if(res.k==='inc'){use(ri(4,7));x=nm(qb)+(res.w?' misses '+nm(res.w):' throws it away');y=0;run=2}
+   else if(res.k==='int'){const z=res.df,ret=ri(0,14),sp=clamp(100-g.yl-Math.min(res.air,room+8),-9,99);PB.add(g,z,'in',1);PB.add(g,qb,'ix',1);use(ri(6,10));x=nm(z)+' intercepts '+nm(qb);PB.say(g,x,'','bad',dv);return turn('INT',x,sp<=0?20:clamp(sp+ret,1,95))}
+   else{use(ri(5,8),live);if(res.k==='comp'){PB.add(g,car,'re',1);PB.add(g,car,'rv',y);PB.add(g,qb,'py',y);x=nm(qb)+' to '+nm(car)}else x=res.k==='scr'?nm(qb)+' scrambles':nm(car)+(k==='sneak'?' sneaks':k==='out'?' outside':k==='draw'?' on the draw':' up the middle');
+    if(res.fum&&y<room&&g.yl+y>0){const w=res.df;if(res.k!=='comp')PB.add(g,car,'ry',y);PB.say(g,nm(car)+' fumbles, '+nm(w)+' recovers','','bad',dv);g.yl=clamp(g.yl+y,1,99);return turn('FUM',nm(car)+' fumbles, '+nm(w)+' recovers',100-g.yl)}}}
+  else if(O[0]==='run'){const A=E.run*.25+D*.85,m=RM[k];car=k==='sneak'?qb:wpick(me.rb.length?me.rb:me.wr,p=>Math.pow(Math.max(1,p.o-55),1.3)*(p===me.rb[0]?1.3:1));
    let b=m[0]-stale*.32+A*.07+(k==='sneak'?0:M[0])+(k==='draw'?d==='blitz'?2.6:d==='shell'||d==='prev'?.6:d==='box'?-.6:0:0)+(k==='in'&&g.tg<=2?-.3:0);y=Math.round(b+gauss()*m[1]);if(Math.random()<m[2]*(1+A*.03)*(d==='box'?.75:d==='blitz'?1.5:1))y+=Math.round(5-Math.log(1-Math.random())*8.5);if(k==='sneak')y=clamp(y,-1,4);y=Math.max(y,-6);
    use(ri(5,8),Math.random()>.1);if(Math.random()<.0085&&y<room){const w=df(p=>Math.max(1,p.o-55));PB.add(g,car,'ry',y);PB.say(g,nm(car)+' fumbles, '+nm(w)+' recovers','','bad',dv);g.yl=clamp(g.yl+y,1,99);return turn('FUM',nm(car)+' fumbles, '+nm(w)+' recovers',100-g.yl)}
    x=nm(car)+(k==='sneak'?' sneaks':k==='draw'?' on the draw':k==='out'?' outside':' up the middle')}
@@ -114,9 +122,9 @@ const PB={
      x=nm(z)+' intercepts '+nm(qb);PB.say(g,x,'','bad',dv);return turn('INT',x,sp+Math.min(ret,99)>99?80:sp+Math.min(ret,25))}
     if(q<ip+cp){let yac=Math.round(-Math.log(1-Math.random())*m[3]*(1+A*.012)*(d==='shell'||d==='prev'?.8:1)+(k==='screen'?d==='blitz'?4.5:d==='press'||d==='box'?-1.5:0:0));y=Math.min(room,air+yac);car=w;PB.add(g,w,'re',1);PB.add(g,w,'rv',y);PB.add(g,qb,'py',y);use(ri(5,8),Math.random()>(g.tp==='h'||PB.late(g,i)?.3:.13));x=nm(qb)+' to '+nm(w)+(k==='screen'?' on the screen':k==='deep'?' down the field':k==='pa'?' off play action':'')}
     else{use(ri(4,7));x=nm(qb)+(Math.random()<.3?' throws it away':' misses '+nm(w)+(k==='deep'?' deep':''));y=0;run=2}}}
-  y=Math.min(y,room);if(O[0]==='run'||car===qb){PB.add(g,car,'ry',y)}
+  y=Math.min(y,room);if(car&&run!==2&&(res?res.k!=='comp':O[0]==='run'||car===qb)){PB.add(g,car,'ry',y)}
   if(run!==2&&big!=='bad')tack();
-  if(y>=room){const ps=O[0]==='pass'&&car!==qb;PB.add(g,car,ps?'ct':'rt',1);if(ps)PB.add(g,qb,'pt',1);const tx=ps?nm(qb)+' to '+nm(car)+', '+y+'-yard touchdown':nm(car)+' runs it in from '+y;PB.say(g,tx,'+'+y,'td',dv);return PB.td(S,c,g,i,tx,100)}
+  if(y>=room){const ps=res?res.k==='comp':O[0]==='pass'&&car!==qb;PB.add(g,car,ps?'ct':'rt',1);if(ps)PB.add(g,qb,'pt',1);const tx=ps?nm(qb)+' to '+nm(car)+', '+y+'-yard touchdown':nm(car)+' runs it in from '+y;PB.say(g,tx,'+'+y,'td',dv);return PB.td(S,c,g,i,tx,100)}
   if(g.yl+y<=0){PB.pts(g,j,2);PB.say(g,x+'. Safety','','bad',dv);PB.end(g,'SAF','Safety',1);if(g.q>4)return PB.over(g);return PB.then(S,c,g,()=>PB.drive(S,c,g,j,ri(35,45)))}
   PB.say(g,x+(run===2?', incomplete':''),run===2?'':y,big||(y>=15?'big':''),dv);
   if(g.pos!==c.me)g.pl[0].v=O[1]+'. '+g.pl[0].v;

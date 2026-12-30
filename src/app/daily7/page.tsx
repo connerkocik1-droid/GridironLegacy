@@ -35,7 +35,7 @@ export default async function Daily7Page() {
       {manager ? (
         <Nav current="/minigames" />
       ) : (
-        <header style={{ maxWidth: 900, margin: "0 auto", padding: "14px 14px 2px", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+        <header style={{ maxWidth: 900, margin: "0 auto", padding: "8px 14px 0", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
           <span style={{ fontSize: 15, fontWeight: 500 }}>Daily 7&rsquo;s</span>
           <Link href="/" style={{ fontSize: 12, color: "var(--ap-n400)", textDecoration: "none", padding: "8px 0" }}>Pylon Fantasy</Link>
         </header>

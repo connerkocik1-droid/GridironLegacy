@@ -850,6 +850,8 @@ button[disabled]:active {
      ones whose content fits with a hundred pixels spare. */
   html[data-tabbar] {
     --screen: calc(100dvh - 58px - env(safe-area-inset-bottom));
+    /* For anything that sticks to the bottom of the screen above it. */
+    --tab-bar: 58px;
   }
 
   /* The add-to-home-screen hint sits above the bar rather than behind it. */

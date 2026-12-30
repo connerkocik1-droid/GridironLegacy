@@ -503,6 +503,13 @@ export default function Daily7() {
   }) : "";
   const them = game.rival ? replay(deal, game.rival) : null;
   const theirs = them?.coach ? { coach: them.coach, players: them.players, score: scoreFrom(totalOf(them.coach, them.players), field) } : null;
+  // A phone has a share sheet with everybody's group chat in it. A laptop's is
+  // no better than the clipboard, so it keeps the copy button.
+  const sheet = typeof navigator.share === "function" && window.matchMedia("(pointer: coarse)").matches;
+  const share = async () => {
+    try { await navigator.share({ text }); }
+    catch (e) { if ((e as Error).name !== "AbortError") await copy(); }
+  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setCopied("Copied, ready to paste"); }
     catch { setCopied("Select the text below"); }
@@ -531,7 +538,8 @@ export default function Daily7() {
             ) : null}
           </div>
           <div className={s.acts}>
-            <button type="button" className={s.go} onClick={copy}>{copied || (theirs ? "Copy your reply" : "Copy score to text")}</button>
+            {sheet ? <button type="button" className={s.go} onClick={share}>{theirs ? "Share your reply" : "Share your score"}</button> : null}
+            <button type="button" className={sheet ? s.quiet : s.go} onClick={copy}>{copied || (theirs ? "Copy your reply" : "Copy score to text")}</button>
           </div>
           <div className={`${s.panel} ${s.share}`}>
             <p>{text}</p>
