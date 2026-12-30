@@ -175,3 +175,14 @@ select.btn{background:var(--solid)}option{background:var(--solid);color:var(--te
 @media (max-width:900px){.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.top>:nth-child(3){text-align:right}.top .capn{font-size:21px}.sb .sc .big:not(.chip){font-size:46px}.sb .chip.big{min-width:54px;height:38px;font-size:17px}.t td .btn.sm{min-height:44px}:root[data-skin=retro] .top .capn{font-size:15px}:root[data-skin=retro] .tn{font-size:12px}}
 @media (max-width:900px){.top .mk{display:none}.top .chip.big{min-width:48px;height:36px;font-size:16px}.top .mu{font-size:13px}.tn{font-size:16px}}
 :root[data-skin=retro] .lp .big:not(.chip){font-size:24px}
+/* On the field */
+.af{display:flex;flex-direction:column;gap:8px}.afx{position:relative;overflow:hidden;border-radius:6px;border:1px solid var(--i12);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair;background:#2b3142}.afx:focus-visible{outline:2px solid var(--a4);outline-offset:2px}
+.afc{display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+.afi{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;min-height:22px}.afi b{white-space:nowrap}.afi span{color:var(--n4);font-size:14px;text-align:right}
+.arc .sit>:first-child{display:none}.arc .sit{justify-content:flex-start}.arc .sit:not(:has(button)){display:none}
+@media (max-width:900px){.afi{display:block;min-height:42px}.afi b,.afi span{display:block;text-align:left}.afb{gap:6px;flex-wrap:nowrap!important}.afb .btn{flex:1 1 0;min-width:0;padding-inline:6px}
+.arc .cg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.arc .pc{min-height:46px;padding:6px 8px;justify-content:center}.arc .pc span,.arc .pc em{display:none}.arc .pc b{font-size:14px;line-height:1.2}.arc .pc[aria-pressed=true]{background:var(--t18)}}
+.arc .pc[aria-pressed=true]{border-color:var(--a3);box-shadow:inset 0 0 0 1px var(--a3)}
+.afb .btn{min-width:112px;min-height:44px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.arc.col,.gm .col:has(>.sit){gap:14px}.arc>[aria-live]{order:3}
