@@ -154,6 +154,7 @@ function toDraft(seed: number): LeagueState {
   // Every computer pick is the top of that club's own board at the moment it picks.
   let followed = 0;
   let aiPicks = 0;
+  let traded = 0;
   const firstTops = new Map<string, string[]>();
   for (const t of Object.keys(league.teams)) firstTops.set(t, boardFor(league, t).slice(0, 10).map((e) => e.id));
   let guard = 0;
@@ -164,12 +165,15 @@ function toDraft(seed: number): LeagueState {
       makePick(league, mine);
       continue;
     }
+    const before = slot.team;
     const top = boardFor(league, slot.team, indexByTeam(league))[0].id;
     runDraft(league, "next");
+    // A club that traded up to this slot picks off its own board, read after the deal.
+    if (slot.team !== before) { traded++; continue; }
     aiPicks++;
     if (slot.player === top) followed++;
   }
-  eq(`every computer pick is the top of its own board (${followed} of ${aiPicks})`, followed, aiPicks);
+  eq(`every computer pick is the top of its own board (${followed} of ${aiPicks}, ${traded} traded slots)`, followed, aiPicks);
   const tops = [...firstTops.values()];
   const sameTop10 = tops.every((t) => t.join() === tops[0].join());
   ok("clubs' boards differ", !sameTop10);

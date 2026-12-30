@@ -245,11 +245,13 @@ export function decide(state: LeagueState): void {
   if (!off) return;
   const ids = Object.keys(off.market).filter((id) => off.market[id].bids.length)
     .sort((a, b) => state.players[b].ovr - state.players[a].ovr);
+  // A signing only moves the one player, so the index follows him rather than being rebuilt.
+  const index = indexByTeam(state);
+  const order = new Map(Object.keys(state.players).map((id, i) => [id, i]));
   for (const id of ids) {
     const e = off.market[id];
     const p = state.players[id];
     if (!p || !(p.status === "FA" || e.rfa)) { delete off.market[id]; continue; }
-    const index = indexByTeam(state);
     const ranked = e.bids
       .map((b) => ({ b, worth: offerWorth(p as Player, state.season, b.offer, pitchFor(state, b.team, p, e.from, index), e.personality) }))
       .sort((x, y) => y.worth - x.worth);
@@ -257,14 +259,31 @@ export function decide(state: LeagueState): void {
     for (const { b, worth } of ranked) {
       if (worth < bar) break;
       if (canAfford(state, b.team, b.offer, index)) { e.bids = e.bids.filter((x) => x !== b); continue; }
+      const was = p.team;
       if (e.rfa && e.rfa.team !== b.team) {
         offerSheet(state, id, b, index);
       } else {
         signOffer(state, b.team, id, b.offer);
       }
+      moveInIndex(index, order, p, was);
       break;
     }
   }
+}
+
+/** Keeps a team index right after one player changes clubs, in the order a rebuild would give. */
+function moveInIndex(index: TeamIndex, order: Map<string, number>, p: LeaguePlayer, was: string | null): void {
+  if (was === p.team) return;
+  if (was) {
+    const from = index.get(was);
+    const i = from?.indexOf(p) ?? -1;
+    if (i >= 0) from!.splice(i, 1);
+  }
+  const to = p.team ? index.get(p.team) : undefined;
+  if (!to) return;
+  const rank = order.get(p.id) ?? Infinity;
+  const at = to.findIndex((q) => (order.get(q.id) ?? Infinity) > rank);
+  to.splice(at < 0 ? to.length : at, 0, p);
 }
 
 /**

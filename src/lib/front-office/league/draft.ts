@@ -25,7 +25,7 @@
  * position, with its GM's judgement in the mix. The user picks when on the
  * clock, or lets the staff pick from the user's board.
  */
-import { clamp, gauss, seeded, type Rng } from "../rng";
+import { clamp, fromState, gauss, seeded, type Rng } from "../rng";
 import { initialPotential } from "../development";
 import { rookieDeal } from "../contracts";
 import { ovrFromPick, seasonAge } from "../ratings";
@@ -36,6 +36,7 @@ import { POSITIONS, type Pos } from "../types";
 import { gmSkill, hashOf } from "./market";
 import { inventName } from "./names";
 import { STARTERS, addEvent, indexByTeam, rosterOf, type TeamIndex } from "./roster";
+import { aiDraftTrade } from "./trades";
 import type { LeaguePlayer, LeagueState, LiveDraft, Prospect, ScoutingState } from "./state";
 
 /**
@@ -455,17 +456,26 @@ export function autoPick(state: LeagueState, index = indexByTeam(state)): string
  * every pick is in.
  */
 export function runDraft(state: LeagueState, until: "user" | "next" | "end"): boolean {
-  const index = indexByTeam(state);
+  let index = indexByTeam(state);
+  const rng = fromState(state.rng);
   let made = 0;
   for (;;) {
-    const slot = onTheClock(state);
+    let slot = onTheClock(state);
     if (!slot) return true;
     if (until === "user" && slot.team === state.userTeam) return false;
     if (until === "next" && made > 0) return false;
+    // Now and then a club further back moves up into this pick.
+    if (slot.team !== state.userTeam && slot.round <= 4 && rng() < DRAFT_TRADE_CHANCE && aiDraftTrade(state, rng)) {
+      index = indexByTeam(state);
+      slot = onTheClock(state)!;
+    }
     autoPick(state, index);
     made++;
   }
 }
+
+/** Chance a pick in the first four rounds is traded on the clock. */
+export const DRAFT_TRADE_CHANCE = 0.06;
 
 /**
  * Close the draft: the rest of the class become undrafted free agents, the

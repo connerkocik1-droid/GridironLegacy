@@ -17,6 +17,7 @@ import {
 import { capView, freeAgencyView, offerPreview, talkView } from "../lib/front-office/league/office-views";
 import { setDepth } from "../lib/front-office/league/roster";
 import type { LeagueState } from "../lib/front-office/league/state";
+import { findAtPosition, finishDeal, previewTrade, proposeTrade, setBlock, shopAsset, targetAsset, tradesView } from "../lib/front-office/league/trades";
 import { homeView, leagueView, rosterView, saveMeta } from "../lib/front-office/league/views";
 import { compressSave, decompressSave, fromSave, toSave } from "../lib/front-office/save/serialize";
 import { deleteSlot, listSlots, readSlot, writeSlot, type SlotMeta } from "../lib/front-office/save/store";
@@ -213,6 +214,31 @@ async function handle(c: Command, progress: (text: string) => void): Promise<[un
       runDraft(s, c.until);
       await persist();
       return [null];
+    }
+    case "trades":
+      return [tradesView(need(), c.partner)];
+    case "tradePreview":
+      return [previewTrade(need(), c.deal)];
+    case "proposeTrade": {
+      const s = need();
+      const line = proposeTrade(s, c.deal);
+      await persist();
+      return [line];
+    }
+    case "setBlock": {
+      const s = need();
+      setBlock(s, c.ids);
+      await persist();
+      return [null];
+    }
+    case "tradeFinder": {
+      const s = need();
+      const f = c.find;
+      if (f.kind === "shop") return [shopAsset(s, f.id)];
+      if (f.kind === "position") return [findAtPosition(s, f.pos)];
+      if (f.kind === "target") { const d = targetAsset(s, f.partner, f.id); return [d ? [d] : []]; }
+      const d = finishDeal(s, f.deal);
+      return [d ? [d] : []];
     }
     case "home":
       return [homeView(need())];
