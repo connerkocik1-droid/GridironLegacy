@@ -20,6 +20,7 @@ class Safe extends React.Component{constructor(p){super(p);this.state={e:null}}s
 class App extends React.Component{
  constructor(props){super(props);this.state={v:0,scr:'boot',bootT:'Loading the league',tab:'office',sel:null,pos:'ALL',sort:'o',desc:true,off:true,dp:'QB',tt:null,ma:[],th:[],lg:'st',lw:0,pr:null,po:0,note:'',cf:'',plan:{o:'bal',d:'bal'},live:null,deals:null,saves:[],set:{speed:850,real:true},ds:'need',dto:'',ny:2014,nm:'off',err:'',busy:false,gm:false,sm:false,sw:'',sync:'',ct:'sign',cm:'keep',cr:0,sk:{},ps:'even',pg:1,re:false,rf:1};this.S=null;this.id=null;this.mainRef=e=>{this.main=e};this.afRef=e=>AR.mount(e,this)}
  async componentDidMount(){
+  const out=()=>{if(document.visibilityState==='hidden'&&this.dirty)this.flush()};document.addEventListener('visibilitychange',out);window.addEventListener('pagehide',()=>{if(this.dirty)this.flush()});
   try{await BE.league()}catch(e){return this.setState({bootT:'The league data did not load. Reload the page to try again.'})}
   const show=async()=>{const set=await BE.settings();let saves=[];try{saves=await BE.list()}catch(e){}this.setState({saves,set})};
   await show();this.setState({scr:'home'});
@@ -31,12 +32,12 @@ class App extends React.Component{
  render(){return VIEW(this.renderVals())}
  // ---- saving
  meta(){const S=this.S;return{team:S.team,y:S.year,oy:G.ix(S)?S.year+1:S.year,ph:S.phase,wk:S.week,rec:G.rec(S,S.team),from:S.start.skip?2027:S.start.mode==='off'?S.start.y+1:S.start.y,ti:S.hist.filter(h=>h.x==='Champions').length}}
- save(){clearTimeout(this.sv);if(!this.S)return;this.dirty=true;this.sv=setTimeout(()=>this.flush(),1500)}
+ save(){clearTimeout(this.sv);if(!this.S)return;if(this.S.pg)try{localStorage.setItem('gm.live.v1',JSON.stringify({id:this.id,t:Date.now(),g:this.S.pg,ad:this.S.ad}))}catch(e){}const n=Date.now();if(!this.dirty)this.d0=n;this.dirty=true;this.sv=setTimeout(()=>this.flush(),clamp(this.d0+4000-n,0,1500))}
  async flush(){clearTimeout(this.sv);if(!this.S||!this.dirty)return;if(this.busy){return this.busy.then(()=>this.flush())}
   this.dirty=false;this.setState({sync:'Saving'});this.busy=BE.save(this.id,this.S,this.meta());
   try{const w=await this.busy;this.setState({sync:w==='account'?'Saved to your account':'Saved in this browser'})}catch(e){this.dirty=true;this.setState({sync:'Not saved'+(e&&e.message?': '+e.message:'')})}this.busy=null}
  async home(){clearInterval(this.tm);this.setState({busy:true,gm:false});await this.flush();this.S=null;this.id=null;this.R=null;let saves=this.state.saves;try{saves=await BE.list()}catch(e){}this.setState({saves,scr:'home',sel:null,live:null,note:'',cf:'',busy:false,sync:''})}
- async resume(m,tab){this.setState({scr:'boot',bootT:'Opening '+TM[m.team].name});try{const S=G.fine(await BE.load(m));this.S=S;this.id=m.id;era(S.year);this.R=null;this.setState({scr:'game',tab:tab||'office',sel:null,live:null,note:'',cf:'',gm:false,ma:[],th:[],tt:S.team?0:1,sync:m.where==='account'?'Saved to your account':'Saved in this browser'})}catch(e){this.setState({scr:'home',note:'',err:'That save could not be opened. '+(e.message||'')})}}
+ async resume(m,tab){this.setState({scr:'boot',bootT:'Opening '+TM[m.team].name});try{const S=G.fine(await BE.load(m));try{const l=JSON.parse(localStorage.getItem('gm.live.v1')||'null');if(l&&l.id===m.id&&l.t>m.at&&l.g.at===PB.key(S)){S.pg=l.g;S.ad=l.ad}}catch(e){}this.S=S;this.id=m.id;era(S.year);this.R=null;this.setState({scr:'game',tab:tab||'office',sel:null,live:null,note:'',cf:'',gm:false,ma:[],th:[],tt:S.team?0:1,sync:m.where==='account'?'Saved to your account':'Saved in this browser'})}catch(e){this.setState({scr:'home',note:'',err:'That save could not be opened. '+(e.message||'')})}}
  async drop(id){this.setState({cf:''});try{await BE.remove(id)}catch(e){}let saves=[];try{saves=await BE.list()}catch(e){}this.setState({saves})}
  async toTeam(){const{ny,nm}=this.state;this.setState({busy:true,err:''});try{const F=await BE.season(nm==='off'&&ny<2027?ny-1:ny===2027?2026:ny);this.F=F;this.mode=ny===2027?'now':nm;this.D0=null;this.setState({busy:false,scr:'team'})}catch(e){this.setState({busy:false,err:'That season did not load. Try again.'})}}
  start(t,cfg){const c=cfg||{F:this.F,mode:this.mode,skip:this.state.ny===2027,real:this.state.set.real},S=G.fresh(c.F,t,c.mode,c.real);S.start.skip=c.skip;if(c.skip){G.toOff(S);S.over=0}
@@ -67,7 +68,7 @@ class App extends React.Component{
  // The call loaded on the field: yours, or the coordinator's until you change it
  arCall(g,c){if(this.ak)return this.ak;if(g.ph==='pat')return this.two?'cross':'xp';if(g.ph!=='snap')return null;const k=PB.auto(g,c);return OP[k]||k==='fg'?k:null}
  pbGo(f,own){if(!own){AR.stop();this.ak=null;this.two=0}const S=this.S,g=S.pg,c=this.pbc();if(f)f(S,c,g);let n=0;while(g.ph!=='over'&&!PB.yours(g,c.me)&&n++<400)PB.step(S,c,g);this.setState(s=>({v:s.v+1,note:''}));this.save()}
- pbStart(md){clearInterval(this.tm);const g=PB.start(this.S,this.idx(),G.myGame(this.S));g.md=md;if(md==='arc')g.you='off';if(this.main)this.main.scrollTop=0;this.setState({live:null});this.pbGo()}
+ pbStart(md){clearInterval(this.tm);const g=PB.start(this.S,this.idx(),G.myGame(this.S));g.md=md;if(md==='arc')g.you='off';if(this.main)this.main.scrollTop=0;this.setState({live:null});this.pbGo();this.flush()}
  pbEnd(){const r=G.week(this.S,this.state.plan);clearInterval(this.tm);this.R=null;this.save();if(this.main)this.main.scrollTop=0;this.setState({live:r?{r,k:r.log.length,run:false}:null,sel:null,note:''})}
  tick(){clearInterval(this.tm);this.tm=setInterval(()=>{const L=this.state.live;if(!L||!L.run){clearInterval(this.tm);return}const k=L.k+1;this.setState({live:{...L,k,run:k<L.r.log.length}})},this.state.set.speed)}
  step(d){const S=this.S,p=S.p[this.state.sel.i],a=G.ask(S,p),q=Math.max(a>300?10:a>80?5:a>25?2:1,1);this.setState(s=>({pr:clamp(s.pr+d*q,minPay(p.x),1500)}))}
