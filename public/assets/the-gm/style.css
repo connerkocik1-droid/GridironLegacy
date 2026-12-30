@@ -186,3 +186,27 @@ select.btn{background:var(--solid)}option{background:var(--solid);color:var(--te
 .afb .btn{min-width:112px;min-height:44px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
 .arc.col,.gm .col:has(>.sit){gap:14px}.arc>[aria-live]{order:3}
+/* Phones */
+.tls{max-height:545px}.tbl{order:0}
+@media (max-width:900px){button,select,a{touch-action:manipulation}.btn:is(select),select.btn{font-size:16px}
+.chips{flex-wrap:nowrap!important;overflow-x:auto;margin-inline:-12px;padding:2px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips .btn{flex:none;min-width:46px}
+.tls{max-height:min(46vh,380px);overscroll-behavior:contain}.tbl{order:-1}
+.wbx{scroll-snap-type:x proximity;scroll-padding-left:12px}.wc{scroll-snap-align:start}}
+@media (max-width:640px){.two{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}.two .btn,.two .go{width:100%;padding-inline:8px}.two .sw{display:none}
+.yrs{grid-template-columns:repeat(3,minmax(0,1fr))}.yr{padding:10px}.yr small{display:none}.yr b{font-size:29px}
+.t.mb,.t.mb tbody{display:block}.t.mb thead{display:none}
+.t.mb.srt thead{display:block}.t.mb.srt thead tr{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.t.mb.srt thead th{flex:none;padding:0}.t.mb.srt thead button{min-height:44px;font-size:13px}
+.t.mb tbody tr{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:3px 12px;padding:10px 0}
+.t.mb tbody th,.t.mb td{display:block;height:auto;padding:0;line-height:1.35}.t.mb td{order:3;color:var(--n3)}.t.mb td:empty{display:none}.t.mb td[data-l]::before{content:attr(data-l) " ";color:var(--n5)}
+.t.mb tbody th{order:1;flex:1 1 calc(100% - 62px);min-width:0;font-size:16px}.t.mb td:has(>.rt){order:2;flex:0 0 40px;text-align:right}.t.mb td .rt{font-size:26px;line-height:1}
+.t.mb .lk{font-size:16px;min-height:28px;text-align:left}.t.mb .lk::after{content:'';position:absolute;inset:0}.t.mb td .btn{position:relative;z-index:1}
+.t.mb td:has(.btn){flex:1 1 100%;order:5}.t.mb td:has(.btn)>.row{justify-content:flex-start!important}.t.mb td:has(.btn) .btn{margin-top:5px}.t.mb td.wr{flex:1 1 100%;order:4;min-width:0;padding-block:2px}.t.mb td.wr br{display:none}.t.mb td.wr .mu{margin-left:7px}.t.mb .pp{min-width:0;width:auto}
+.pan.ox:has(.mb){overflow:visible;padding-block:6px}}
+/* A game on a phone: the score, the field and the plays share one screen */
+@media (max-width:900px){.gm:has(.pbs) .top .go,.gm:has(.pbs) .top>:nth-child(3),.gm:has(.pbs) .main h1,.gm:has(.af) .tabs,.gm:has(.af) .pbs .wpg{display:none}
+.gm:has(.pbs) .main{padding-top:8px}.gm:has(.af) .pbs{display:flex!important;align-items:center;justify-content:space-between;padding:6px 12px!important}.gm:has(.af) .pbs .big:not(.chip){font-size:30px!important}.gm:has(.af) .pbs .chip.big{min-width:44px;height:30px;font-size:15px}.gm:has(.af) .pbs>:last-child{display:block;text-align:right}.gm:has(.af) .pbs>:last-child .mu{font-size:12px!important}.gm:has(.af) .scr{gap:9px}.gm:has(.af) .pbs .sc{gap:8px}.gm:has(.af) .pbs .sc>.mu{display:none}.gm:has(.af) .pbs>:last-child .mu{white-space:nowrap}.afb{min-height:44px}
+.arc h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.arc .pan{padding:10px 12px;position:relative}.arc .pan>.col{gap:6px}.arc .pan.col{gap:6px}}
+/* Held sideways, the field takes the whole screen */
+@media (max-height:520px) and (orientation:landscape){.gm:has(.af){padding-bottom:0}.gm:has(.af) :is(.bb,.tabs,.pbs,.top .ot){display:none!important}.gm:has(.af) .main{padding:6px max(12px,env(safe-area-inset-right)) 12px max(12px,env(safe-area-inset-left))}.af{position:relative;gap:4px;scroll-margin-top:4px}.afi{display:flex;min-height:20px}.afi span{text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.afb{position:absolute;right:10px;bottom:10px;flex-wrap:nowrap!important}.afb .btn{flex:none;min-width:96px;background:color-mix(in srgb,var(--bg) 82%,transparent)}}
+@media (max-width:359px){.gm:has(.af) .pbs>:last-child .mu,.gm:has(.pbs) .top .mu{display:none}}
+@media (max-width:900px){.gm>.top,.gm .menu{padding-top:calc(9px + env(safe-area-inset-top))}.gm .menu{padding-top:calc(26px + env(safe-area-inset-top))}}
