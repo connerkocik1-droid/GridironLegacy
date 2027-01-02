@@ -54,17 +54,24 @@ const PB={
   if(mine){k=Math.random()<clamp(.56+((q?q.o:70)-85)*.008,.45,.72)?g.ai.d:pick(Object.keys(DP).slice(0,5));g.look={base:'They show an even front with one safety deep.',box:'A safety has walked down near the line.',blitz:'Linebackers are creeping toward the gaps.',shell:'Both safeties are backing up.',press:'Corners are up in your receivers\' faces.',prev:'Everyone is playing way off.'}[k]}
   else{const r=OP[g.ai.o][0]==='run';k=Math.random()<.68?r:!r;g.look=k?pick(['Two tight ends and a back in tight.','They come out heavy, quarterback under center.']):pick(['Three wide, quarterback in the shotgun.','Four receivers spread the field.'])}},
  drive(S,c,g,p,yl){g.pos=p;g.yl=clamp(Math.round(yl),1,99);g.dn=1;g.tg=Math.min(10,100-g.yl);g.cr=0;g.ph='snap';g.dr={q:g.q,c:g.q>4?'OT':PB.clk(g),i:p,f:g.yl,n:0};PB.ready(S,c,g)},
+ // A kick or a punt is coming down to you. Only on the field, and only if nobody sims past it
+ rcv(c,g,k){if(g.md==='arc'&&g.you!=='def'&&g.pos===c.me&&g.ph==='snap'&&g.t>0)g.ret={k,fc:k==='ko'?25:g.yl}},
+ ret(S,c,g,r){const w=g.ret,i=g.pos;g.ret=0;if(!w||!g.dr||g.ph!=='snap')return;const n=r.car?last(r.car.n):'',ty=w.k==='ko'?'kickoff':'punt';
+  const at=y=>{g.yl=clamp(Math.round(y),1,99);g.dn=1;g.tg=Math.min(10,100-g.yl);g.dr.f=g.yl};if(r.fair){at(w.fc);return PB.ready(S,c,g)}g.t=Math.max(0,g.t-ri(4,8));g.dr.f=r.from;
+  if(r.td){const x=n+' returns the '+ty+' '+(100-r.from)+' yards for a touchdown';PB.say(g,x,'+'+(100-r.from),'td');return PB.td(S,c,g,i,x,100)}
+  at(r.from+r.y);if(r.fum){const x=n+' fumbles the '+ty+' return';PB.say(g,x,'','bad');g.dr.f=g.yl;PB.end(g,'FUM',x);if(PB.won(g))return PB.over(g);return PB.then(S,c,g,()=>PB.drive(S,c,g,1-i,100-g.yl))}
+  PB.say(g,n+' returns the '+ty+' '+r.y+(r.y===1?' yard':' yards'),r.y,r.y>=(w.k==='ko'?40:20)?'big':'');if(g.t<=0)PB.clockOut(S,c,g);if(g.ph==='snap')PB.ready(S,c,g)},
  end(g,r,x,e){const d=g.dr;if(!d)return;e=clamp(e==null?g.yl:e,1,100);g.log.push({q:d.q,c:d.c,i:d.i,f:d.f,e,r,x,n:pl(d.n,'play')+', '+(e-d.f)+' yds',s:[g.sc[0],g.sc[1]],wp:0});g.dr=null;if(g.q>4)g.otd++;g.log[g.log.length-1].wp=PB.wp({...g,ph:'x'})},
  over(g){g.ph='over';if(g.log.length)g.log[g.log.length-1].wp=PB.wp(g)},
  // Overtime: both teams get the ball, then the next lead wins
  won(g){return g.q>4&&g.otd>=2&&g.sc[0]!==g.sc[1]},
  kick(S,c,g,i,on){if(on){g.t=Math.max(0,g.t-ri(3,6));const got=Math.random()<.09;PB.say(g,got?'Onside kick, and '+TM[c.T[i]].name+' recover it':'Onside kick. '+TM[c.T[1-i]].name+' fall on it','',got?'big':'bad');return PB.drive(S,c,g,got?i:1-i,got?ri(45,52):ri(52,58))}
-  PB.drive(S,c,g,1-i,Math.random()<.04?ri(40,62):ri(22,33))},
+  PB.drive(S,c,g,1-i,Math.random()<.04?ri(40,62):ri(22,33));PB.rcv(c,g,'ko')},
  // Start what comes after a score or a change of possession, unless the half is over
  then(S,c,g,go){if(g.t<=0&&(g.q===2||g.q===4||g.q>4&&!g.po))return PB.clockOut(S,c,g);go();if(g.t<=0)PB.clockOut(S,c,g)},
  clockOut(S,c,g){ // the quarter ran out
   if(g.q===1||g.q===3){g.q++;g.t=900;g.cr=0;return}
-  if(g.q===2){if(g.dr)PB.end(g,'END','Half ends');g.q=3;g.t=900;g.to=[3,3];g.tp='n';PB.say(g,'Halftime','','');return PB.drive(S,c,g,1-g.first,ri(22,32))}
+  if(g.q===2){if(g.dr)PB.end(g,'END','Half ends');g.q=3;g.t=900;g.to=[3,3];g.tp='n';PB.say(g,'Halftime','','');PB.drive(S,c,g,1-g.first,ri(22,32));return PB.rcv(c,g,'ko')}
   if(g.q===4){if(g.dr)PB.end(g,'END','Clock runs out');if(g.sc[0]!==g.sc[1])return PB.over(g);g.q=5;g.t=g.po?900:600;g.to=[2,2];g.otd=0;g.tp='n';PB.say(g,'Overtime. Both teams get the ball','','');return PB.drive(S,c,g,ri(0,1),30)}
   if(g.po){g.t=900;g.cr=0;return}if(g.dr)PB.end(g,'END','Overtime runs out');PB.over(g)},
  td(S,c,g,i,x,e){PB.pts(g,i,6);g.tdx=x;g.tde=e;const dec=g.q>4&&(g.otd+1>=2&&g.sc[i]>g.sc[1-i]||g.dr&&g.dr.i!==i)||g.q===4&&g.t<=0&&g.sc[i]>g.sc[1-i];if(dec){PB.end(g,'TD',x,e);return PB.over(g)}g.pos=i;g.ph='pat';g.cr=0},
@@ -76,7 +83,7 @@ const PB={
  // res is what happened when you played the snap yourself; without it the engine rolls the result
  step(S,c,g,co,cd,res){
   const i=g.pos,j=1-i,me=c.L[i],op=c.L[j],qb=me.qb,nm=p=>p?last(p.n):'';
-  if(g.ph==='over')return;
+  if(g.ph==='over')return;g.ret=0;
   if(g.ph==='pat'){const k=co||PB.auto(g,c);let ok;if(res)ok=res.ok;if(res){if(ok)PB.pts(g,i,k==='two'?2:1)}else if(k==='two'){ok=Math.random()<clamp(.47+(c.U[i].o-c.U[j].d)*.008,.3,.65);if(ok)PB.pts(g,i,2)}else{ok=Math.random()<clamp(.945+((me.k?me.k.o:66)-85)*.0015,.88,.99);if(ok)PB.pts(g,i,1)}
    PB.say(g,k==='two'?(ok?'Two-point try is good':'Two-point try fails'):(ok?'Extra point is good':'Extra point is no good'),'',ok?'':'bad');PB.end(g,'TD',g.tdx+(k==='two'?ok?', two-point try good':', two-point try fails':ok?'':', extra point missed'),g.tde);if(PB.won(g))return PB.over(g);
    if(g.q===4&&g.t<300&&g.t>0&&g.sc[i]<g.sc[j]){g.ph='ko';return}return PB.then(S,c,g,()=>PB.kick(S,c,g,i))}
@@ -88,7 +95,7 @@ const PB={
   g.dr.n++;const use=(s,run)=>{const b=g.t;g.t=Math.max(0,g.t-s);if((g.q===2||g.q===4)&&b>120&&g.t<=120)run=0;g.cr=run?1:0};
   const fin=()=>{if(g.ph==='over')return;if(g.ph==='snap'&&g.t<=0)PB.clockOut(S,c,g);if(g.ph==='snap')PB.ready(S,c,g)};
   const turn=(r,x,yl,p)=>{const at=g.yl;g.dn=Math.min(4,g.dn);PB.end(g,r,x,at);if(g.q>4&&g.otd>=2&&g.sc[0]!==g.sc[1])return PB.over(g);PB.then(S,c,g,()=>PB.drive(S,c,g,p==null?j:p,yl))};
-  if(k==='punt'){g.dr.n--;const net=Math.round(rnd(36,48)+((me.p?me.p.o:66)-80)*.1),y=100-g.yl-net,x=nm(me.p)+' punts '+(y<=0?'into the end zone':net+' yards');PB.add(g,me.p,'pu',1);PB.say(g,x,'','');use(ri(6,10));return turn('PUNT',g.dr.n<=3?'Three and out, punt':'Drive stalls, punt',y<=0?20:clamp(y,3,80))}
+  if(k==='punt'){g.dr.n--;const net=Math.round(rnd(36,48)+((me.p?me.p.o:66)-80)*.1),y=100-g.yl-net,x=nm(me.p)+' punts '+(y<=0?'into the end zone':net+' yards');PB.add(g,me.p,'pu',1);PB.say(g,x,'','');use(ri(6,10));turn('PUNT',g.dr.n<=3?'Three and out, punt':'Drive stalls, punt',y<=0?20:clamp(y,3,80));if(y>7&&y<75&&g.ph==='snap'&&g.dr&&!g.dr.n&&!g.ret&&g.pos===j)PB.rcv(c,g,'punt');return}
   if(k==='fg'){g.dr.n--;const ds=100-g.yl+17,ok=res?res.ok:Math.random()<PB.fg(g,c,i);PB.add(g,me.k,'fa',1);use(5);const y=g.yl;if(ok){PB.add(g,me.k,'fm',1);PB.pts(g,i,3);PB.say(g,nm(me.k)+' is good from '+ds,'+3','big');PB.end(g,'FG',nm(me.k)+' good from '+ds,y);if(PB.won(g))return PB.over(g);if(g.q===4&&g.t<300&&g.t>0&&g.sc[i]<g.sc[j]){g.ph='ko';return}return PB.then(S,c,g,()=>PB.kick(S,c,g,i))}
    PB.say(g,nm(me.k)+' misses from '+ds,'','bad');return turn('MISS',nm(me.k)+' misses from '+ds,Math.max(20,100-y+7))}
   if(k==='kneel'){PB.say(g,nm(qb)+' takes a knee',-1);use(2,1);g.tp=hum?'b':g.tp;g.yl=Math.max(1,g.yl-1);g.tg++;if(++g.dn>4)return turn('DOWNS','Takes a knee',100-g.yl);return fin()}
